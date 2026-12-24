@@ -397,7 +397,7 @@ pub struct Ours {
 }
 
 /// One record's file: its hash, and the fingerprint of what made it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Written {
     pub hash: String,
     pub fingerprint: Option<String>,
@@ -493,23 +493,30 @@ fn sized(path: &Path, bytes: u64) -> bool {
 /// file this is none for, and a set sends it on each frame, so the two
 /// take one answer.
 pub fn ours(sidecar: &greycard_edit::Sidecar, version: Option<&str>, out: &Path) -> Option<Ours> {
+    let name = out.file_name()?;
+    ours_among(sidecar.line(version)?.exports_named(name), out)
+}
+
+/// [`ours`] of the records `named` as `out` is.
+fn ours_among<'a>(
+    named: impl IntoIterator<Item = &'a greycard_edit::Exported>,
+    out: &Path,
+) -> Option<Ours> {
     let there = std::fs::symlink_metadata(out).ok();
     let bytes = there.filter(|m| m.is_file())?.len();
-    // The line's last export is also its state's: one record, once.
+    // The line's last export is also its state's: one record, once. Each
+    // record is looked at once, by a set.
+    let mut met = HashSet::new();
     let mut written: Vec<Written> = Vec::new();
-    let name = out.file_name()?;
-    let line = sidecar.line(version)?;
-    for r in line.exports_named(name) {
+    for r in named {
         if let (Some(b), Some(hash)) = (r.bytes, &r.hash)
             && b == bytes
+            && met.insert((hash, &r.fingerprint))
         {
-            let w = Written {
+            written.push(Written {
                 hash: hash.clone(),
                 fingerprint: r.fingerprint.clone(),
-            };
-            if !written.contains(&w) {
-                written.push(w);
-            }
+            });
         }
     }
     (!written.is_empty()).then_some(Ours { bytes, written })
@@ -517,6 +524,7 @@ pub fn ours(sidecar: &greycard_edit::Sidecar, version: Option<&str>, out: &Path)
 
 /// [`ours`] of the numbered names beside `out` (`X-1.jpg`, `X-2.jpg`)
 /// that the line's records name, lowest first, a gap among them or not.
+/// The records are gone through once, whatever they name.
 pub fn ours_beside(
     sidecar: &greycard_edit::Sidecar,
     version: Option<&str>,
@@ -525,21 +533,24 @@ pub fn ours_beside(
     let Some(line) = sidecar.line(version) else {
         return Vec::new();
     };
-    let numbers: std::collections::BTreeSet<u32> = line
-        .all_exports()
-        .filter_map(|r| {
+    let mut numbers: BTreeMap<u32, Vec<&greycard_edit::Exported>> = BTreeMap::new();
+    for r in line.all_exports() {
+        let number = || {
             let name = Path::new(greycard_edit::file_name_of(&r.file));
             let (_, n) = name.file_stem()?.to_str()?.rsplit_once('-')?;
             let n = n.parse().ok()?;
             let beside = greycard_core::output::numbered(out, n);
             (name_key(Path::new(beside.file_name()?)) == name_key(name)).then_some(n)
-        })
-        .collect();
+        };
+        if let Some(n) = number() {
+            numbers.entry(n).or_default().push(r);
+        }
+    }
     numbers
         .into_iter()
-        .filter_map(|n| {
+        .filter_map(|(n, named)| {
             let path = greycard_core::output::numbered(out, n);
-            let ours = ours(sidecar, version, &path)?;
+            let ours = ours_among(named, &path)?;
             Some((path, ours))
         })
         .collect()
@@ -2683,6 +2694,38 @@ mod tests {
                 asked: out.clone()
             }
         );
+        crate::testing::remove_dir_retry(&dir);
+    }
+
+    /// A frame's export records are looked through once, however many.
+    #[test]
+    fn many_export_records_are_looked_through_once() {
+        const MANY: usize = 100_000;
+        let dir = crate::testing::scratch_dir("many-records");
+        let out = dir.join("IMG_0001.jpg");
+        std::fs::write(&out, b"theirs").unwrap();
+        let mut s = greycard_edit::Sidecar::default();
+        let edit = s.current().clone();
+        s.record_export(&edit, record(&out, 100, "a"));
+        let mut value: serde_json::Value = serde_json::from_str(&s.to_json()).unwrap();
+        let exports = value["exported"].as_array_mut().unwrap();
+        let first = exports[0].clone();
+        for i in 1..MANY {
+            let mut r = first.clone();
+            r["fingerprint"] = format!("{i:064}").into();
+            exports.push(r.clone());
+            r["file"] = greycard_core::output::numbered(&out, i as u32)
+                .to_string_lossy()
+                .into();
+            exports.push(r);
+        }
+        let s = greycard_edit::Sidecar::from_json(&value.to_string(), &edit).unwrap();
+        let started = std::time::Instant::now();
+        assert_eq!(super::ours(&s, None, &out).unwrap().written.len(), MANY);
+        assert!(ours_beside(&s, None, &out).is_empty());
+        let took = started.elapsed();
+        eprintln!("{MANY} records of each kind in {took:.1?}");
+        assert!(took.as_secs() < 20, "{took:?}");
         crate::testing::remove_dir_retry(&dir);
     }
 
