@@ -2622,15 +2622,17 @@ pub(crate) fn linearize(samples: &mut [u16], table: &[u16]) {
 /// wide), for a frame whose samples a `LinearizationTable` is about to
 /// change: the first list runs on the stored values, before the table
 /// (DNG 1.7, chapter 7), and the develop reads the frame's samples,
-/// which are the table's by then.
+/// which are the table's by then. A value is listed once.
 fn list_stored_constants(mosaic: &mut [crate::opcodes::MosaicOp], stored: &[u16], width: usize) {
     use crate::opcodes::{BadPixels, MosaicOp, OpcodeList};
+    let mut listed = std::collections::HashSet::new();
     for op in mosaic {
         if let MosaicOp::BadPixels(OpcodeList::One, BadPixels::Constant { value, phase }) = op {
+            let first = listed.insert(*value);
             let points = stored
                 .iter()
                 .enumerate()
-                .filter(|&(_, &s)| u32::from(s) == *value)
+                .filter(|&(_, &s)| first && u32::from(s) == *value)
                 .map(|(i, _)| [(i / width) as i32, (i % width) as i32])
                 .collect();
             *op = MosaicOp::BadPixels(
@@ -5145,6 +5147,14 @@ mod tests {
                 constant(OpcodeList::Two),
             ]
         );
+        // The same value again finds nothing new.
+        let mut ops = vec![constant(OpcodeList::One); 2];
+        list_stored_constants(&mut ops, &stored, 3);
+        let found = |op: &MosaicOp| match op {
+            MosaicOp::BadPixels(_, BadPixels::List { points, .. }) => points.len(),
+            _ => panic!("not listed"),
+        };
+        assert_eq!((found(&ops[0]), found(&ops[1])), (3, 0));
     }
 
     /// A monochrome DNG's first-list constant, read from the file: the
