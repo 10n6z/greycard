@@ -811,7 +811,8 @@ pub enum PreviewSize {
 
 /// A JPEG's bytes decoded, when they begin as a JPEG does and its
 /// header says the size its tags do: the header is read before a pixel
-/// is, so a JPEG of another size costs nothing to pass over. A body
+/// is, so a JPEG of another size costs nothing to pass over, nor one
+/// too short for its size ([`crate::picture::jpeg_holds`]). A body
 /// damaged past a sound header is no error here: the decoder fills
 /// what it cannot read with grey.
 fn jpeg_of_size(
@@ -828,6 +829,7 @@ fn jpeg_of_size(
     if header != size {
         return Err(format!("a JPEG of {header:?}"));
     }
+    crate::picture::jpeg_holds(size.0, size.1, bytes.len() as u64).map_err(|e| e.to_string())?;
     image::load_from_memory_with_format(bytes, image::ImageFormat::Jpeg)
         .map_err(|e| format!("its JPEG: {e}"))
 }
@@ -5550,6 +5552,25 @@ mod tests {
         assert_eq!(size(&twins, None, Largest), Some((128, 48)));
         let twins = pef_like(&[ok(128, 48), (64, 48, Spoil::Lying)], false, false);
         assert_eq!(size(&twins, None, Largest), Some((128, 48)));
+    }
+
+    /// A preview's JPEG too short for the size its header and its tags
+    /// both claim is passed over before its frame is set aside.
+    #[test]
+    fn a_preview_too_short_for_its_size_is_passed_over() {
+        let mut bytes = Vec::new();
+        image::DynamicImage::new_luma8(8, 8)
+            .write_to(
+                &mut std::io::Cursor::new(&mut bytes),
+                image::ImageFormat::Jpeg,
+            )
+            .unwrap();
+        assert!(jpeg_of_size(&bytes, (8, 8)).is_ok());
+        let frame = bytes.windows(2).position(|b| b == [0xFF, 0xC0]).unwrap();
+        let side = 12_000u16.to_be_bytes();
+        bytes[frame + 5..frame + 9].copy_from_slice(&[side, side].concat());
+        let why = jpeg_of_size(&bytes, (12_000, 12_000)).expect_err("too short");
+        assert!(why.contains("too short"), "{why}");
     }
 
     /// A preview whose strip lies outside the file, is empty or absurdly

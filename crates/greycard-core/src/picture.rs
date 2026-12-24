@@ -860,6 +860,62 @@ fn tiff_holds<R: std::io::Read + std::io::Seek>(r: &mut R) -> Result<()> {
     Ok(())
 }
 
+/// The most pixels a byte of a JPEG can hold: every 8 by 8 block of the
+/// fullest component costs a bit at least (its DC difference), so 512.
+/// A black baseline JPEG holds about 256 a byte.
+const JPEG_PIXELS_A_BYTE: u64 = 512;
+
+/// Refused when a JPEG of `len` bytes is too short to hold the `w` by
+/// `h` pixels its frame claims ([`JPEG_PIXELS_A_BYTE`]). The size is
+/// judged before the decode. One cut short still opens, grey from
+/// there, down to that length.
+pub(crate) fn jpeg_holds(w: u32, h: u32, len: u64) -> Result<()> {
+    let need = (u64::from(w) * u64::from(h)).div_ceil(JPEG_PIXELS_A_BYTE);
+    if need > len {
+        return Err(Error::Decode(format!(
+            "a JPEG of {len} bytes is too short to hold its {w} by {h} pixels, \
+             which need at least {need}"
+        )));
+    }
+    Ok(())
+}
+
+/// Refused when the PNG in `r` is too short a file for the frame its
+/// header claims: its rows' bytes, at the most Deflate expands
+/// ([`tiff_expansion`]), are more than the whole file. One whose header
+/// this cannot read is left to the decoder to refuse.
+fn png_holds<R: std::io::Read + std::io::Seek>(r: &mut R) -> Result<()> {
+    use std::io::SeekFrom;
+    const DEFLATE: u128 = 1032;
+    let len = r.seek(SeekFrom::End(0))?;
+    r.seek(SeekFrom::Start(0))?;
+    // The signature, the first chunk's length and name, and its fields.
+    let mut head = Vec::new();
+    std::io::Read::read_to_end(&mut std::io::Read::take(&mut *r, 26), &mut head)?;
+    if head.len() < 26 || &head[12..16] != b"IHDR" {
+        return Ok(());
+    }
+    let u32_at =
+        |at: usize| u32::from_be_bytes([head[at], head[at + 1], head[at + 2], head[at + 3]]);
+    let (w, h) = (u32_at(16), u32_at(20));
+    within_cap(w, h)?;
+    let samples = match head[25] {
+        2 => 3,
+        4 => 2,
+        6 => 4,
+        _ => 1,
+    };
+    let bits = u128::from(w) * u128::from(h) * samples * u128::from(head[24]);
+    let need = bits / 8 / DEFLATE;
+    if need > u128::from(len) {
+        return Err(Error::Decode(format!(
+            "a PNG of {len} bytes is too short to hold its {w} by {h} pixels, \
+             which need at least {need}"
+        )));
+    }
+    Ok(())
+}
+
 /// What a decoder may allocate while it reads a picture's head, before
 /// its size is known. Only a PNG's chunks before its pixels (a profile,
 /// a text) count, and the image crate's own default is kept for them.
@@ -886,10 +942,9 @@ fn decode_limits(total_bytes: u64) -> image::Limits {
 }
 
 /// The decoder for a JPEG, PNG, TIFF, or JPEG XL `reader`, its limits set for
-/// the picture it holds: a TIFF refused when the file cannot hold what
-/// its header claims ([`tiff_holds`]), then as [`sized_decoder`]. Every
-/// reader of a picture's pixels comes here, so a picture that opens in
-/// one place opens in all.
+/// the picture it holds: any but a JPEG XL, which has limits of its own
+/// ([`jxl`]), as [`held_decoder`]. Every reader of a picture's pixels
+/// comes here, so a picture that opens in one place opens in all.
 pub fn picture_decoder<'a, R>(mut reader: image::ImageReader<R>) -> Result<PictureDecoder<'a>>
 where
     R: std::io::BufRead + std::io::Seek + 'a,
@@ -919,16 +974,39 @@ where
     if let Some(format) = format {
         reader.set_format(format);
     }
-    if format == Some(image::ImageFormat::Tiff) {
-        let mut inner = reader.into_inner();
-        tiff_holds(&mut inner)?;
-        inner.seek(std::io::SeekFrom::Start(0))?;
-        reader = image::ImageReader::with_format(inner, image::ImageFormat::Tiff);
-    }
     Ok(PictureDecoder {
-        inner: Box::new(sized_decoder(reader)?),
+        inner: Box::new(held_decoder(reader)?),
         working: 0,
     })
+}
+
+/// [`sized_decoder`], refused when the file cannot hold what its header
+/// claims: a TIFF ([`tiff_holds`]), a PNG ([`png_holds`]), or a JPEG
+/// ([`jpeg_holds`]).
+fn held_decoder<'a, R>(reader: image::ImageReader<R>) -> Result<impl ImageDecoder + 'a>
+where
+    R: std::io::BufRead + std::io::Seek + 'a,
+{
+    use image::ImageFormat;
+    use std::io::SeekFrom;
+    let Some(format) = reader.format() else {
+        return sized_decoder(reader);
+    };
+    let mut inner = reader.into_inner();
+    let len = inner.seek(SeekFrom::End(0))?;
+    inner.seek(SeekFrom::Start(0))?;
+    match format {
+        ImageFormat::Tiff => tiff_holds(&mut inner)?,
+        ImageFormat::Png => png_holds(&mut inner)?,
+        _ => {}
+    }
+    inner.seek(SeekFrom::Start(0))?;
+    let decoder = sized_decoder(image::ImageReader::with_format(inner, format))?;
+    if format == ImageFormat::Jpeg {
+        let (w, h) = decoder.dimensions();
+        jpeg_holds(w, h, len)?;
+    }
+    Ok(decoder)
 }
 
 /// A picture file's decoder ([`picture_decoder`]), its header read.
@@ -2675,6 +2753,79 @@ mod tests {
             "{err}"
         );
         assert_eq!(stance_of(&head).unwrap().1, Some((65000, 65000)));
+    }
+
+    /// A small grey JPEG or PNG, its header made to claim `w` by `h`.
+    fn claiming(format: image::ImageFormat, w: u16, h: u16) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        DynamicImage::new_luma8(8, 8)
+            .write_to(&mut Cursor::new(&mut bytes), format)
+            .unwrap();
+        match format {
+            image::ImageFormat::Jpeg => {
+                let frame = bytes.windows(2).position(|b| b == [0xFF, 0xC0]).unwrap();
+                bytes[frame + 5..frame + 7].copy_from_slice(&h.to_be_bytes());
+                bytes[frame + 7..frame + 9].copy_from_slice(&w.to_be_bytes());
+            }
+            _ => {
+                bytes[16..20].copy_from_slice(&u32::from(w).to_be_bytes());
+                bytes[20..24].copy_from_slice(&u32::from(h).to_be_bytes());
+                let crc = crc32(&bytes[12..29]);
+                bytes[29..33].copy_from_slice(&crc.to_be_bytes());
+            }
+        }
+        bytes
+    }
+
+    /// PNG's checksum of a chunk.
+    fn crc32(bytes: &[u8]) -> u32 {
+        !bytes.iter().fold(!0u32, |crc, &b| {
+            (0..8).fold(crc ^ u32::from(b), |c, _| {
+                (c >> 1) ^ (0xEDB8_8320 & 0u32.wrapping_sub(c & 1))
+            })
+        })
+    }
+
+    /// A JPEG or a PNG too short for the size it claims is refused
+    /// before its frame is set aside, with the reason; its head is
+    /// still read.
+    #[test]
+    fn a_picture_too_short_for_its_frame_is_refused() {
+        for format in [image::ImageFormat::Jpeg, image::ImageFormat::Png] {
+            let bytes = claiming(format, 20_000, 20_000);
+            let err = decode_picture(&bytes).err().map(|e| e.to_string());
+            assert!(
+                err.as_deref().is_some_and(|e| e.contains("too short")),
+                "{format:?}: {err:?}"
+            );
+            assert_eq!(stance_of(&bytes).unwrap().1, Some((20_000, 20_000)));
+        }
+    }
+
+    /// The pictures that hold the most pixels a byte, one flat black
+    /// each, open: they stay inside [`JPEG_PIXELS_A_BYTE`] and
+    /// Deflate's bound.
+    #[test]
+    fn a_flat_picture_near_the_bound_opens() {
+        for format in [image::ImageFormat::Jpeg, image::ImageFormat::Png] {
+            let mut bytes = Vec::new();
+            DynamicImage::new_luma8(6000, 4000)
+                .write_to(&mut Cursor::new(&mut bytes), format)
+                .unwrap();
+            eprintln!("{format:?}: {} pixels a byte", 24_000_000 / bytes.len());
+            decode_picture(&bytes).unwrap();
+        }
+    }
+
+    /// A JPEG cut short still opens, grey from there on.
+    #[test]
+    fn a_jpeg_cut_short_still_opens() {
+        let mut bytes = Vec::new();
+        DynamicImage::new_luma8(2000, 2000)
+            .write_to(&mut Cursor::new(&mut bytes), image::ImageFormat::Jpeg)
+            .unwrap();
+        bytes.truncate(bytes.len() * 3 / 4);
+        decode_picture(&bytes).unwrap();
     }
 
     fn bytemuck_bytes(v: &[u16]) -> Vec<u8> {
