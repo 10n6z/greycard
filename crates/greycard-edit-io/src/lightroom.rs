@@ -295,7 +295,7 @@ struct Settings {
 
 /// The settings an XMP holds; an error when it holds none.
 fn settings_in(xml: &str) -> Result<Settings> {
-    let doc = roxmltree::Document::parse(xml).map_err(|e| Error::Preset(e.to_string()))?;
+    let doc = greycard_core::xml::parse(xml).map_err(|e| Error::Preset(e.to_string()))?;
     let mut keys: BTreeMap<String, String> = BTreeMap::new();
     let mut curves: BTreeMap<String, Vec<Point>> = BTreeMap::new();
     let mut name = None;

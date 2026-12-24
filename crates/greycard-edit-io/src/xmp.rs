@@ -1289,7 +1289,7 @@ pub struct Inside {
 pub fn inside(found: &greycard_core::decode::CameraRating) -> Inside {
     let text = found.packet.as_deref().map(String::from_utf8_lossy);
     let doc = text.as_deref().and_then(|text| {
-        roxmltree::Document::parse(text.trim_end_matches(['\0', ' ', '\t', '\r', '\n'])).ok()
+        greycard_core::xml::parse(text.trim_end_matches(['\0', ' ', '\t', '\r', '\n'])).ok()
     });
     let packet = doc.as_ref().map(read_doc);
     let stars = packet
@@ -1336,7 +1336,7 @@ pub fn made_from(doc: &roxmltree::Document<'_>) -> Option<String> {
 /// default, as the `.gcd`'s does (§117): a label spelled a way this
 /// build does not know costs that field and nothing else.
 pub fn read(xml: &str) -> Result<Packet> {
-    let doc = roxmltree::Document::parse(xml).map_err(|e| Error::Xmp(e.to_string()))?;
+    let doc = greycard_core::xml::parse(xml).map_err(|e| Error::Xmp(e.to_string()))?;
     Ok(read_doc(&doc))
 }
 
@@ -1400,7 +1400,7 @@ fn said_position(xml: &str) -> std::result::Result<Option<exif::Position>, &'sta
         "GPSAltitude",
         "GPSAltitudeRef",
     ];
-    let doc = roxmltree::Document::parse(xml).map_err(|_| "an XMP that does not parse")?;
+    let doc = greycard_core::xml::parse(xml).map_err(|_| "an XMP that does not parse")?;
     let mut found: [Option<String>; 4] = Default::default();
     let mut take = |ns: Option<&str>, name: &str, value: Option<&str>| {
         if ns == Some(EXIF)
@@ -1750,7 +1750,7 @@ fn write_had(
     had: Option<&Adopted>,
     label_was: Option<Label>,
 ) -> Result<String> {
-    let doc = roxmltree::Document::parse(xml).map_err(|e| Error::Xmp(e.to_string()))?;
+    let doc = greycard_core::xml::parse(xml).map_err(|e| Error::Xmp(e.to_string()))?;
     let descs: Vec<_> = descriptions(&doc).collect();
     let carries = |prop: Prop| {
         descs.iter().any(|d| {
@@ -2566,7 +2566,7 @@ fn culled_for(frame: &Path, short: PathBuf, others: &[PathBuf]) -> Option<Shared
     }
     let bytes = bytes_of(&short).ok()?;
     let text = String::from_utf8_lossy(&bytes);
-    let doc = roxmltree::Document::parse(&text).ok()?;
+    let doc = greycard_core::xml::parse(&text).ok()?;
     let extension = frame.extension().and_then(|x| x.to_str()).unwrap_or("");
     if !culled_only(&doc, extension) {
         return None;
