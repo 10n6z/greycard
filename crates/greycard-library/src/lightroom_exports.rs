@@ -337,7 +337,7 @@ fn shots(
         .map(|image| {
             let raw = local
                 .get(&image.root)
-                .and_then(|dir| lightroom_catalog::under(dir, &image.relative))
+                .and_then(|dir| lightroom_catalog::under(dir, &image.relative()))
                 .filter(|p| p.is_file());
             let history = steps.remove(&image.id).unwrap_or_default();
             let imported = history.first().and_then(|s| s.settings.clone());
@@ -349,10 +349,10 @@ fn shots(
                 image: image.id,
                 raw,
                 name: image
-                    .relative
+                    .name
                     .rsplit(['/', '\\'])
                     .next()
-                    .unwrap_or(&image.relative)
+                    .unwrap_or(&image.name)
                     .to_string(),
                 copy: image.copy_name.clone().filter(|_| image.master.is_some()),
                 settings: image.develop.clone(),

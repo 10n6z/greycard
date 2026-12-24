@@ -52,17 +52,19 @@
 //! sidecar already holds history, versions or meta is left alone
 //! unless `force`.
 
-use std::collections::{BTreeMap, HashMap};
+use std::cell::{Cell, RefCell};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use greycard_edit::meta::{Flag, Label, Meta, STARS};
 use greycard_edit::{Edit, Placement, Sidecar};
 use greycard_edit_io::lightroom::{self, PROCESS_2012, Value};
 use greycard_edit_io::on_disk::starting_of;
-use rusqlite::{Connection, OpenFlags, OptionalExtension};
+use rusqlite::{Connection, OpenFlags};
 
 use greycard_edit_io::lightroom::crop::Crop;
 
@@ -269,12 +271,17 @@ pub(crate) struct Image {
     pub(crate) id: i64,
     pub(crate) file: i64,
     pub(crate) root: i64,
-    /// The file under its root, slash-separated.
-    pub(crate) relative: String,
+    /// The file's folder under its root, and its name: each one string
+    /// for all the images that have it ([`Image::relative`]).
+    pub(crate) folder: Arc<str>,
+    pub(crate) name: Arc<str>,
     /// The image it is a virtual copy of.
     pub(crate) master: Option<i64>,
     pub(crate) copy_name: Option<String>,
-    pub(crate) meta: Meta,
+    /// What it says but for its keywords, which are one string each for
+    /// all the images that have them ([`Image::meta`]).
+    pub(crate) said: Meta,
+    pub(crate) keywords: Vec<Arc<str>>,
     /// The catalog states a rating, 0 included; a NULL says nothing of
     /// it.
     pub(crate) rated: bool,
@@ -291,6 +298,20 @@ pub(crate) struct Image {
     /// image, local with no zone (`2022-11-02T09:05:33`), which differs
     /// from the file's own when the time was corrected there.
     pub(crate) captured: Option<String>,
+}
+
+impl Image {
+    /// The file under its root, slash-separated.
+    pub(crate) fn relative(&self) -> String {
+        join_relative(&self.folder, &self.name)
+    }
+
+    /// Its meta whole, with a copy of its keywords.
+    pub(crate) fn meta(&self) -> Meta {
+        let mut meta = self.said.clone();
+        meta.set_keywords(self.keywords.iter().map(|k| k.to_string()).collect());
+        meta
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -333,8 +354,8 @@ pub(crate) struct Catalog {
 #[derive(Debug, Clone)]
 pub(crate) struct ExifNames {
     pub(crate) image: i64,
-    pub(crate) camera: Option<String>,
-    pub(crate) lens: Option<String>,
+    pub(crate) camera: Option<Arc<str>>,
+    pub(crate) lens: Option<Arc<str>>,
 }
 
 /// How a root's folder here was found.
@@ -812,7 +833,7 @@ impl Look {
                 files.entry(image.file).or_insert(false);
                 continue;
             };
-            let Some(path) = under(local, &image.relative) else {
+            let Some(path) = under(local, &image.relative()) else {
                 files.entry(image.file).or_insert(false);
                 continue;
             };
@@ -981,7 +1002,8 @@ fn import_looked(
     report.found = at.len();
     report.missing = report.images - report.found;
     let by_id: HashMap<i64, &Image> = catalog.images.iter().map(|i| (i.id, i)).collect();
-    let mut keywords: std::collections::HashSet<String> = std::collections::HashSet::new();
+    // Each by where its one string is, looked at once below.
+    let mut keywords: HashSet<*const str> = HashSet::new();
     for image in &catalog.images {
         let found = at.contains_key(&image.id);
         if image.edited {
@@ -1018,23 +1040,28 @@ fn import_looked(
         match image.master.and_then(|m| by_id.get(&m)) {
             Some(master) => {
                 report.copies_found += usize::from(found);
-                if master.meta != image.meta {
+                if master.said != image.said || master.keywords != image.keywords {
                     report.copies_apart += 1;
                 }
             }
             None => {
-                if !image.meta.is_empty() {
+                if !image.said.is_empty() || !image.keywords.is_empty() {
                     report.with_meta += 1;
                     report.with_meta_found += usize::from(found);
                 }
-                if !image.meta.keywords.is_empty() {
+                if !image.keywords.is_empty() {
                     report.keyworded += 1;
                 }
-                keywords.extend(image.meta.keywords.iter().map(|k| k.to_lowercase()));
+                keywords.extend(image.keywords.iter().map(Arc::as_ptr));
             }
         }
     }
-    report.keywords = keywords.len();
+    let held = catalog.images.iter().flat_map(|i| &i.keywords);
+    let words: HashSet<String> = held
+        .filter(|k| keywords.remove(&Arc::as_ptr(k)))
+        .map(|k| k.to_lowercase())
+        .collect();
+    report.keywords = words.len();
     let develops = Develops::of(&catalog.images, at);
     report.transforms = develops.transforms;
     report.transforms_found = develops.transforms_found;
@@ -2317,7 +2344,7 @@ fn write_frame(
     written.time_shifted += usize::from(from_catalog.is_some());
     let catalog_meta = Meta {
         time_shift: sidecar.meta.time_shift,
-        ..image.meta.clone()
+        ..image.meta()
     };
     // Lightroom's alone: the catalog's meta only where the frame's is
     // Lightroom's (laid by an import and not changed since) or says
@@ -2752,7 +2779,7 @@ impl Held {
     fn of(dir: &Path, sample: &[&Image]) -> Held {
         let mut held = Held::default();
         for image in sample {
-            let Some(path) = under(dir, &image.relative) else {
+            let Some(path) = under(dir, &image.relative()) else {
                 continue;
             };
             let Ok(meta) = std::fs::metadata(path) else {
@@ -3095,18 +3122,14 @@ fn is_safe_segment(part: &str) -> bool {
 /// Combine a catalog folder's `pathFromRoot` with a file's name,
 /// inserting a separator when `pathFromRoot` lacks a trailing slash or
 /// backslash.
-fn join_relative(mut folder: String, name: String) -> String {
+fn join_relative(folder: &str, name: &str) -> String {
     if name.is_empty() {
         return String::new();
     }
-    if folder.is_empty() {
-        return name;
+    if folder.is_empty() || folder.ends_with(['/', '\\']) {
+        return format!("{folder}{name}");
     }
-    if !folder.ends_with(['/', '\\']) {
-        folder.push('/');
-    }
-    folder.push_str(&name);
-    folder
+    format!("{folder}/{name}")
 }
 
 /// The most levels above a keyword or a collection that its path names,
@@ -3115,6 +3138,196 @@ fn join_relative(mut folder: String, name: String) -> String {
 /// own, so nothing is dropped but the far end of its path.
 const MOST_LEVELS: usize = 128;
 const MOST_ABOVE: usize = 8 << 10;
+
+/// The most text an import takes from a catalog, whatever the length of
+/// its file, and for each byte of the file beside. A catalog's rows give
+/// their own text once, which is no more than the file; what we read
+/// again is each image's folder, camera, and lens, some hundreds of
+/// bytes, where Lightroom writes some KB for an image.
+const MOST_TEXT: u64 = 256 << 20;
+const TEXT_A_BYTE: u64 = 4;
+
+/// The most bytes one frame's keywords come to: thousands of long paths,
+/// where a frame has some tens.
+const MOST_ON_A_FRAME: usize = 1 << 20;
+
+/// The most rows a read takes from one table, whatever the length of the
+/// catalog's file, and the bytes of the file that allow one more. A
+/// stored row takes more than this in any table we read: an image's
+/// keyword, the shortest there are many of, some 45 with its indexes.
+const MOST_ROWS: u64 = 1 << 16;
+const BYTES_A_ROW: u64 = 8;
+
+/// The text one read of a catalog may still take ([`MOST_TEXT`]), the
+/// rows it takes from one table ([`MOST_ROWS`]), and the strings its
+/// images share. Every text read, copied, or built goes through here. One
+/// past a limit is SQLite's own refusal of a text too long, and the
+/// catalog is not imported: nothing of it is left out.
+struct Room {
+    left: Cell<u64>,
+    rows: u64,
+    shared: RefCell<HashSet<Arc<str>>>,
+}
+
+impl Room {
+    /// The room for a catalog of `len` bytes.
+    fn of(len: u64) -> Room {
+        Room {
+            left: Cell::new(MOST_TEXT.saturating_add(TEXT_A_BYTE.saturating_mul(len))),
+            rows: MOST_ROWS.saturating_add(len / BYTES_A_ROW),
+            shared: RefCell::default(),
+        }
+    }
+
+    /// The room for the catalog at `path`, its log's bytes among its own.
+    fn at(path: &Path) -> Room {
+        let mut log = path.as_os_str().to_owned();
+        log.push("-wal");
+        let len = |path: &Path| std::fs::metadata(path).map_or(0, |m| m.len());
+        Room::of(len(path).saturating_add(len(Path::new(&log))))
+    }
+
+    /// `f` on the `columns` of each row of `table`, in the order the
+    /// table keeps them, that of its `id_local`. A table is read plainly,
+    /// with no condition, order, or join asked of SQLite, so that every
+    /// row looked at is counted here.
+    fn each(
+        &self,
+        db: &Connection,
+        table: &str,
+        columns: &str,
+        mut f: impl FnMut(&rusqlite::Row) -> rusqlite::Result<()>,
+    ) -> rusqlite::Result<()> {
+        debug_assert!(READ.contains(&table), "{table}");
+        let mut stmt = db.prepare(&format!("SELECT {columns} FROM {table} NOT INDEXED"))?;
+        let mut rows = stmt.query([])?;
+        let mut left = self.rows;
+        while let Some(r) = rows.next()? {
+            let Some(less) = left.checked_sub(1) else {
+                log::warn!(
+                    "the catalog: more rows in {table} than one of its length holds; not read"
+                );
+                return Err(refused(rusqlite::ffi::SQLITE_TOOBIG));
+            };
+            left = less;
+            f(r)?;
+        }
+        Ok(())
+    }
+
+    /// What `f` makes of each row ([`Room::each`]).
+    fn all<T, C: Default + Extend<T>>(
+        &self,
+        db: &Connection,
+        table: &str,
+        columns: &str,
+        mut f: impl FnMut(&rusqlite::Row) -> rusqlite::Result<T>,
+    ) -> rusqlite::Result<C> {
+        let mut all = C::default();
+        self.each(db, table, columns, |r| {
+            all.extend([f(r)?]);
+            Ok(())
+        })?;
+        Ok(all)
+    }
+
+    /// `n` bytes taken, or the refusal.
+    fn take(&self, n: usize) -> rusqlite::Result<()> {
+        match self.left.get().checked_sub(n as u64) {
+            Some(left) => {
+                self.left.set(left);
+                Ok(())
+            }
+            None => {
+                log::warn!("the catalog: more text than a catalog of its length holds; not read");
+                Err(refused(rusqlite::ffi::SQLITE_TOOBIG))
+            }
+        }
+    }
+
+    /// A column as [`text`] reads it.
+    fn text(&self, r: &rusqlite::Row, i: usize) -> rusqlite::Result<String> {
+        self.take(length(r, i)?)?;
+        text(r, i)
+    }
+
+    /// A column that holds a text or nothing.
+    fn text_or_none(&self, r: &rusqlite::Row, i: usize) -> rusqlite::Result<Option<String>> {
+        self.take(length(r, i)?)?;
+        r.get(i)
+    }
+
+    /// Another copy of `text`.
+    fn copy(&self, text: &str) -> rusqlite::Result<String> {
+        self.take(text.len())?;
+        Ok(text.to_string())
+    }
+
+    /// The one string of `text` for all that have it.
+    fn share(&self, text: &str) -> Arc<str> {
+        let mut shared = self.shared.borrow_mut();
+        if let Some(one) = shared.get(text) {
+            return one.clone();
+        }
+        let one: Arc<str> = text.into();
+        shared.insert(one.clone());
+        one
+    }
+}
+
+/// The bytes a text or a blob column holds; none for any other.
+fn length(r: &rusqlite::Row, i: usize) -> rusqlite::Result<usize> {
+    use rusqlite::types::ValueRef;
+    Ok(match r.get_ref(i)? {
+        ValueRef::Text(t) | ValueRef::Blob(t) => t.len(),
+        _ => 0,
+    })
+}
+
+/// The `id_local` a column names, a number however it is kept, as SQLite
+/// compares one with an integer key.
+fn id_named(r: &rusqlite::Row, i: usize) -> rusqlite::Result<Option<i64>> {
+    use rusqlite::types::ValueRef;
+    let whole = |f: f64| (f.fract() == 0.0 && f.abs() < 9e15).then_some(f as i64);
+    Ok(match r.get_ref(i)? {
+        ValueRef::Integer(n) => Some(n),
+        ValueRef::Real(f) => whole(f),
+        ValueRef::Text(t) => std::str::from_utf8(t).ok().and_then(|t| {
+            let t = t.trim();
+            t.parse().ok().or_else(|| whole(t.parse().ok()?))
+        }),
+        _ => None,
+    })
+}
+
+/// A value to order rows by, in SQLite's order: nothing, then numbers,
+/// texts, and blobs.
+#[derive(PartialEq, PartialOrd)]
+enum Place {
+    Nothing,
+    Number(f64),
+    Text(Box<[u8]>),
+    Blob(Box<[u8]>),
+}
+
+impl Place {
+    fn of(r: &rusqlite::Row, i: usize, room: &Room) -> rusqlite::Result<Place> {
+        use rusqlite::types::ValueRef;
+        room.take(length(r, i)?)?;
+        Ok(match r.get_ref(i)? {
+            ValueRef::Null => Place::Nothing,
+            ValueRef::Integer(n) => Place::Number(n as f64),
+            ValueRef::Real(f) => Place::Number(f),
+            ValueRef::Text(t) => Place::Text(t.into()),
+            ValueRef::Blob(b) => Place::Blob(b.into()),
+        })
+    }
+}
+
+/// SQLite's own refusal by the result code `code`, in its own words.
+fn refused(code: std::ffi::c_int) -> rusqlite::Error {
+    rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(code), None)
+}
 
 /// The names from the top of a tree down to `parent`, `node` giving
 /// each one's name and its own parent; none, the tree's end. A damaged
@@ -3289,7 +3502,7 @@ pub(crate) fn map_roots(
         let found_under = |dir: &Path| {
             sample
                 .iter()
-                .filter(|i| under(dir, &i.relative).is_some_and(|p| p.is_file()))
+                .filter(|i| under(dir, &i.relative()).is_some_and(|p| p.is_file()))
                 .count()
         };
         // Given, it is taken or not on its own word; where the catalog
@@ -3318,7 +3531,7 @@ pub(crate) fn map_roots(
                     } else {
                         sample
                             .iter()
-                            .any(|i| under(dir, &i.relative).is_some_and(|p| p.is_file()))
+                            .any(|i| under(dir, &i.relative()).is_some_and(|p| p.is_file()))
                     }
                 };
                 match as_said {
@@ -3409,6 +3622,59 @@ pub(crate) fn map_roots(
     Ok((reports, taken))
 }
 
+/// What the import reads a catalog for. Lightroom writes to every one,
+/// so in a catalog of its own each is a table.
+const READ: [&str; 19] = [
+    "Adobe_AdditionalMetadata",
+    "Adobe_imageDevelopSettings",
+    "Adobe_images",
+    "Adobe_libraryImageDevelopHistoryStep",
+    "Adobe_variablesTable",
+    "AgHarvestedExifMetadata",
+    "AgInternedExifCameraModel",
+    "AgInternedExifLens",
+    "AgLibraryCollection",
+    "AgLibraryCollectionContent",
+    "AgLibraryCollectionImage",
+    "AgLibraryFile",
+    "AgLibraryFolder",
+    "AgLibraryFolderStack",
+    "AgLibraryFolderStackImage",
+    "AgLibraryIPTC",
+    "AgLibraryKeyword",
+    "AgLibraryKeywordImage",
+    "AgLibraryRootFolder",
+];
+
+/// The first of [`READ`] that is there and is not a plain table of
+/// stored columns: the import reads tables only. Asked of the schema as
+/// SQLite parsed it, which reads no row. The names are compared as
+/// bytes.
+fn not_a_table(db: &Connection) -> rusqlite::Result<Option<&'static str>> {
+    let mut stmt =
+        db.prepare("SELECT CAST(name AS BLOB), CAST(type AS BLOB) FROM pragma_table_list")?;
+    let mut rows = stmt.query([])?;
+    let mut there = Vec::new();
+    while let Some(r) = rows.next()? {
+        let name = r.get_ref(0)?.as_bytes()?;
+        let ours = |n: &&str| n.as_bytes().eq_ignore_ascii_case(name);
+        if let Some(name) = READ.into_iter().find(ours) {
+            if r.get_ref(1)?.as_bytes()? != b"table" {
+                return Ok(Some(name));
+            }
+            there.push(name);
+        }
+    }
+    let mut computed =
+        db.prepare("SELECT count(*) FROM pragma_table_xinfo(?1) WHERE hidden != 0")?;
+    for name in there {
+        if computed.query_row([name], |r| r.get::<_, i64>(0))? > 0 {
+            return Ok(Some(name));
+        }
+    }
+    Ok(None)
+}
+
 /// The catalog opened read-only, its schema one of [`KNOWN`]: the
 /// connection, the schema, which Lightroom wrote it, and how its log
 /// stood.
@@ -3443,37 +3709,32 @@ pub(crate) fn open(path: &Path) -> Result<(Connection, i64, &'static str, Wal), 
         path: path.to_path_buf(),
         source,
     })?;
-    let schema: Option<f64> = db
-        .query_row(
-            "SELECT value FROM Adobe_variablesTable WHERE name = 'Adobe_DBVersion'",
-            [],
-            |r| {
-                let v: rusqlite::types::Value = r.get(0)?;
-                Ok(match v {
-                    rusqlite::types::Value::Integer(n) => Some(n as f64),
-                    rusqlite::types::Value::Real(f) => Some(f),
-                    rusqlite::types::Value::Text(t) => t.trim().parse().ok(),
-                    _ => None,
-                })
-            },
-        )
-        .optional()
-        .map_err(|e| {
-            // Another program's database, or no database at all, is no
-            // catalog; anything else (a folder that will not let the
-            // file be opened, a disk error) is said as it is.
-            let not_ours = e.sqlite_error_code() == Some(rusqlite::ErrorCode::NotADatabase)
-                || e.to_string().contains("no such table");
-            if not_ours {
-                ImportError::NotACatalog(path.to_path_buf())
-            } else {
-                ImportError::Open {
-                    path: path.to_path_buf(),
-                    source: e,
-                }
+    // Another program's database, or no database at all, is no catalog;
+    // anything else (a folder that will not let the file be opened, a
+    // disk error) is said as it is.
+    let unread = |e: rusqlite::Error| {
+        let not_ours = e.sqlite_error_code() == Some(rusqlite::ErrorCode::NotADatabase)
+            || e.to_string().contains("no such table");
+        if not_ours {
+            ImportError::NotACatalog(path.to_path_buf())
+        } else {
+            ImportError::Open {
+                path: path.to_path_buf(),
+                source: e,
             }
-        })?
-        .flatten();
+        }
+    };
+    if let Some(name) = not_a_table(&db).map_err(unread)? {
+        log::warn!("{}: its {name} is not a plain table", path.display());
+        return Err(unread(refused(rusqlite::ffi::SQLITE_CORRUPT)));
+    }
+    let room = Room::at(path);
+    let schema = match variable(&db, &room, "Adobe_DBVersion").map_err(unread)? {
+        Some(rusqlite::types::Value::Integer(n)) => Some(n as f64),
+        Some(rusqlite::types::Value::Real(f)) => Some(f),
+        Some(rusqlite::types::Value::Text(t)) => t.trim().parse().ok(),
+        _ => None,
+    };
     let Some(schema) = schema.map(|s| s as i64) else {
         return Err(ImportError::NotACatalog(path.to_path_buf()));
     };
@@ -3493,12 +3754,33 @@ pub(crate) fn open(path: &Path) -> Result<(Connection, i64, &'static str, Wal), 
     // as it quit. We find nothing in the file that tells that from a copy
     // made while Lightroom ran and put back here, so we still say it,
     // in words that let the import go ahead.
-    let wal = if wal == Wal::Absent && in_its_place(&db, path) {
+    let wal = if wal == Wal::Absent && in_its_place(&db, &room, path) {
         Wal::InPlace
     } else {
         wal
     };
     Ok((db, schema, written_by, wal))
+}
+
+/// The catalog's setting `name`, the first of that name.
+fn variable(
+    db: &Connection,
+    room: &Room,
+    name: &str,
+) -> rusqlite::Result<Option<rusqlite::types::Value>> {
+    use rusqlite::types::ValueRef;
+    let mut value = None;
+    room.each(db, "Adobe_variablesTable", "name, value", |r| {
+        if value.is_none() && r.get_ref(0)? == ValueRef::Text(name.as_bytes()) {
+            room.take(length(r, 1)?)?;
+            value = Some(match r.get_ref(1)? {
+                ValueRef::Text(_) => rusqlite::types::Value::Text(text(r, 1)?),
+                _ => r.get(1)?,
+            });
+        }
+        Ok(())
+    })?;
+    Ok(value)
 }
 
 /// Whether the catalog at `path` is the file Lightroom last opened, as
@@ -3508,19 +3790,15 @@ pub(crate) fn open(path: &Path) -> Result<(Connection, i64, &'static str, Wal), 
 /// compared as text; the setting's path, when absolute, is touched only
 /// when the text differs, and then once, as the read already touches
 /// each root the catalog names.
-fn in_its_place(db: &Connection, path: &Path) -> bool {
-    let last: Option<String> = db
-        .query_row(
-            "SELECT value FROM Adobe_variablesTable WHERE name = 'Adobe_lastScannedCatalogPath'",
-            [],
-            |r| text(r, 0),
-        )
-        .optional()
-        .ok()
-        .flatten();
-    let Some(last) = last.map(|l| l.trim().to_string()).filter(|l| !l.is_empty()) else {
+fn in_its_place(db: &Connection, room: &Room, path: &Path) -> bool {
+    let last = variable(db, room, "Adobe_lastScannedCatalogPath");
+    let Ok(Some(rusqlite::types::Value::Text(last))) = last else {
         return false;
     };
+    let last = last.trim();
+    if last.is_empty() {
+        return false;
+    }
     let last = Path::new(&last);
     if !last.is_absolute() {
         return false;
@@ -3534,163 +3812,189 @@ fn in_its_place(db: &Connection, path: &Path) -> bool {
     std::fs::canonicalize(last).is_ok_and(|theirs| theirs == ours)
 }
 
+/// A keyword of the catalog: its path, one string for all the images that
+/// have it, and a number it shares with any that differ only in case.
+struct Keyword {
+    path: Arc<str>,
+    same: usize,
+}
+
 /// Open the catalog read-only and read what the import carries.
 pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
     let (db, schema, written_by, wal) = open(path)?;
-    let roots: Vec<CatalogRoot> = db
-        .prepare("SELECT id_local, absolutePath, name FROM AgLibraryRootFolder ORDER BY id_local")?
-        .query_map([], |r| {
-            Ok(CatalogRoot {
-                id: r.get(0)?,
-                path: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
-                name: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
-            })
-        })?
-        .collect::<Result<_, _>>()?;
+    let room = Room::at(path);
+    let columns = "id_local, absolutePath, name";
+    let mut roots: Vec<CatalogRoot> = room.all(&db, "AgLibraryRootFolder", columns, |r| {
+        Ok(CatalogRoot {
+            id: r.get(0)?,
+            path: room.text_or_none(r, 1)?.unwrap_or_default(),
+            name: room.text_or_none(r, 2)?.unwrap_or_default(),
+        })
+    })?;
+    roots.sort_by_key(|r| r.id);
 
-    let keywords = keyword_paths(&db)?;
-    let mut tags: HashMap<i64, Vec<String>> = HashMap::new();
-    for row in db
-        .prepare("SELECT image, tag FROM AgLibraryKeywordImage ORDER BY id_local")?
-        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?
-    {
-        let (image, tag) = row?;
-        if let Some(word) = keywords.get(&tag) {
-            tags.entry(image).or_default().push(word.clone());
+    let keywords: HashMap<i64, Keyword> = {
+        let mut same = HashMap::new();
+        keyword_paths(&db, &room)?
+            .into_iter()
+            .map(|(id, path)| {
+                // Two that differ only in case are one, as the meta has it.
+                let next = same.len();
+                let same = *same.entry(path.to_lowercase()).or_insert(next);
+                let path = path.into();
+                (id, Keyword { path, same })
+            })
+            .collect()
+    };
+    let mut tags: HashMap<i64, Vec<&Keyword>> = HashMap::new();
+    room.each(&db, "AgLibraryKeywordImage", "image, tag", |r| {
+        let (image, tag) = (r.get(0)?, r.get(1)?);
+        if let Some(keyword) = keywords.get(&tag) {
+            tags.entry(image).or_default().push(keyword);
         }
-    }
-    let captions: HashMap<i64, String> = db
-        .prepare("SELECT image, caption FROM AgLibraryIPTC WHERE caption IS NOT NULL")?
-        .query_map([], |r| Ok((r.get(0)?, text(r, 1)?)))?
-        .collect::<Result<_, _>>()?;
+        Ok(())
+    })?;
+    let mut captions: HashMap<i64, String> = HashMap::new();
+    room.each(&db, "AgLibraryIPTC", "image, caption", |r| {
+        if r.get_ref(1)? != rusqlite::types::ValueRef::Null {
+            captions.insert(r.get(0)?, room.text(r, 1)?);
+        }
+        Ok(())
+    })?;
     // Each image's packet gives its title and the focal length its
     // tilt goes by ([`lightroom::transform::focal_for`]): as a raw's and
     // as a picture's, the file's name saying which only further down.
     let mut titles: HashMap<i64, String> = HashMap::new();
     let mut focals: HashMap<i64, (Option<f64>, Option<f64>)> = HashMap::new();
-    let mut packets = db.prepare("SELECT image, xmp FROM Adobe_AdditionalMetadata")?;
-    let rows = packets.query_map([], |r| {
-        let image: i64 = r.get(0)?;
-        let blob: Option<Vec<u8>> = match r.get_ref(1)? {
-            rusqlite::types::ValueRef::Blob(b) => Some(b.to_vec()),
-            rusqlite::types::ValueRef::Text(t) => Some(t.to_vec()),
-            _ => None,
+    let packets = room.each(&db, "Adobe_AdditionalMetadata", "image, xmp", |r| {
+        room.take(length(r, 1)?)?;
+        let (Ok(image), Ok(blob)) = (r.get(0), r.get_ref(1)?.as_bytes()) else {
+            return Ok(());
         };
-        Ok((image, blob))
-    })?;
-    for (image, blob) in rows.flatten() {
-        let Some(packet) = blob.as_deref().and_then(|b| xmp_packet(b, image)) else {
-            continue;
+        let Some(packet) = xmp_packet(blob, image) else {
+            return Ok(());
         };
         if let Some(title) = xmp_title(&packet) {
+            room.take(title.len())?;
             titles.insert(image, title);
         }
         let focal = |raw| lightroom::transform::focal_for(&packet, raw);
         focals.insert(image, (focal(true), focal(false)));
+        Ok(())
+    });
+    match packets {
+        // A damaged row ends the packets, and the rest is still read.
+        Err(e @ rusqlite::Error::SqliteFailure(..))
+            if e.sqlite_error_code() != Some(rusqlite::ErrorCode::TooBig)
+                && !e.to_string().contains("no such") =>
+        {
+            log::warn!("the catalog's packets, read no further: {e}");
+        }
+        read => read?,
     }
-    drop(packets);
-    let steps: HashMap<i64, i64> = db
-        .prepare("SELECT image, count(*) FROM Adobe_libraryImageDevelopHistoryStep GROUP BY image")?
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-        .collect::<Result<_, _>>()?;
+    let mut steps: HashMap<i64, i64> = HashMap::new();
+    room.each(&db, "Adobe_libraryImageDevelopHistoryStep", "image", |r| {
+        *steps.entry(r.get(0)?).or_default() += 1;
+        Ok(())
+    })?;
     type Develop = (Option<String>, Option<String>, Option<f64>);
-    let mut develop: HashMap<i64, Develop> = db
-        .prepare(
-            "SELECT image, text, processVersion, hasDevelopAdjustmentsEx \
-             FROM Adobe_imageDevelopSettings",
-        )?
-        .query_map([], |r| {
+    let mut develop: HashMap<i64, Develop> = room.all(
+        &db,
+        "Adobe_imageDevelopSettings",
+        "image, text, processVersion, hasDevelopAdjustmentsEx",
+        |r| {
             Ok((
                 r.get::<_, i64>(0)?,
                 (
-                    Some(text(r, 1)?).filter(|t| !t.is_empty()),
-                    number_text(r, 2)?,
+                    Some(room.text(r, 1)?).filter(|t| !t.is_empty()),
+                    Some(room.text(r, 2)?).filter(|t| !t.is_empty()),
                     r.get::<_, Option<f64>>(3).ok().flatten(),
                 ),
             ))
-        })?
-        .collect::<Result<_, _>>()?;
+        },
+    )?;
 
     // The file's size and Lightroom's orientation, which its crop is
     // laid over.
-    let shapes: HashMap<i64, Shape> = optional(
-        db.prepare("SELECT id_local, fileWidth, fileHeight, orientation FROM Adobe_images")
-            .and_then(|mut st| {
-                st.query_map([], |r| {
-                    let w = r.get::<_, Option<f64>>(1).ok().flatten();
-                    let h = r.get::<_, Option<f64>>(2).ok().flatten();
-                    Ok((
-                        r.get::<_, i64>(0)?,
-                        Shape {
-                            size: w.zip(h).filter(|(w, h)| {
-                                w.is_finite() && h.is_finite() && *w >= 1.0 && *h >= 1.0
-                            }),
-                            orientation: r
-                                .get::<_, Option<String>>(3)
-                                .ok()
-                                .flatten()
-                                .filter(|o| !o.trim().is_empty()),
-                            focal35: None,
-                        },
-                    ))
-                })?
-                .collect::<Result<Vec<_>, _>>()
-            }),
-    )?
-    .into_iter()
-    .collect();
+    let columns = "id_local, fileWidth, fileHeight, orientation";
+    let shapes: HashMap<i64, Shape> = optional(room.all(&db, "Adobe_images", columns, |r| {
+        let w = r.get::<_, Option<f64>>(1).ok().flatten();
+        let h = r.get::<_, Option<f64>>(2).ok().flatten();
+        room.take(length(r, 3)?)?;
+        let orientation = r.get::<_, Option<String>>(3).ok().flatten();
+        Ok((
+            r.get(0)?,
+            Shape {
+                size: w
+                    .zip(h)
+                    .filter(|(w, h)| w.is_finite() && h.is_finite() && *w >= 1.0 && *h >= 1.0),
+                orientation: orientation.filter(|o| !o.trim().is_empty()),
+                focal35: None,
+            },
+        ))
+    }))?;
     // Each file's size when it was imported: Lightroom's `importHash` is
     // its capture time, its name and its size, colons between.
-    let sizes: HashMap<i64, u64> = optional(
-        db.prepare("SELECT id_local, importHash FROM AgLibraryFile")
-            .and_then(|mut st| {
-                st.query_map([], |r| Ok((r.get::<_, i64>(0)?, text(r, 1)?)))?
-                    .collect::<Result<Vec<_>, _>>()
-            }),
-    )?
-    .into_iter()
-    .filter_map(|(id, hash)| {
-        let size = hash.rsplit(':').next()?.trim().parse::<u64>().ok()?;
-        Some((id, size))
-    })
-    .collect();
-    // Lightroom's capture time for each image, where it holds one.
-    let captured: HashMap<i64, String> = optional(
-        db.prepare("SELECT id_local, captureTime FROM Adobe_images WHERE captureTime IS NOT NULL")
-            .and_then(|mut st| {
-                st.query_map([], |r| Ok((r.get::<_, i64>(0)?, text(r, 1)?)))?
-                    .collect::<Result<Vec<_>, _>>()
-            }),
-    )?
-    .into_iter()
-    .filter(|(_, t)| !t.trim().is_empty())
-    .collect();
-    let mut images = Vec::new();
-    let mut stmt = db.prepare(
-        "SELECT i.id_local, i.rootFile, i.masterImage, i.copyName, i.rating, i.pick, \
-                i.colorLabels, fo.rootFolder, fo.pathFromRoot, fi.baseName, fi.extension \
-         FROM Adobe_images i \
-         JOIN AgLibraryFile fi ON fi.id_local = i.rootFile \
-         JOIN AgLibraryFolder fo ON fo.id_local = fi.folder \
-         ORDER BY i.id_local",
+    let mut sizes: HashMap<i64, u64> = HashMap::new();
+    optional(
+        room.each(&db, "AgLibraryFile", "id_local, importHash", |r| {
+            let hash = room.text(r, 1)?;
+            let size = hash.rsplit(':').next().map(|n| n.trim().parse::<u64>());
+            if let Some(Ok(size)) = size {
+                sizes.insert(r.get(0)?, size);
+            }
+            Ok(())
+        }),
     )?;
-    let mut rows = stmt.query([])?;
-    while let Some(r) = rows.next()? {
-        let id: i64 = r.get(0)?;
-        let rating = r.get::<_, Option<f64>>(4)?;
-        let rated = rating.is_some();
-        let rating = rating.unwrap_or(0.0);
-        let pick = r.get::<_, Option<f64>>(5)?.unwrap_or(0.0);
-        let label_text = text(r, 6)?;
-        let (label, odd_label) = label_of(&label_text);
-        let folder = text(r, 8)?;
-        let base = text(r, 9)?;
-        let extension = text(r, 10)?;
+    // Lightroom's capture time for each image, where it holds one.
+    let mut captured: HashMap<i64, String> = HashMap::new();
+    optional(
+        room.each(&db, "Adobe_images", "id_local, captureTime", |r| {
+            let time = room.text(r, 1)?;
+            if !time.trim().is_empty() {
+                captured.insert(r.get(0)?, time);
+            }
+            Ok(())
+        }),
+    )?;
+    // Each folder's root and path, and each file's folder and name.
+    type Folder = (Option<i64>, Arc<str>);
+    let columns = "id_local, rootFolder, pathFromRoot";
+    let folders: HashMap<i64, Folder> = room.all(&db, "AgLibraryFolder", columns, |r| {
+        Ok((r.get(0)?, (r.get(1).ok(), room.text(r, 2)?.into())))
+    })?;
+    let columns = "id_local, folder, baseName, extension";
+    let files: HashMap<i64, Folder> = room.all(&db, "AgLibraryFile", columns, |r| {
+        let (base, extension) = (room.text(r, 2)?, room.text(r, 3)?);
         let name = if extension.is_empty() {
             base
         } else {
             format!("{base}.{extension}")
         };
+        Ok((r.get(0)?, (id_named(r, 1)?, name.into())))
+    })?;
+    let mut images = Vec::new();
+    let columns = "id_local, rootFile, masterImage, copyName, rating, pick, colorLabels";
+    room.each(&db, "Adobe_images", columns, |r| {
+        // An image whose file or folder the catalog does not hold is none.
+        let Some(file) = id_named(r, 1)? else {
+            return Ok(());
+        };
+        let Some((within, name)) = files.get(&file) else {
+            return Ok(());
+        };
+        let Some((root, folder)) = within.and_then(|id| folders.get(&id)) else {
+            return Ok(());
+        };
+        let root = root.ok_or_else(|| refused(rusqlite::ffi::SQLITE_CORRUPT))?;
+        room.take(size_of::<Image>() + folder.len() + name.len())?;
+        let id: i64 = r.get(0)?;
+        let rating = r.get::<_, Option<f64>>(4)?;
+        let rated = rating.is_some();
+        let rating = rating.unwrap_or(0.0);
+        let pick = r.get::<_, Option<f64>>(5)?.unwrap_or(0.0);
+        let label_text = room.text(r, 6)?;
+        let (label, odd_label) = label_of(&label_text);
         let mut meta = Meta {
             rating: rating.clamp(0.0, f64::from(STARS)) as u8,
             flag: if pick > 0.0 {
@@ -3703,21 +4007,40 @@ pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
             label,
             ..Meta::default()
         };
-        meta.set_keywords(tags.remove(&id).unwrap_or_default());
-        meta.set_title(titles.get(&id).map_or("", String::as_str));
-        meta.set_caption(captions.get(&id).map_or("", String::as_str));
+        let words = tags.remove(&id).unwrap_or_default();
+        let mut met = HashSet::with_capacity(words.len());
+        let words: Vec<Arc<str>> = words
+            .into_iter()
+            .filter(|k| met.insert(k.same))
+            .map(|k| k.path.clone())
+            .collect();
+        if words.iter().map(|k| k.len()).sum::<usize>() > MOST_ON_A_FRAME {
+            log::warn!(
+                "the catalog's image {id}: more than {} KB of keywords; not read",
+                MOST_ON_A_FRAME >> 10
+            );
+            return Err(refused(rusqlite::ffi::SQLITE_TOOBIG));
+        }
+        meta.set_title(&room.copy(titles.get(&id).map_or("", String::as_str))?);
+        meta.set_caption(&room.copy(captions.get(&id).map_or("", String::as_str))?);
         // Taken, not copied: the settings are most of a catalog's bytes.
         let (develop_text, process, adjusted) = develop.remove(&id).unwrap_or_default();
+        let held = shapes.get(&id);
+        room.take(
+            held.and_then(|s| s.orientation.as_ref())
+                .map_or(0, String::len),
+        )?;
+        room.take(length(r, 3)?)?;
         let shape = Shape {
             // The focal length a tilt goes by, none with no packet.
             focal35: focals.get(&id).and_then(|&(raw, picture)| {
-                if greycard_core::picture::is_picture_path(Path::new(&name)) {
+                if greycard_core::picture::is_picture_path(Path::new(&**name)) {
                     picture
                 } else {
                     raw
                 }
             }),
-            ..shapes.get(&id).cloned().unwrap_or_default()
+            ..held.cloned().unwrap_or_default()
         };
         let edited = match adjusted {
             Some(flag) => flag > 0.0,
@@ -3727,85 +4050,91 @@ pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
         };
         images.push(Image {
             id,
-            file: r.get(1)?,
-            root: r.get(7)?,
-            relative: join_relative(folder, name),
+            file,
+            root,
+            folder: folder.clone(),
+            name: name.clone(),
             master: r.get(2)?,
             copy_name: r.get::<_, Option<String>>(3).ok().flatten(),
-            meta,
+            said: meta,
+            keywords: words,
             rated,
             odd_label,
             develop: develop_text,
             process,
             edited,
             shape,
-            size: sizes.get(&r.get::<_, i64>(1)?).copied(),
-            captured: captured.get(&id).cloned(),
+            size: sizes.get(&file).copied(),
+            captured: captured.get(&id).map(|t| room.copy(t)).transpose()?,
+        });
+        Ok(())
+    })?;
+    images.sort_by_key(|i| i.id);
+
+    // Each collection's images, by their places in it.
+    let mut placed: HashMap<i64, Vec<(Place, i64, i64)>> = HashMap::new();
+    let columns = "collection, positionInCollection, id_local, image";
+    room.each(&db, "AgLibraryCollectionImage", columns, |r| {
+        let member = (Place::of(r, 1, &room)?, r.get(2)?, r.get(3)?);
+        placed.entry(r.get(0)?).or_default().push(member);
+        Ok(())
+    })?;
+    let mut members: HashMap<i64, Vec<i64>> = HashMap::new();
+    for (collection, mut images) in placed {
+        images.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        members.insert(collection, images.into_iter().map(|(.., i)| i).collect());
+    }
+    let mut rules: HashMap<i64, String> = HashMap::new();
+    let columns = "collection, content, owningModule";
+    room.each(&db, "AgLibraryCollectionContent", columns, |r| {
+        let smart = rusqlite::types::ValueRef::Text(b"ag.library.smart_collection");
+        if r.get_ref(2)? == smart {
+            rules.insert(r.get(0)?, room.text(r, 1)?);
+        }
+        Ok(())
+    })?;
+    let mut nodes: Vec<Node> = Vec::new();
+    let columns = "id_local, creationId, name, parent, systemOnly";
+    let mut rows: Vec<_> = room.all(&db, "AgLibraryCollection", columns, |r| {
+        Ok((
+            r.get::<_, i64>(0)?,
+            room.text(r, 1)?,
+            room.text(r, 2)?,
+            r.get::<_, Option<i64>>(3)?,
+            r.get::<_, Option<f64>>(4).ok().flatten().unwrap_or(0.0) > 0.0,
+        ))
+    })?;
+    rows.sort_by_key(|r| r.0);
+    for (id, creation, name, parent, system) in rows {
+        let kind = match creation.as_str() {
+            "com.adobe.ag.library.collection" => Kind::Plain,
+            "com.adobe.ag.library.group" => Kind::Set,
+            "com.adobe.ag.library.smart_collection" => {
+                Kind::Smart(room.copy(rules.get(&id).map_or("", String::as_str))?)
+            }
+            other => Kind::Creation(other.rsplit('.').next().unwrap_or(other).to_string()),
+        };
+        nodes.push(Node {
+            id,
+            name,
+            parent,
+            kind,
+            system,
+            members: members.remove(&id).unwrap_or_default(),
         });
     }
-    drop(rows);
-    drop(stmt);
-
-    let mut members: HashMap<i64, Vec<i64>> = HashMap::new();
-    for row in db
-        .prepare(
-            "SELECT collection, image FROM AgLibraryCollectionImage \
-             ORDER BY collection, positionInCollection, id_local",
-        )?
-        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?
-    {
-        let (collection, image) = row?;
-        members.entry(collection).or_default().push(image);
+    // The path each is named by below, taken before any is built to keep.
+    let by_id = nodes_by_id(&nodes);
+    for node in &nodes {
+        room.take(set_of(&by_id, node, "", &mut 0).len())?;
     }
-    let rules: HashMap<i64, String> = db
-        .prepare(
-            "SELECT collection, content FROM AgLibraryCollectionContent \
-             WHERE owningModule = 'ag.library.smart_collection'",
-        )?
-        .query_map([], |r| Ok((r.get(0)?, text(r, 1)?)))?
-        .collect::<Result<_, _>>()?;
-    let nodes: Vec<Node> = db
-        .prepare(
-            "SELECT id_local, creationId, name, parent, systemOnly FROM AgLibraryCollection \
-             ORDER BY id_local",
-        )?
-        .query_map([], |r| {
-            Ok((
-                r.get::<_, i64>(0)?,
-                text(r, 1)?,
-                text(r, 2)?,
-                r.get::<_, Option<i64>>(3)?,
-                r.get::<_, Option<f64>>(4).ok().flatten().unwrap_or(0.0) > 0.0,
-            ))
-        })?
-        .collect::<Result<Vec<_>, _>>()?
-        .into_iter()
-        .map(|(id, creation, name, parent, system)| {
-            let kind = match creation.as_str() {
-                "com.adobe.ag.library.collection" => Kind::Plain,
-                "com.adobe.ag.library.group" => Kind::Set,
-                "com.adobe.ag.library.smart_collection" => {
-                    Kind::Smart(rules.get(&id).cloned().unwrap_or_default())
-                }
-                other => Kind::Creation(other.rsplit('.').next().unwrap_or(other).to_string()),
-            };
-            Node {
-                id,
-                name,
-                parent,
-                kind,
-                system,
-                members: members.remove(&id).unwrap_or_default(),
-            }
-        })
-        .collect();
     // The stacks, their images in their order, the top first. A
     // catalog's stack whose images will not read (a table missing from
     // one we have not seen) is counted and carries none.
-    let ids: Vec<i64> = db
-        .prepare("SELECT id_local FROM AgLibraryFolderStack ORDER BY id_local")?
-        .query_map([], |r| r.get::<_, i64>(0))?
-        .collect::<Result<_, _>>()?;
+    let mut ids: Vec<i64> = room.all(&db, "AgLibraryFolderStack", "id_local", |r| {
+        r.get::<_, i64>(0)
+    })?;
+    ids.sort_unstable();
     let mut stacks: Vec<CatalogStack> = ids
         .iter()
         .map(|_| CatalogStack {
@@ -3813,55 +4142,64 @@ pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
             collapsed: false,
         })
         .collect();
-    let members = optional(
-        db.prepare(
-            "SELECT s.stack, s.image, f.collapsed FROM AgLibraryFolderStackImage s \
-             JOIN AgLibraryFolderStack f ON f.id_local = s.stack \
-             ORDER BY s.stack, CAST(s.position AS REAL), s.id_local",
-        )
-        .and_then(|mut st| {
-            st.query_map([], |r| {
-                Ok((
-                    r.get::<_, i64>(0)?,
-                    r.get::<_, i64>(1)?,
-                    r.get::<_, Option<f64>>(2).ok().flatten().unwrap_or(0.0) > 0.0,
-                ))
-            })?
-            .collect::<Result<Vec<_>, _>>()
-        }),
-    )?;
-    for (stack, image, collapsed) in members {
-        if let Ok(at) = ids.binary_search(&stack) {
-            stacks[at].images.push(image);
-            stacks[at].collapsed = collapsed;
+    let collapsed: HashMap<i64, bool> =
+        optional(
+            room.all(&db, "AgLibraryFolderStack", "id_local, collapsed", |r| {
+                let on = r.get::<_, Option<f64>>(1).ok().flatten();
+                Ok((r.get(0)?, on.unwrap_or(0.0) > 0.0))
+            }),
+        )?;
+    let mut members: Vec<(usize, Option<f64>, i64, i64)> = Vec::new();
+    let columns = "stack, CAST(position AS REAL), id_local, image";
+    optional(room.each(&db, "AgLibraryFolderStackImage", columns, |r| {
+        // One of a stack the catalog does not hold is in none.
+        let stack = id_named(r, 0)?.filter(|id| collapsed.contains_key(id));
+        if let Some(Ok(at)) = stack.map(|id| ids.binary_search(&id)) {
+            members.push((at, r.get(1)?, r.get(2)?, r.get(3)?));
         }
+        Ok(())
+    }))?;
+    members.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    for (at, _, _, image) in members {
+        stacks[at].images.push(image);
+        stacks[at].collapsed = collapsed[&ids[at]];
     }
     // The camera and the lens each image names, as Lightroom spells
     // them.
-    let named = |r: &rusqlite::Row, i: usize| -> rusqlite::Result<Option<String>> {
-        Ok(Some(text(r, i)?.trim().to_string()).filter(|n| !n.is_empty()))
+    let named = |table: &str| -> rusqlite::Result<HashMap<i64, Arc<str>>> {
+        let mut names = HashMap::new();
+        room.each(&db, table, "id_local, value", |r| {
+            let name = room.text(r, 1)?;
+            if !name.trim().is_empty() {
+                names.insert(r.get(0)?, room.share(name.trim()));
+            }
+            Ok(())
+        })?;
+        Ok(names)
     };
-    let exif: Vec<ExifNames> = optional(
-        db.prepare(
-            "SELECT h.image, m.value, l.value FROM AgHarvestedExifMetadata h \
-             LEFT JOIN AgInternedExifCameraModel m ON m.id_local = h.cameraModelRef \
-             LEFT JOIN AgInternedExifLens l ON l.id_local = h.lensRef \
-             ORDER BY h.image",
-        )
-        .and_then(|mut st| {
-            st.query_map([], |r| {
-                Ok(ExifNames {
-                    image: r.get(0)?,
-                    camera: named(r, 1)?,
-                    lens: named(r, 2)?,
-                })
-            })?
-            .collect::<Result<Vec<_>, _>>()
-        }),
-    )?;
-    let distinct = |of: &dyn Fn(&ExifNames) -> Option<&String>| {
-        let set: std::collections::BTreeSet<String> = exif.iter().filter_map(of).cloned().collect();
-        set.into_iter().collect::<Vec<String>>()
+    let exif = || {
+        let cameras = named("AgInternedExifCameraModel")?;
+        let lenses = named("AgInternedExifLens")?;
+        let columns = "image, cameraModelRef, lensRef";
+        room.all(&db, "AgHarvestedExifMetadata", columns, |r| {
+            let one = |names: &HashMap<i64, Arc<str>>, i| {
+                let name = id_named(r, i)?.and_then(|id| names.get(&id).cloned());
+                room.take(name.as_ref().map_or(0, |n| n.len()))?;
+                Ok::<_, rusqlite::Error>(name)
+            };
+            Ok(ExifNames {
+                image: r.get(0)?,
+                camera: one(&cameras, 1)?,
+                lens: one(&lenses, 2)?,
+            })
+        })
+    };
+    let mut exif: Vec<ExifNames> = optional(exif())?;
+    exif.sort_by_key(|e| e.image);
+    let distinct = |of: &dyn Fn(&ExifNames) -> Option<&Arc<str>>| {
+        let set: std::collections::BTreeSet<&str> =
+            exif.iter().filter_map(|e| of(e).map(|n| &**n)).collect();
+        set.into_iter().map(str::to_string).collect::<Vec<String>>()
     };
     let cameras = distinct(&|e| e.camera.as_ref());
     let lenses = distinct(&|e| e.lens.as_ref());
@@ -3903,10 +4241,10 @@ fn evenly(n: usize, m: usize) -> Vec<usize> {
 
 /// A read of tables or columns a catalog may not have: none of them
 /// when the table or the column is not there, any other error as it is.
-fn optional<T>(read: rusqlite::Result<Vec<T>>) -> Result<Vec<T>, ImportError> {
+fn optional<T: Default>(read: rusqlite::Result<T>) -> Result<T, ImportError> {
     match read {
         Ok(v) => Ok(v),
-        Err(e) if e.to_string().contains("no such") => Ok(Vec::new()),
+        Err(e) if e.to_string().contains("no such") => Ok(T::default()),
         Err(e) => Err(e.into()),
     }
 }
@@ -3961,18 +4299,13 @@ fn text(r: &rusqlite::Row, i: usize) -> rusqlite::Result<String> {
     })
 }
 
-/// A column that holds a number as text or as a number, as text.
-fn number_text(r: &rusqlite::Row, i: usize) -> rusqlite::Result<Option<String>> {
-    Ok(Some(text(r, i)?).filter(|t| !t.is_empty()))
-}
-
 /// Each keyword's path from the top of the tree, slashed, by its id.
 /// The tree's own root has no name and is no keyword.
-fn keyword_paths(db: &Connection) -> rusqlite::Result<HashMap<i64, String>> {
-    let rows: HashMap<i64, (Option<String>, Option<i64>)> = db
-        .prepare("SELECT id_local, name, parent FROM AgLibraryKeyword")?
-        .query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?
-        .collect::<Result<_, _>>()?;
+fn keyword_paths(db: &Connection, room: &Room) -> rusqlite::Result<HashMap<i64, String>> {
+    let rows: HashMap<i64, (Option<String>, Option<i64>)> =
+        room.all(db, "AgLibraryKeyword", "id_local, name, parent", |r| {
+            Ok((r.get(0)?, (room.text_or_none(r, 1)?, r.get(2)?)))
+        })?;
     let mut out = HashMap::new();
     // A keyword's own name and its parent; none for the root's.
     let named = |id: i64| {
@@ -3991,7 +4324,9 @@ fn keyword_paths(db: &Connection) -> rusqlite::Result<HashMap<i64, String>> {
         chain.push(name);
         // A slash in one of the catalog's names is a slash within it,
         // kept escaped as the meta keeps one.
-        out.insert(id, greycard_edit::meta::join_parts(chain));
+        let path = greycard_edit::meta::join_parts(chain);
+        room.take(path.len())?;
+        out.insert(id, path);
     }
     say_cut("keywords", cut);
     Ok(out)
@@ -5811,7 +6146,7 @@ pub(crate) mod tests {
              INSERT INTO AgLibraryKeyword VALUES (7, 'f', 'AC/DC', 6);",
         )
         .unwrap();
-        let paths = keyword_paths(&db).unwrap();
+        let paths = keyword_paths(&db, &Room::of(0)).unwrap();
         assert_eq!(paths.get(&4).map(String::as_str), Some("People/Family/Ana"));
         // A slash in a name is a slash within it, not a level.
         assert_eq!(paths.get(&7).map(String::as_str), Some(r"Music/AC\/DC"));
@@ -6404,10 +6739,12 @@ pub(crate) mod tests {
             id: 1,
             file: 1,
             root: 1,
-            relative: "a.dng".into(),
+            folder: "".into(),
+            name: "a.dng".into(),
             master: None,
             copy_name: None,
-            meta: Default::default(),
+            said: Default::default(),
+            keywords: Vec::new(),
             rated: false,
             odd_label: None,
             develop: Some("s = { Exposure2012 = 0.5 }".into()),
@@ -8159,24 +8496,24 @@ pub(crate) mod tests {
         }
 
         // Folder/filename joining with and without trailing separators.
-        assert_eq!(join_relative(String::new(), "IMG.CR3".into()), "IMG.CR3");
+        assert_eq!(join_relative("", "IMG.CR3"), "IMG.CR3");
         assert_eq!(
-            join_relative("2026/harbor/".into(), "IMG.CR3".into()),
+            join_relative("2026/harbor/", "IMG.CR3"),
             "2026/harbor/IMG.CR3"
         );
         assert_eq!(
-            join_relative("2026/harbor".into(), "IMG.CR3".into()),
+            join_relative("2026/harbor", "IMG.CR3"),
             "2026/harbor/IMG.CR3"
         );
         assert_eq!(
-            join_relative("2026\\harbor\\".into(), "IMG.CR3".into()),
+            join_relative("2026\\harbor\\", "IMG.CR3"),
             "2026\\harbor\\IMG.CR3"
         );
         assert_eq!(
-            join_relative("2026\\harbor".into(), "IMG.CR3".into()),
+            join_relative("2026\\harbor", "IMG.CR3"),
             "2026\\harbor/IMG.CR3"
         );
-        assert_eq!(join_relative("2026/harbor".into(), String::new()), "");
+        assert_eq!(join_relative("2026/harbor", ""), "");
     }
 
     /// The URI the catalog open builds really opens its database with
@@ -8287,7 +8624,7 @@ pub(crate) mod tests {
              INSERT INTO AgLibraryKeyword SELECT i, 'k' || i, 'Other', NULL FROM n;",
         )
         .unwrap();
-        let paths = keyword_paths(&db).unwrap();
+        let paths = keyword_paths(&db, &Room::of(0)).unwrap();
         drop(db);
         assert_eq!(paths.len(), 202);
         let levels = paths[&1].split('/').count();
@@ -8333,7 +8670,7 @@ pub(crate) mod tests {
              SELECT i, 'g' || i, 'k' || i, CASE i WHEN 0 THEN NULL ELSE i - 1 END FROM n;",
         )
         .unwrap();
-        let paths = keyword_paths(&db).unwrap();
+        let paths = keyword_paths(&db, &Room::of(0)).unwrap();
         drop(db);
         assert_eq!(paths.len(), 5000);
         let whole: Vec<String> = (0..=MOST_LEVELS).map(|i| format!("k{i}")).collect();
@@ -8373,5 +8710,274 @@ pub(crate) mod tests {
         let long = nodes_by_id(&long);
         assert_eq!(set_of(&long, long[&4], "", &mut cut).split('/').count(), 2);
         assert_eq!(cut, 2);
+    }
+
+    /// Every table the import and the measuring tools read of a catalog
+    /// is one [`not_a_table`] looks for.
+    #[test]
+    fn every_table_read_is_a_known_one() {
+        let words: Vec<&str> = include_str!("lightroom_exports.rs")
+            .split_whitespace()
+            .collect();
+        for pair in words.windows(2) {
+            let name = pair[1].trim_matches(|c: char| !c.is_alphanumeric() && c != '_');
+            if ["FROM", "JOIN"].iter().any(|w| pair[0].ends_with(w))
+                && (name.starts_with("Ag") || name.starts_with("Adobe_"))
+            {
+                assert!(READ.contains(&name), "{name}");
+            }
+        }
+        // The import's own go through `Room::each`, which asks the same.
+        let import = include_str!("lightroom_catalog.rs");
+        let import = &import[..import.find("mod tests {").unwrap()];
+        for word in ["FROM Ag", "FROM Adobe_", "JOIN "] {
+            assert!(!import.contains(word), "{word}");
+        }
+    }
+
+    /// A catalog is read when each of the tables we ask for is a plain
+    /// table, whatever is beside them, and is otherwise refused before a
+    /// row of it is asked for.
+    #[test]
+    fn only_plain_tables_are_read() {
+        let dir = scratch("lrcat-tables");
+        let made = |name: &str, more: &str| {
+            let path = dir.join(name);
+            let db = empty_catalog(&path, "1504001");
+            // A name beside ours that is not text.
+            db.execute_batch(
+                "CREATE TABLE Beside (one); CREATE VIEW Aside AS SELECT 1 AS one;
+                 PRAGMA writable_schema = ON;
+                 UPDATE sqlite_schema SET
+                     name = CAST(x'41FF' AS TEXT),
+                     tbl_name = CAST(x'41FF' AS TEXT),
+                     sql = CAST(x'435245415445205649455720' || x'41FF' ||
+                         CAST(' AS SELECT 1 AS one' AS BLOB) AS TEXT)
+                 WHERE name = 'Aside';
+                 PRAGMA writable_schema = OFF;",
+            )
+            .unwrap();
+            drop(db);
+            let db = Connection::open(&path).unwrap();
+            let count = "SELECT count(*) FROM sqlite_schema WHERE CAST(name AS BLOB) = x'41FF'";
+            let count: i64 = db.query_row(count, [], |r| r.get(0)).unwrap();
+            assert_eq!(count, 1);
+            db.execute_batch(more).unwrap();
+            drop(db);
+            read(&path).map(|_| ())
+        };
+        made("plain", "").unwrap();
+        for (name, caption) in [
+            (
+                "view",
+                "CREATE VIEW AgLibraryIPTC AS SELECT 1 AS image, 'a' AS caption",
+            ),
+            (
+                "virtual",
+                "CREATE VIRTUAL TABLE aglibraryiptc USING fts5(image, caption)",
+            ),
+            (
+                "computed",
+                "CREATE TABLE AgLibraryIPTC (image, caption AS ('a'))",
+            ),
+            (
+                "stored",
+                "CREATE TABLE AgLibraryIPTC (image, caption AS ('a') STORED)",
+            ),
+        ] {
+            let read = made(name, &format!("DROP TABLE AgLibraryIPTC; {caption};"));
+            let corrupt = |e: &rusqlite::Error| {
+                e.sqlite_error_code() == Some(rusqlite::ErrorCode::DatabaseCorrupt)
+            };
+            assert!(
+                matches!(&read, Err(ImportError::Open { source, .. }) if corrupt(source)),
+                "{name}: {read:?}"
+            );
+        }
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A catalog of `images` files in one folder, `more` run on it.
+    fn catalog_of(path: &Path, images: usize, more: &str) {
+        let db = empty_catalog(path, "1504001");
+        db.execute_batch(&format!(
+            "CREATE TABLE AgHarvestedExifMetadata (image, cameraModelRef, lensRef);
+             CREATE TABLE AgInternedExifCameraModel (id_local INTEGER PRIMARY KEY, value);
+             CREATE TABLE AgInternedExifLens (id_local INTEGER PRIMARY KEY, value);
+             INSERT INTO AgLibraryRootFolder VALUES (1, 'r', '/nowhere/', 'nowhere', NULL);
+             INSERT INTO AgLibraryFolder VALUES (1, 'f', NULL, '', 1);
+             WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {images})
+             INSERT INTO AgLibraryFile SELECT i, 'l' || i, 'F' || i, 'CR3', 1 FROM n;
+             INSERT INTO Adobe_images (id_local, id_global, rootFile)
+             SELECT id_local, 'i' || id_local, id_local FROM AgLibraryFile;
+             {more}"
+        ))
+        .unwrap();
+    }
+
+    /// A folder, a name, a lens, and a keyword are each one string for all
+    /// the images that have them, and every image has all of its keywords,
+    /// one of two that differ in case.
+    #[test]
+    fn what_images_share_is_held_once() {
+        let dir = scratch("lrcat-shared");
+        let path = dir.join("s.lrcat");
+        let words: String = (0..9)
+            .map(|i| {
+                let word = "\u{0436}".repeat(150);
+                format!("INSERT INTO AgLibraryKeyword VALUES ({i}, 'k', '{word}{i}', NULL);")
+            })
+            .collect();
+        catalog_of(
+            &path,
+            5000,
+            &format!(
+                "{words}
+                 INSERT INTO AgLibraryKeyword VALUES (10, 'a', 'Sea', NULL);
+                 INSERT INTO AgLibraryKeyword VALUES (11, 'b', 'sea', NULL);
+                 INSERT INTO AgLibraryKeywordImage (image, tag)
+                 SELECT i.id_local, k.id_local FROM AgLibraryKeyword k, Adobe_images i
+                 ORDER BY k.id_local;
+                 UPDATE AgLibraryFolder SET pathFromRoot = '2026/harbor/';
+                 INSERT INTO AgInternedExifLens VALUES (1, 'A lens');
+                 INSERT INTO AgHarvestedExifMetadata SELECT id_local, NULL, 1 FROM Adobe_images;
+                 INSERT INTO Adobe_images (id_local, rootFile, masterImage)
+                 VALUES (6000, 1, 1);"
+            ),
+        );
+        let catalog = read(&path).unwrap();
+        let (first, copy) = (&catalog.images[0], &catalog.images[5000]);
+        assert_eq!(first.relative(), "2026/harbor/F1.CR3");
+        assert!(Arc::ptr_eq(&first.name, &copy.name));
+        for image in &catalog.images[..5000] {
+            assert!(Arc::ptr_eq(&image.folder, &first.folder));
+            assert_eq!(image.keywords.len(), 10);
+            let same = |(a, b)| Arc::ptr_eq(a, b);
+            assert!(image.keywords.iter().zip(&first.keywords).all(same));
+        }
+        assert_eq!(first.meta().keywords.len(), 10);
+        assert_eq!(first.meta().keywords[9], "Sea");
+        let lens = |i: usize| catalog.exif[i].lens.clone().unwrap();
+        assert!(Arc::ptr_eq(&lens(0), &lens(4999)));
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A catalog with more text than one of its length holds is refused
+    /// whole, in SQLite's words for a text too long, whichever of its
+    /// texts that is; and so is one with a frame of more keywords than
+    /// any has.
+    #[test]
+    fn a_catalog_of_too_much_text_is_refused() {
+        let dir = scratch("lrcat-room");
+        let long = "printf('%.*c', 4 << 20, 'x')";
+        for (name, more) in [
+            (
+                "folder",
+                format!("UPDATE AgLibraryFolder SET pathFromRoot = {long};"),
+            ),
+            (
+                "lens",
+                format!(
+                    "INSERT INTO AgInternedExifLens VALUES (1, {long});
+                     INSERT INTO AgHarvestedExifMetadata SELECT id_local, 1, 1 FROM Adobe_images;"
+                ),
+            ),
+            (
+                "file",
+                format!(
+                    "UPDATE AgLibraryFile SET baseName = {long} WHERE id_local = 1;
+                     UPDATE Adobe_images SET rootFile = 1;"
+                ),
+            ),
+            (
+                "keyword",
+                format!(
+                    "INSERT INTO AgLibraryKeyword VALUES (1, 'k', {long}, NULL);
+                     INSERT INTO AgLibraryKeywordImage (image, tag) VALUES (1, 1);"
+                ),
+            ),
+        ] {
+            let path = dir.join(name);
+            catalog_of(&path, 200, &more);
+            let read = read(&path).map(|_| ());
+            let too_big =
+                |e: &rusqlite::Error| e.sqlite_error_code() == Some(rusqlite::ErrorCode::TooBig);
+            assert!(
+                matches!(&read, Err(ImportError::Db(e)) if too_big(e)),
+                "{name}: {read:?}"
+            );
+        }
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A catalog with more rows in a table than one of its length holds is
+    /// refused whole, whichever table that is; one row fewer is read.
+    #[test]
+    fn a_table_of_too_many_rows_is_refused() {
+        let dir = scratch("lrcat-rows");
+        let path = dir.join("r.lrcat");
+        catalog_of(&path, 9, "");
+        let db = Connection::open(&path).unwrap();
+        let counted = |rows: u64, table: &str| {
+            let room = Room {
+                rows,
+                ..Room::of(0)
+            };
+            let mut met = 0;
+            let read = room.each(&db, table, "id_local", |_| {
+                met += 1;
+                Ok(())
+            });
+            (read.map_err(|e| e.sqlite_error_code()), met)
+        };
+        let too_big = Some(rusqlite::ErrorCode::TooBig);
+        for table in ["AgLibraryFile", "Adobe_images"] {
+            assert_eq!(counted(9, table), (Ok(()), 9));
+            assert_eq!(counted(8, table), (Err(too_big), 8));
+        }
+        drop(db);
+        assert_eq!(Room::of(80).rows, MOST_ROWS + 10);
+        assert_eq!(read(&path).unwrap().images.len(), 9);
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// Files and folders are found by the numbers that name them, an image
+    /// with neither is none, and a collection's and a stack's images are
+    /// in their places' order.
+    #[test]
+    fn rows_are_joined_and_ordered_as_the_catalog_has_them() {
+        let dir = scratch("lrcat-joined");
+        let path = dir.join("j.lrcat");
+        catalog_of(
+            &path,
+            5,
+            "UPDATE Adobe_images SET rootFile = '2' WHERE id_local = 1;
+             UPDATE Adobe_images SET rootFile = 77 WHERE id_local = 3;
+             UPDATE AgLibraryFile SET folder = 9 WHERE id_local = 4;
+             UPDATE AgLibraryFile SET folder = 1.0 WHERE id_local = 5;
+             INSERT INTO AgLibraryCollection
+             VALUES (7, 'com.adobe.ag.library.collection', 'c', NULL, 0);
+             INSERT INTO AgLibraryCollectionImage (collection, image, positionInCollection)
+             VALUES (7, 1, x'00'), (7, 2, 'b'), (7, 3, 'a'), (7, 4, 10), (7, 5, 9.5),
+                    (7, 6, NULL), (7, 8, 9.5);
+             DROP TABLE AgLibraryFolderStack;
+             CREATE TABLE AgLibraryFolderStack (id_local INTEGER PRIMARY KEY, collapsed);
+             INSERT INTO AgLibraryFolderStack VALUES (4, 1), (2, 0);
+             CREATE TABLE AgLibraryFolderStackImage (id_local INTEGER PRIMARY KEY, stack,
+                 position, image);
+             INSERT INTO AgLibraryFolderStackImage (stack, position, image)
+             VALUES (4, '10', 1), (4, '9', 2), (2, 1, 5), (3, 1, 3), (NULL, 1, 4);",
+        );
+        let catalog = read(&path).unwrap();
+        let images: Vec<_> = catalog.images.iter().map(|i| (i.id, &*i.name)).collect();
+        assert_eq!(images, [(1, "F2.CR3"), (2, "F2.CR3"), (5, "F5.CR3")]);
+        assert_eq!(catalog.nodes[0].members, [6, 5, 8, 4, 3, 2, 1]);
+        let stacks: Vec<_> = catalog
+            .stacks
+            .iter()
+            .map(|s| (&s.images[..], s.collapsed))
+            .collect();
+        assert_eq!(stacks, [(&[5][..], false), (&[2, 1][..], true)]);
+        greycard_core::testing::remove_dir_retry(&dir);
     }
 }
