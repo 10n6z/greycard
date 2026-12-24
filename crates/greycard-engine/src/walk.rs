@@ -8689,7 +8689,7 @@ mod tests {
         };
         let input = match std::env::var_os("GREYCARD_PRINT_RAW") {
             Some(path) => Input::Raw(Arc::new(
-                greycard_core::decode::decode_path_unmapped(std::path::Path::new(&path))
+                greycard_core::decode::decode_path_in_turn(std::path::Path::new(&path))
                     .expect("the raw decodes"),
             )),
             None => Input::Raw(frame_of(640, 480, [1.0, 1.0])),

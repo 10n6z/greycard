@@ -322,7 +322,7 @@ pub fn thumbnail(path: &std::path::Path, size: u32) -> anyhow::Result<(u32, u32,
         "a develop for want of a camera picture",
         &|| false,
     )?;
-    let frame = greycard_core::decode::decode_path_unmapped(path)?;
+    let frame = greycard_core::decode::decode_path_in_turn(path)?;
     thumbnail_of_raw(&frame, size as u32)
 }
 

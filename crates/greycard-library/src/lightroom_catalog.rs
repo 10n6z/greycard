@@ -7863,11 +7863,10 @@ pub(crate) mod tests {
     /// however many of its images turn or crop it: a synthetic DNG is
     /// read whole, so the bytes are each written frame's length. A clip
     /// in the catalog is not read at all. And nothing the import does,
-    /// on any thread, the cameras' names among it, memory-maps a raw:
-    /// a volume that goes away under a mapped raw is a SIGBUS nothing
-    /// catches.
+    /// on any thread, the cameras' names among it, reads a raw out of its
+    /// turn.
     #[test]
-    fn a_write_reads_each_raw_once_and_maps_none() {
+    fn a_write_reads_each_raw_once_in_its_turn() {
         let s = many_shoot("read-once", 24);
         let db = Connection::open(&s.catalog).unwrap();
         db.execute_batch(
@@ -7885,7 +7884,7 @@ pub(crate) mod tests {
         .unwrap();
         drop(db);
         std::fs::write(s.here.join("clip.mov"), vec![7u8; 1 << 16]).unwrap();
-        greycard_core::decode::watch_maps_under(&s.dir);
+        greycard_core::decode::watch_direct_reads_under(&s.dir);
         let report = import(&s.catalog, &writing(&s)).unwrap();
         let w = report.written.as_ref().unwrap();
         let mut lengths = 0;
@@ -7900,7 +7899,11 @@ pub(crate) mod tests {
         assert!(w.frames.contains(&s.here.join("clip.mov")), "its rating");
         assert_eq!(w.read, lengths, "{report}");
         let _ = starting_edit(&s.here.join("f0001.dng"));
-        assert_eq!(greycard_core::decode::maps_under(&s.dir), 0, "raws mapped");
+        assert_eq!(
+            greycard_core::decode::direct_reads_under(&s.dir),
+            0,
+            "raws read out of turn"
+        );
         let clip = FrameRead::of(&s.here.join("clip.mov"));
         assert!(clip.stance.is_none() && clip.camera.is_none() && clip.bytes == 0);
         greycard_core::testing::remove_dir_retry(&s.dir);

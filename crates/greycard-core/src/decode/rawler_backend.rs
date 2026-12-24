@@ -624,7 +624,7 @@ impl Decoder for RawlerDecoder {
     fn decode_path(&self, path: &Path) -> Result<RawFrame> {
         guarded(
             || half_copy_at(path),
-            || Ok(decode_source(&mapped(path)?)?.0),
+            || Ok(decode_source(&*read_now(path)?)?.0),
         )
     }
 }
@@ -633,14 +633,13 @@ impl RawlerDecoder {
     /// Decode a file and also return the metadata rawler reads from it, for
     /// passing on to an output that carries EXIF (see [`crate::dng`]).
     pub fn decode_path_with_metadata(&self, path: &Path) -> Result<(RawFrame, RawMetadata)> {
-        guarded(|| half_copy_at(path), || decode_source(&mapped(path)?))
+        guarded(|| half_copy_at(path), || decode_source(&*read_now(path)?))
     }
 
-    /// [`Decoder::decode_path`] from the whole file read into memory, not
-    /// mapped: for a pass over every file of a folder that may be on a
-    /// share, where a volume that goes away under a mapping is a SIGBUS.
-    /// The same bytes a mapping reads, since rawler populates its map.
-    pub fn decode_path_unmapped(&self, path: &Path) -> Result<RawFrame> {
+    /// [`Decoder::decode_path`] with the file's read waiting its turn at
+    /// the gate (`decode::buffers`): for a pass over every file of a
+    /// folder.
+    pub fn decode_path_in_turn(&self, path: &Path) -> Result<RawFrame> {
         guarded(
             || half_copy_at(path),
             || Ok(decode_source(&read_whole(path)?.0)?.0),
@@ -6844,17 +6843,20 @@ mod tests {
                 .as_nanos()
         ));
         std::fs::create_dir_all(&dir).unwrap();
-        watch_maps_under(&dir);
+        watch_direct_reads_under(&dir);
         let len = dng.len() as u64;
         let mut maps = 0;
         for name in ["frame.dng", "frame.CR3", "frame.RAF"] {
             let path = dir.join(name);
             std::fs::write(&path, &dng).unwrap();
             let apart = (probe_path(&path).unwrap(), stance_path(&path).unwrap(), len);
-            // The calls apart map; together, from the ends or whole,
-            // never.
-            assert!(maps_under(&dir) > maps, "{name}");
-            maps = maps_under(&dir);
+            // Apart, from the pieces, as the whole file gives them, which
+            // is read at once; together, from the ends or whole, in turn.
+            assert_eq!(direct_reads_under(&dir), maps, "{name} read whole");
+            assert_eq!(probe_whole(&path).unwrap(), apart.0, "{name}");
+            assert_eq!(stance_whole(&path).unwrap(), apart.1, "{name}");
+            assert_eq!(direct_reads_under(&dir), maps + 2, "{name}");
+            maps += 2;
             let (probe, stance, read) = probe_and_stance_counted(&path).unwrap();
             assert_eq!((probe, stance), (apart.0.clone(), apart.1), "{name}");
             assert!(read <= len, "{name}: {read} of {len}");
@@ -6890,14 +6892,14 @@ mod tests {
             assert_eq!((cut.0, cut.1), (apart.0.clone(), apart.1), "{name}");
             assert!(cut.2 > len, "{name}: the pieces' block and the whole");
             assert_eq!(probe_ends_counted(&path).unwrap(), (apart.0.clone(), len));
-            assert_eq!(maps_under(&dir), maps, "{name} mapped");
+            assert_eq!(direct_reads_under(&dir), maps, "{name} read out of turn");
         }
         // Not a raw by its name: nothing read, none of it probed.
         let clip = dir.join("clip.mov");
         std::fs::write(&clip, &dng).unwrap();
         assert!(probe_and_stance_counted(&clip).is_err());
         assert!(probe_ends_counted(&clip).is_err());
-        assert_eq!(maps_under(&dir), maps);
+        assert_eq!(direct_reads_under(&dir), maps);
         let junk = dir.join("junk.CR3");
         std::fs::write(&junk, b"not a raw").unwrap();
         assert_eq!(
@@ -6943,10 +6945,10 @@ mod tests {
                 .unwrap()
                 .to_string_lossy()
                 .to_ascii_uppercase();
-            match (probe_path(path), probe_and_stance_counted(path)) {
+            match (probe_whole(path), probe_and_stance_counted(path)) {
                 (Ok(probe), Ok((together, stance, read))) => {
                     assert_eq!(together, probe, "{}", path.display());
-                    assert_eq!(stance, stance_path(path).unwrap(), "{}", path.display());
+                    assert_eq!(stance, stance_whole(path).unwrap(), "{}", path.display());
                     let t = totals.entry(format).or_default();
                     *t = (t.0 + 1, t.1 + read, t.2 + len);
                 }
@@ -6964,6 +6966,65 @@ mod tests {
                 *r as f64 / 1e6,
                 *l as f64 / 1e6,
                 100.0 * *r as f64 / *l as f64
+            );
+        }
+    }
+
+    /// With `GREYCARD_TEST_RAWS` a folder of raws: each raw's white as
+    /// [`white_path`] reads it against the whole file's, required to
+    /// agree, and by format how many the pieces answered and the bytes
+    /// read. Ignored, since it wants the samples.
+    #[test]
+    #[ignore]
+    fn the_whites_agree_on_the_samples() {
+        let Some(dir) = std::env::var_os("GREYCARD_TEST_RAWS") else {
+            eprintln!("GREYCARD_TEST_RAWS names no folder; nothing measured");
+            return;
+        };
+        let mut raws = Vec::new();
+        let mut folders = vec![std::path::PathBuf::from(dir)];
+        while let Some(folder) = folders.pop() {
+            for entry in std::fs::read_dir(&folder).unwrap().flatten() {
+                let path = entry.path();
+                if entry.file_name().to_string_lossy().starts_with('.') {
+                    continue;
+                }
+                if path.is_dir() {
+                    folders.push(path);
+                } else if crate::decode::is_raw_path(&path) {
+                    raws.push(path);
+                }
+            }
+        }
+        assert!(!raws.is_empty(), "no raws under GREYCARD_TEST_RAWS");
+        // Files, those refused, those read whole, and the bytes read and
+        // in the files.
+        let mut totals: std::collections::BTreeMap<String, [u64; 5]> = Default::default();
+        for path in &raws {
+            let len = std::fs::metadata(path).unwrap().len();
+            let format = path.extension().unwrap().to_string_lossy();
+            let row = totals.entry(format.to_ascii_uppercase()).or_default();
+            row[0] += 1;
+            match (white_whole(path), white_counted(path)) {
+                (Ok((whole, _)), Ok((white, read))) => {
+                    assert_eq!(white, whole, "{}", path.display());
+                    row[2] += u64::from(read >= len);
+                    row[3] += read;
+                    row[4] += len;
+                }
+                (Err(a), Err(b)) => {
+                    assert_eq!(a.to_string(), b.to_string(), "{}", path.display());
+                    row[1] += 1;
+                }
+                (a, b) => panic!("{}: {a:?} whole, {b:?}", path.display()),
+            }
+        }
+        for (format, [n, refused, whole, read, len]) in &totals {
+            println!(
+                "{format}: {n} files, {refused} refused, {whole} read whole, \
+                 {:.1} MB read of {:.1} MB",
+                *read as f64 / 1e6,
+                *len as f64 / 1e6
             );
         }
     }
@@ -7065,7 +7126,7 @@ mod tests {
                 .to_string_lossy()
                 .to_ascii_uppercase();
             let t = std::time::Instant::now();
-            let whole = probe_path(path);
+            let whole = probe_whole(path);
             let whole_s = t.elapsed().as_secs_f64();
             let t = std::time::Instant::now();
             let pieces = probe_pieces_counted(path);
@@ -7153,7 +7214,7 @@ mod tests {
         let mut totals: std::collections::BTreeMap<String, (usize, u64, u64)> = Default::default();
         for path in &raws {
             let len = std::fs::metadata(path).unwrap().len();
-            let whole = probe_path(path);
+            let whole = probe_whole(path);
             let ends = probe_ends_counted(path);
             let format = path
                 .extension()
@@ -7199,17 +7260,35 @@ mod tests {
         );
     }
 
+    /// A raw read is held whole: the file cut short under the read, as a
+    /// copy begun again over it does, changes nothing of what a decode
+    /// goes on to read.
+    #[test]
+    fn a_raw_cut_short_after_its_read_is_still_whole() {
+        let dir =
+            std::env::temp_dir().join(format!("greycard-cut-after-read-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("frame.dng");
+        let dng = a_dng();
+        std::fs::write(&path, &dng).unwrap();
+        let source = read_now(&path).unwrap();
+        std::fs::File::create(&path).unwrap();
+        assert!(source.buf() == dng);
+        assert!(decode_source(&source).is_ok());
+        assert!(RawlerDecoder.decode_path(&path).is_err());
+        crate::testing::remove_dir_retry(&dir);
+    }
+
     /// What the library's index and the thumbnails read of a raw (its
     /// probe and mosaic, its mosaic alone, its orientation, its preview,
-    /// and the quick develop of one with none) gives what the mapped
-    /// reads give, and maps nothing: a volume that goes away under a
-    /// mapped raw is a SIGBUS nothing catches. A format read whole reads
+    /// and the quick develop of one with none) gives what the whole
+    /// reads give, each in its turn at the gate. A format read whole reads
     /// its length once; ends that will not parse cost the whole file
     /// besides. Our DNG named a CR3 or a RAF has neither one's ends, so
     /// the reads from a CR3's or a RAF's ends are covered by the ignored
     /// test on the samples alone.
     #[test]
-    fn the_index_and_thumbnail_reads_map_nothing() {
+    fn the_index_and_thumbnail_reads_take_their_turn() {
         let dng = a_dng();
         let dir = std::env::temp_dir().join(format!(
             "greycard-unmapped-{}-{}",
@@ -7222,7 +7301,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let len = dng.len() as u64;
         for name in ["frame.dng", "frame.CR3", "frame.RAF"] {
-            // A folder a file, each watched once its mapped reads'
+            // A folder a file, each watched once its whole reads'
             // answers are in hand.
             let folder = dir.join(name.replace('.', "-"));
             std::fs::create_dir_all(&folder).unwrap();
@@ -7231,7 +7310,7 @@ mod tests {
             let probe = probe_path(&path).unwrap();
             let stance = stance_path(&path).unwrap();
             let frame = RawlerDecoder.decode_path(&path).unwrap();
-            watch_maps_under(&folder);
+            watch_direct_reads_under(&folder);
 
             let whole = mosaic_source(&read_whole(&path).unwrap().0, &path).unwrap();
             let mosaic = whole.map_or(MosaicRead::NotMosaic, MosaicRead::Mosaic);
@@ -7273,7 +7352,7 @@ mod tests {
                 "{name}"
             );
             assert!(preview_path(&path).unwrap().is_none(), "{name}");
-            let unmapped = RawlerDecoder.decode_path_unmapped(&path).unwrap();
+            let unmapped = RawlerDecoder.decode_path_in_turn(&path).unwrap();
             assert_eq!(
                 (
                     unmapped.width,
@@ -7283,10 +7362,10 @@ mod tests {
                 (frame.width, frame.height, frame.as_shot_coefficients),
                 "{name}"
             );
-            assert_eq!(maps_under(&folder), 0, "{name} mapped");
-            // The decode the editor opens a frame with still maps.
+            assert_eq!(direct_reads_under(&folder), 0, "{name} read out of turn");
+            // The decode the editor opens a frame with does not wait.
             let _ = RawlerDecoder.decode_path(&path);
-            assert_eq!(maps_under(&folder), 1, "{name}");
+            assert_eq!(direct_reads_under(&folder), 1, "{name}");
         }
         // Not a raw by its name: the probe reads nothing.
         let clip = dir.join("clip.mov");
@@ -7365,6 +7444,53 @@ mod tests {
         let path = dir.join("frame.CR3");
         std::fs::write(&path, &cr3).unwrap();
         assert!(index_read_path(&path).is_err());
+        crate::testing::remove_dir_retry(&dir);
+    }
+
+    /// What the window's thread asks of a frame's header, its stance and
+    /// its probe, reads the pieces and not the samples, and gives what the
+    /// whole file gives; one whose pieces will not say is read whole.
+    #[test]
+    fn a_header_read_leaves_the_samples() {
+        let dir = std::env::temp_dir().join(format!("greycard-header-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        watch_direct_reads_under(&dir);
+        let dng = a_dng_of(160, 120);
+        let path = dir.join("frame.dng");
+        std::fs::write(&path, &dng).unwrap();
+        let (stance, probe) = (stance_path(&path).unwrap(), probe_path(&path).unwrap());
+        assert_eq!(direct_reads_under(&dir), 0);
+        assert_eq!(stance.1, Some((160, 120)));
+        let half = dng.len() as u64 / 2;
+        assert!(probe_and_stance_counted(&path).unwrap().2 < half);
+        assert!(probe_pieces_counted(&path).unwrap().1 < half);
+        assert_eq!(stance, stance_whole(&path).unwrap());
+        assert_eq!(probe, probe_whole(&path).unwrap());
+        assert_eq!(direct_reads_under(&dir), 2);
+        // Not a raw's name: its pieces are not asked, and it is read as
+        // it always was.
+        let odd = dir.join("frame.bin");
+        std::fs::write(&odd, &dng).unwrap();
+        assert_eq!(stance_path(&odd).unwrap(), stance);
+        assert_eq!(probe_path(&odd).unwrap(), probe);
+        assert_eq!(direct_reads_under(&dir), 4);
+        // The white alike, waiting its turn; a format not compared, or no
+        // raw's name, is read whole.
+        let (whole, read) = white_whole(&path).unwrap();
+        assert_eq!(read, dng.len() as u64);
+        assert!(whole.as_shot_coefficients.is_some());
+        let before = whole_reads_under(&dir);
+        let (white, read) = white_counted(&path).unwrap();
+        assert!(read < half, "{read}");
+        assert_eq!(white, whole);
+        assert_eq!(whole_reads_under(&dir), before);
+        for (n, name) in (1..).zip(["frame.CR2", "frame.bin"]) {
+            let odd = dir.join(name);
+            std::fs::write(&odd, &dng).unwrap();
+            assert_eq!(white_path(&odd).unwrap(), whole);
+            assert_eq!(whole_reads_under(&dir), before + n);
+        }
+        assert_eq!(direct_reads_under(&dir), 4);
         crate::testing::remove_dir_retry(&dir);
     }
 
@@ -8927,6 +9053,9 @@ impl Probe {
     }
 }
 
+/// The orientation tag, the size and the kind of mosaic.
+pub type RawStance = (Orientation, Option<(u32, u32)>, Option<Mosaic>);
+
 /// The frame's orientation tag and the size a develop of it comes
 /// out at before that tag turns it, without decoding a sample.
 ///
@@ -8934,15 +9063,25 @@ impl Probe {
 /// but the pixels, which is where the crop rectangle lives; the
 /// develop's picture is that rectangle, so this is the shape a mask's
 /// coordinates are in (see `mask::Turned`).
-/// The orientation tag, the size and the kind of mosaic.
-pub type RawStance = (Orientation, Option<(u32, u32)>, Option<Mosaic>);
-
+///
+/// From the pieces the metadata is in, or a CR3's ends, where they give
+/// it ([`stance_without_whole_read`]), else the whole file: the window's
+/// thread asks this of a frame, on a share as well. At once either way,
+/// never in turn ([`super::foreground`]).
 pub fn stance_path(path: &Path) -> Result<RawStance> {
+    match super::foreground(|| stance_without_whole_read(path)) {
+        Ok(stance) => Ok(stance),
+        Err(_) => stance_whole(path),
+    }
+}
+
+/// [`stance_path`] from the whole file.
+fn stance_whole(path: &Path) -> Result<RawStance> {
     guarded(|| half_copy_at(path), || stance_unguarded(path))
 }
 
 fn stance_unguarded(path: &Path) -> Result<RawStance> {
-    let source = mapped(path)?;
+    let source = read_now(path)?;
     let decoder = decoder_of(&source).map_err(decoder_error)?;
     let params = RawDecodeParams::default();
     let metadata = decoder
@@ -8991,31 +9130,79 @@ impl CameraWhite {
 /// `preset_fit::as_shot_at`). The
 /// same answer [`frame_from_rawler`] gives the decoded frame, a Sony
 /// reduced-size raw's camera balance taken in alike.
+///
+/// From the pieces the metadata is in for the formats [`WHITE_IN_PIECES`]
+/// names, else, or when they give no white, from the whole file. It waits
+/// its turn at the gate like any read of a pass over a folder; for the one
+/// frame the user waits on, ask it under [`super::foreground`].
 pub fn white_path(path: &Path) -> Result<CameraWhite> {
-    guarded(|| half_copy_at(path), || white_unguarded(path))
+    white_counted(path).map(|(white, _)| white)
 }
 
-fn white_unguarded(path: &Path) -> Result<CameraWhite> {
-    let source = mapped(path)?;
-    let decoder = decoder_of(&source).map_err(decoder_error)?;
+/// The formats whose pieces were compared with the whole file on real
+/// raws and gave the same white. Another maker's white may be outside
+/// them, which nothing would tell, so its file is read whole.
+const WHITE_IN_PIECES: [&str; 7] = ["cr3", "dng", "arw", "raf", "nef", "orf", "rw2"];
+
+/// [`white_path`], and the bytes it read.
+fn white_counted(path: &Path) -> Result<(CameraWhite, u64)> {
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    let mut tried = 0;
+    if WHITE_IN_PIECES.iter().any(|k| k.eq_ignore_ascii_case(ext)) {
+        match read_pieces(path, super::sparse::fetch_metadata) {
+            Ok(Some((buf, read))) => {
+                let source = buf.source().with_path(path);
+                match guarded(|| None, || white_source(&source)) {
+                    Ok((white, true)) => return Ok((white, read)),
+                    Ok(_) => log::debug!("{}: no white in its pieces; read on", path.display()),
+                    Err(e) => log::debug!("{}: from its pieces: {e}; read on", path.display()),
+                }
+                tried = read;
+            }
+            Ok(None) => {}
+            Err(e) => log::debug!("{}: its pieces: {e}; read on", path.display()),
+        }
+    }
+    white_whole(path).map(|(white, read)| (white, tried + read))
+}
+
+/// [`white_counted`] from the whole file.
+fn white_whole(path: &Path) -> Result<(CameraWhite, u64)> {
+    guarded(
+        || half_copy_at(path),
+        || {
+            let (source, read) = read_whole(path)?;
+            white_source(&source).map(|(white, _)| (white, read))
+        },
+    )
+}
+
+/// The white one source gives, and whether it gave one: not when the
+/// as-shot white is missing, nor when the camera balanced the samples by
+/// gains that will not read.
+fn white_source(source: &RawSource) -> Result<(CameraWhite, bool)> {
+    let decoder = decoder_of(source).map_err(decoder_error)?;
     let mut image = decoder
-        .raw_image(&source, &RawDecodeParams::default(), true)
+        .raw_image(source, &RawDecodeParams::default(), true)
         .map_err(decoder_error)?;
     with_camera_balance(decoder.format_hint(), &mut image, source.buf());
+    let known = !balanced_by_camera(decoder.format_hint(), &image);
     let mut calibrations = calibrations_of(&image);
     with_forward_matrices(
         &mut calibrations,
-        &forward_matrices(decoder.as_ref(), &source),
+        &forward_matrices(decoder.as_ref(), source),
     );
-    Ok(CameraWhite {
+    let white = CameraWhite {
         as_shot_coefficients: if is_monochrome(&image) {
             as_shot_of(&image)
         } else {
-            white_xy_gains(decoder.as_ref(), &source, &calibrations).or(as_shot(image.wb_coeffs))
+            white_xy_gains(decoder.as_ref(), source, &calibrations).or(as_shot(image.wb_coeffs))
         },
         calibrations,
         monochrome: is_monochrome(&image),
-    })
+    };
+    let known = known && white.as_shot_coefficients.is_some();
+    Ok((white, known))
 }
 
 /// The kind of mosaic in an image's description, which rawler's dummy
@@ -9642,45 +9829,66 @@ fn mosaic_source(source: &RawSource, path: &Path) -> Result<Option<Mosaic>> {
     Ok(mosaic_of(&image))
 }
 
-/// The file at `path` as rawler's source, memory-mapped: what a decode
-/// and the probes that read a whole file take, for the speed of a
-/// mapping. A mapped file whose volume goes away (a share that drops,
-/// a disk asleep) faults on its next page as a SIGBUS no Rust code
-/// catches, so a read that walks many files on such a volume, as the
-/// catalog import, the library's index, and the thumbnails do, takes
+/// The file at `path` read whole for the frame the user waits on: what a
+/// decode and the probes that read a whole file take. Into memory, never
+/// a map: a mapped file that shrinks, or whose volume goes away, faults
+/// on its next page as a SIGBUS no Rust code catches, and here it is an
+/// error or a short file. It never waits at the gate
+/// ([`super::foreground`]), so a pass over many files takes
 /// [`read_whole`] or the ends instead.
-fn mapped(path: &Path) -> Result<RawSource> {
+fn read_now(path: &Path) -> Result<Whole> {
     let mut watched = WATCHED.lock().unwrap_or_else(|e| e.into_inner());
-    for (dir, n) in watched.iter_mut() {
+    for (dir, n, _) in watched.iter_mut() {
         if path.starts_with(dir) {
             *n += 1;
         }
     }
     drop(watched);
-    Ok(RawSource::new(path)?)
+    super::foreground(|| read_whole(path)).map(|(source, _)| source)
 }
 
-/// The folders whose files' mappings are counted, and the counts: on
+/// The folders whose files' [`read_now`]s, and whole reads of any kind,
+/// are counted, and the counts: on
 /// every thread, and apart from the files of a test running beside.
-static WATCHED: std::sync::Mutex<Vec<(std::path::PathBuf, u64)>> =
+static WATCHED: std::sync::Mutex<Vec<(std::path::PathBuf, u64, u64)>> =
     std::sync::Mutex::new(Vec::new());
 
-/// Count from now every raw under `dir` memory-mapped for rawler, on
-/// any thread: for a test that a path never maps one.
-pub fn watch_maps_under(dir: &Path) {
+/// Count from now every raw under `dir` read by [`read_now`], on any
+/// thread: for a test that a pass over many files reads each in turn.
+pub fn watch_direct_reads_under(dir: &Path) {
     let mut watched = WATCHED.lock().unwrap_or_else(|e| e.into_inner());
-    if !watched.iter().any(|(d, _)| d == dir) {
-        watched.push((dir.to_path_buf(), 0));
+    if !watched.iter().any(|(d, ..)| d == dir) {
+        watched.push((dir.to_path_buf(), 0, 0));
     }
 }
 
-/// How many raws under `dir` were mapped since [`watch_maps_under`].
-pub fn maps_under(dir: &Path) -> u64 {
+/// How many raws under `dir` were read out of turn since [`watch_direct_reads_under`].
+pub fn direct_reads_under(dir: &Path) -> u64 {
     let watched = WATCHED.lock().unwrap_or_else(|e| e.into_inner());
     watched
         .iter()
-        .find(|(d, _)| d == dir)
-        .map_or(0, |(_, n)| *n)
+        .find(|(d, ..)| d == dir)
+        .map_or(0, |(_, n, _)| *n)
+}
+
+/// Count a whole read of `path` ([`super::read_file_counted`]).
+pub(crate) fn note_whole_read(path: &Path) {
+    let mut watched = WATCHED.lock().unwrap_or_else(|e| e.into_inner());
+    for (dir, _, n) in watched.iter_mut() {
+        if path.starts_with(dir) {
+            *n += 1;
+        }
+    }
+}
+
+/// How many raws under `dir` were read whole, in turn or not, since
+/// [`watch_direct_reads_under`].
+pub fn whole_reads_under(dir: &Path) -> u64 {
+    let watched = WATCHED.lock().unwrap_or_else(|e| e.into_inner());
+    watched
+        .iter()
+        .find(|(d, ..)| d == dir)
+        .map_or(0, |(_, _, n)| *n)
 }
 
 /// The whole file at `path` read into memory, not mapped, as rawler's
@@ -9713,12 +9921,24 @@ impl std::ops::Deref for Whole {
     }
 }
 
+/// The probe from the pieces the metadata is in where they give it, else
+/// from the whole file, and at once either way, as [`stance_path`] reads.
 pub fn probe_path(path: &Path) -> Result<Probe> {
+    if super::is_raw_path(path)
+        && let (Some(probe), _) = super::foreground(|| probe_in_pieces(path))
+    {
+        return Ok(probe);
+    }
+    probe_whole(path)
+}
+
+/// [`probe_path`] from the whole file.
+fn probe_whole(path: &Path) -> Result<Probe> {
     guarded(|| half_copy_at(path), || probe_unguarded(path))
 }
 
 fn probe_unguarded(path: &Path) -> Result<Probe> {
-    probe_source(&mapped(path)?)
+    probe_source(&*read_now(path)?)
 }
 
 pub(crate) fn probe_source(source: &RawSource) -> Result<Probe> {
@@ -9730,11 +9950,10 @@ pub(crate) fn probe_source(source: &RawSource) -> Result<Probe> {
 
 /// [`probe_path`] from the file's two ends, not the whole of it.
 ///
-/// rawler's `RawSource::new` maps a file with `populate()` and advises
-/// `WillNeed`, so `probe_path` reads every byte of it: 27 MB for a CR3
-/// whose metadata sits in a few hundred KB at its head and a record
-/// near its end, which over a share is a quarter of a second a frame
-/// on gigabit and more over Wi-Fi. Here the head and the tail are read
+/// The whole file is 27 MB for a CR3 whose metadata sits in a few
+/// hundred KB at its head and a record near its end, which over a share
+/// is a quarter of a second a frame on gigabit and more over Wi-Fi. Here
+/// the head and the tail are read
 /// into a buffer of the file's length, the gap left as zeros (which the
 /// allocator hands out as pages nobody has touched), and rawler is given
 /// that. What each format reads, against what the sample set's files
@@ -9761,8 +9980,8 @@ pub(crate) fn probe_source(source: &RawSource) -> Result<Probe> {
 /// ARW 135 KiB, the RW2 5 KiB, and the DNGs every byte.
 ///
 /// Any error, or a panic, from the ends falls back to the whole file,
-/// so a file this does not suit costs a little more than `probe_path`
-/// alone and never gives another answer.
+/// so a file this does not suit costs a little more than one read whole
+/// and never gives another answer.
 pub fn probe_ends_path(path: &Path) -> Result<Probe> {
     probe_ends_counted(path).map(|(probe, _)| probe)
 }
@@ -9782,24 +10001,32 @@ fn probe_ends_counted(path: &Path) -> Result<(Probe, u64)> {
 /// ([`crate::kept`]) answer first, with nothing read.
 pub fn probe_pieces_counted(path: &Path) -> Result<(Probe, u64)> {
     not_raw(path)?;
+    match probe_in_pieces(path) {
+        (Some(probe), read) => Ok((probe, read)),
+        (None, tried) => probe_ends_counted(path).map(|(probe, read)| (probe, tried + read)),
+    }
+}
+
+/// The probe from the file's pieces, none when they do not give it, and
+/// the bytes read.
+fn probe_in_pieces(path: &Path) -> (Option<Probe>, u64) {
     if let Some(probe) = probe_kept(path) {
-        return Ok((probe, 0));
+        return (Some(probe), 0);
     }
     crate::kept::note_read(path);
-    let mut tried = 0;
     match read_pieces(path, super::sparse::fetch_metadata) {
         Ok(Some((buf, read))) => {
             let source = buf.source().with_path(path);
             match guarded(|| None, || probe_source(&source)) {
-                Ok(probe) => return Ok((probe, read)),
+                Ok(probe) => return (Some(probe), read),
                 Err(e) => log::debug!("{}: from its pieces: {e}; read on", path.display()),
             }
-            tried = read;
+            return (None, read);
         }
         Ok(None) => {}
         Err(e) => log::debug!("{}: its pieces: {e}; read on", path.display()),
     }
-    probe_ends_counted(path).map(|(probe, read)| (probe, tried + read))
+    (None, 0)
 }
 
 /// The probe from the pieces an earlier read kept ([`crate::kept`]);
