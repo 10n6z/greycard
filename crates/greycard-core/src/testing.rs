@@ -6,6 +6,7 @@
 
 pub mod dcp;
 pub mod exports;
+pub mod heads;
 pub mod heif;
 pub mod mosaic;
 pub mod own_render;

@@ -705,6 +705,21 @@ pub(crate) fn png_exif_of(file: &mut impl std::io::Read) -> Result<Option<Vec<u8
     Container::Png.read_exif(file, bytes)
 }
 
+/// Every reader of a picture's head here, over the whole of `bytes`:
+/// for [`crate::testing::heads`].
+#[cfg(any(test, feature = "testing"))]
+pub(crate) fn read_a_head(bytes: &[u8]) {
+    let _ = stance_of(bytes);
+    let _ = heif_gate(bytes);
+    let _ = heif_colr::cut_short(bytes);
+    if let Some(container) = Container::sniff(bytes) {
+        let _ = frame_head(container, bytes);
+        let (head, mut rest) = bytes.split_at(bytes.len() / 2);
+        let _ = container.read_exif(&mut rest, head.to_vec());
+    }
+    let _ = read_tags(bytes);
+}
+
 /// Walk a JPEG's segments from the SOI to the start of scan: an
 /// APP1 whose payload begins `Exif\0\0` carries the TIFF structure.
 fn jpeg_exif(buf: &[u8]) -> Scan {
