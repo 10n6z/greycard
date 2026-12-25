@@ -3159,9 +3159,27 @@ const MOST_ON_A_FRAME: usize = 1 << 20;
 const MOST_ROWS: u64 = 1 << 16;
 const BYTES_A_ROW: u64 = 8;
 
+/// The most bytes of rows SQLite goes through for us, whatever the length
+/// of the catalog's file, and for each byte of the file beside: a row's
+/// columns are counted whole each time, those we do not ask for among
+/// them. A table's rows come to no more than the file, a number to a few
+/// times what it is stored in, and we go through none more than four
+/// times.
+const MOST_READ: u64 = 256 << 20;
+const READ_A_BYTE: u64 = 16;
+
+/// The most work the packets are, in bytes inflated and the parser's
+/// lookups in them ([`packet_work`]), whatever the length of the
+/// catalog's file, and for each byte of the file beside. A real packet
+/// inflates to some ten times its bytes in the file, which holds as much
+/// again of the image's other rows.
+const MOST_UNPACKED: u64 = 512 << 20;
+const UNPACKED_A_BYTE: u64 = 32;
+
 /// The text one read of a catalog may still take ([`MOST_TEXT`]), the
-/// rows it takes from one table ([`MOST_ROWS`]), and the strings its
-/// images share. Every text read, copied, or built goes through here. One
+/// rows it takes from one table ([`MOST_ROWS`]), the bytes of rows it
+/// may still go through ([`MOST_READ`]), the work its packets may still
+/// be ([`MOST_UNPACKED`]), and the strings its images share. Every text read, copied, or built goes through here. One
 /// past a limit is SQLite's own refusal of a text too long, and the
 /// catalog is not imported: nothing of it is left out. `stop`, once set,
 /// ends a read at its next row.
@@ -3169,6 +3187,8 @@ struct Room<'a> {
     stop: &'a AtomicBool,
     left: Cell<u64>,
     rows: u64,
+    read: Cell<u64>,
+    unpacked: Cell<u64>,
     shared: RefCell<HashSet<Arc<str>>>,
 }
 
@@ -3179,6 +3199,8 @@ impl<'a> Room<'a> {
             stop,
             left: Cell::new(MOST_TEXT.saturating_add(TEXT_A_BYTE.saturating_mul(len))),
             rows: MOST_ROWS.saturating_add(len / BYTES_A_ROW),
+            read: Cell::new(MOST_READ.saturating_add(READ_A_BYTE.saturating_mul(len))),
+            unpacked: Cell::new(MOST_UNPACKED.saturating_add(UNPACKED_A_BYTE.saturating_mul(len))),
             shared: RefCell::default(),
         }
     }
@@ -3194,7 +3216,8 @@ impl<'a> Room<'a> {
     /// `f` on the `columns` of each row of `table`, in the order the
     /// table keeps them, that of its `id_local`. A table is read plainly,
     /// with no condition, order, or join asked of SQLite, so that every
-    /// row looked at is counted here.
+    /// row looked at is counted here, and the bytes of all its columns:
+    /// SQLite passes those before the ones we ask for.
     fn each(
         &self,
         db: &Connection,
@@ -3203,7 +3226,21 @@ impl<'a> Room<'a> {
         mut f: impl FnMut(&rusqlite::Row) -> rusqlite::Result<()>,
     ) -> rusqlite::Result<()> {
         debug_assert!(READ.contains(&table), "{table}");
-        let mut stmt = db.prepare(&format!("SELECT {columns} FROM {table} NOT INDEXED"))?;
+        // A column's size is in the row's head: none is read for it.
+        let sizes: String = db
+            .prepare("SELECT name FROM pragma_table_xinfo(?1)")?
+            .query_map([table], |r| r.get::<_, String>(0))?
+            .map(|name| {
+                Ok(format!(
+                    ", octet_length(\"{}\")",
+                    name?.replace('"', "\"\"")
+                ))
+            })
+            .collect::<rusqlite::Result<_>>()?;
+        let sql = format!("SELECT {columns}{sizes} FROM {table} NOT INDEXED");
+        let mut stmt = db.prepare(&sql)?;
+        let all = stmt.column_count();
+        let asked = all - sizes.matches(", octet_length(\"").count();
         let mut rows = stmt.query([])?;
         let mut left = self.rows;
         while let Some(r) = rows.next()? {
@@ -3217,6 +3254,12 @@ impl<'a> Room<'a> {
                 return Err(refused(rusqlite::ffi::SQLITE_TOOBIG));
             };
             left = less;
+            let mut bytes = 0u64;
+            for i in asked..all {
+                let size = r.get::<_, Option<i64>>(i)?.unwrap_or(0);
+                bytes += 1 + u64::try_from(size).unwrap_or(0);
+            }
+            spend(&self.read, bytes)?;
             f(r)?;
         }
         Ok(())
@@ -3240,16 +3283,7 @@ impl<'a> Room<'a> {
 
     /// `n` bytes taken, or the refusal.
     fn take(&self, n: usize) -> rusqlite::Result<()> {
-        match self.left.get().checked_sub(n as u64) {
-            Some(left) => {
-                self.left.set(left);
-                Ok(())
-            }
-            None => {
-                log::warn!("the catalog: more text than a catalog of its length holds; not read");
-                Err(refused(rusqlite::ffi::SQLITE_TOOBIG))
-            }
-        }
+        spend(&self.left, n as u64)
     }
 
     /// A column as [`text`] reads it.
@@ -3279,6 +3313,20 @@ impl<'a> Room<'a> {
         let one: Arc<str> = text.into();
         shared.insert(one.clone());
         one
+    }
+}
+
+/// `n` taken from what is `left` of a limit, or the refusal.
+fn spend(left: &Cell<u64>, n: u64) -> rusqlite::Result<()> {
+    match left.get().checked_sub(n) {
+        Some(less) => {
+            left.set(less);
+            Ok(())
+        }
+        None => {
+            log::warn!("the catalog: more text than a catalog of its length holds; not read");
+            Err(refused(rusqlite::ffi::SQLITE_TOOBIG))
+        }
     }
 }
 
@@ -3329,6 +3377,49 @@ impl Place {
             ValueRef::Blob(b) => Place::Blob(b.into()),
         })
     }
+}
+
+/// A column as SQLite's `CAST(… AS REAL)` has it: a text by the number it
+/// begins with, or 0. Converted here, so its bytes are counted first.
+fn real(r: &rusqlite::Row, i: usize) -> rusqlite::Result<Option<f64>> {
+    use rusqlite::types::ValueRef;
+    Ok(match r.get_ref(i)? {
+        ValueRef::Null => None,
+        ValueRef::Integer(n) => Some(n as f64),
+        ValueRef::Real(f) => Some(f),
+        ValueRef::Text(t) | ValueRef::Blob(t) => Some(leading_number(t)),
+    })
+}
+
+/// The number `text` begins with, past any space, or 0.
+fn leading_number(text: &[u8]) -> f64 {
+    let space = |b: &u8| matches!(b, b' ' | b'\t'..=b'\r');
+    let text = &text[text.iter().take_while(|b| space(b)).count()..];
+    let digits = |at: usize| {
+        let rest = text.get(at..).unwrap_or(&[]);
+        rest.iter().take_while(|b| b.is_ascii_digit()).count()
+    };
+    let sign = |at: usize| usize::from(matches!(text.get(at), Some(b'+' | b'-')));
+    let start = sign(0);
+    let whole = digits(start);
+    let mut end = start + whole;
+    if text.get(end) == Some(&b'.') {
+        let part = digits(end + 1);
+        if whole + part == 0 {
+            return 0.0;
+        }
+        end += 1 + part;
+    } else if whole == 0 {
+        return 0.0;
+    }
+    if matches!(text.get(end), Some(b'e' | b'E')) {
+        let power = end + 1 + sign(end + 1);
+        if digits(power) > 0 {
+            end = power + digits(power);
+        }
+    }
+    let number = std::str::from_utf8(&text[..end]).ok();
+    number.and_then(|n| n.parse().ok()).unwrap_or(0.0)
 }
 
 /// SQLite's own refusal by the result code `code`, in its own words.
@@ -3891,9 +3982,12 @@ fn read_until(path: &Path, stop: &AtomicBool) -> Result<Catalog, ImportError> {
         let (Ok(image), Ok(blob)) = (r.get(0), r.get_ref(1)?.as_bytes()) else {
             return Ok(());
         };
-        let Some(packet) = xmp_packet(blob, image) else {
+        let (packet, unpacked) = xmp_packet(blob, image);
+        spend(&room.unpacked, unpacked)?;
+        let Some(packet) = packet else {
             return Ok(());
         };
+        spend(&room.unpacked, packet_work(&packet))?;
         if let Some(title) = xmp_title(&packet) {
             room.take(title.len())?;
             titles.insert(image, title);
@@ -4170,12 +4264,12 @@ fn read_until(path: &Path, stop: &AtomicBool) -> Result<Catalog, ImportError> {
             }),
         )?;
     let mut members: Vec<(usize, Option<f64>, i64, i64)> = Vec::new();
-    let columns = "stack, CAST(position AS REAL), id_local, image";
+    let columns = "stack, position, id_local, image";
     optional(room.each(&db, "AgLibraryFolderStackImage", columns, |r| {
         // One of a stack the catalog does not hold is in none.
         let stack = id_named(r, 0)?.filter(|id| collapsed.contains_key(id));
         if let Some(Ok(at)) = stack.map(|id| ids.binary_search(&id)) {
-            members.push((at, r.get(1)?, r.get(2)?, r.get(3)?));
+            members.push((at, real(r, 1)?, r.get(2)?, r.get(3)?));
         }
         Ok(())
     }))?;
@@ -4366,15 +4460,22 @@ fn label_of(text: &str) -> (Label, Option<String>) {
     }
 }
 
-/// The XMP of the image `image` as the catalog keeps it: four bytes of
-/// length and the packet deflated, or the packet as text.
-fn xmp_packet(blob: &[u8], image: i64) -> Option<String> {
+/// The XMP of the image `image` as the catalog keeps it, four bytes of
+/// length and the packet deflated, or the packet as text; and the bytes
+/// it was inflated to.
+fn xmp_packet(blob: &[u8], image: i64) -> (Option<String>, u64) {
     if blob.first() == Some(&b'<') {
-        Some(String::from_utf8_lossy(blob).into_owned())
+        (Some(String::from_utf8_lossy(blob).into_owned()), 0)
     } else {
         let lost = "its title and its tilt's focal length";
-        inflated(blob, image, lost)
+        inflated_counted(blob, image, lost)
     }
+}
+
+/// The work of reading `packet` once it is inflated: the parser's lookups
+/// in it, a quarter of a byte each.
+fn packet_work(packet: &str) -> u64 {
+    greycard_core::xml::lookups_in(packet) / 4
 }
 
 /// The title a packet gives, none when it gives none.
@@ -4388,11 +4489,25 @@ fn xmp_title(packet: &str) -> Option<String> {
 /// None for one past [`MOST_INFLATED`], inflated no further than that,
 /// and the log says which `image` it was and what is `lost` with it.
 pub(crate) fn inflated(blob: &[u8], image: i64, lost: &str) -> Option<String> {
+    inflated_counted(blob, image, lost).0
+}
+
+/// [`inflated`], and the bytes it came to, whether or not they are a
+/// text.
+fn inflated_counted(blob: &[u8], image: i64, lost: &str) -> (Option<String>, u64) {
     let mut out = Vec::new();
-    flate2::read::ZlibDecoder::new(blob.get(4..)?)
+    let read = flate2::read::ZlibDecoder::new(blob.get(4..).unwrap_or(&[]))
         .take(MOST_INFLATED + 1)
-        .read_to_end(&mut out)
-        .ok()?;
+        .read_to_end(&mut out);
+    let bytes = out.len() as u64;
+    (
+        read.ok().and_then(|_| inflated_text(out, image, lost)),
+        bytes,
+    )
+}
+
+/// The text `out` is, none for one past [`MOST_INFLATED`].
+fn inflated_text(out: Vec<u8>, image: i64, lost: &str) -> Option<String> {
     // Before it is read as text: the stop may fall within a character.
     if out.len() as u64 > MOST_INFLATED {
         log::warn!(
@@ -5068,6 +5183,7 @@ impl Report {
 pub(crate) mod tests {
     use super::*;
     use crate::index::tests::scratch;
+    use rusqlite::ErrorCode;
     use std::io::Write;
 
     /// The frames found inside another program's package below their
@@ -6151,7 +6267,7 @@ pub(crate) mod tests {
         assert_eq!(label_of("red"), (Label::Red, None));
         assert_eq!(label_of(""), (Label::None, None));
         assert_eq!(label_of("Approved"), (Label::None, Some("Approved".into())));
-        let title = |blob: &[u8]| xmp_packet(blob, 1).and_then(|p| xmp_title(&p));
+        let title = |blob: &[u8]| xmp_packet(blob, 1).0.and_then(|p| xmp_title(&p));
         assert_eq!(title(&xmp_blob("Boats")).as_deref(), Some("Boats"));
         assert_eq!(title(b"junk"), None);
         let dir = scratch("lrcat-keywords");
@@ -8977,7 +9093,7 @@ pub(crate) mod tests {
             });
             (read.map_err(|e| e.sqlite_error_code()), met)
         };
-        let too_big = Some(rusqlite::ErrorCode::TooBig);
+        let too_big = Some(ErrorCode::TooBig);
         for table in ["AgLibraryFile", "Adobe_images"] {
             assert_eq!(counted(9, table), (Ok(()), 9));
             assert_eq!(counted(8, table), (Err(too_big), 8));
@@ -9026,5 +9142,110 @@ pub(crate) mod tests {
             .collect();
         assert_eq!(stacks, [(&[5][..], false), (&[2, 1][..], true)]);
         greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// The bytes of a table's rows count toward the limit, those of a
+    /// column we do not ask for too, and what a packet is inflated to
+    /// toward its own; a catalog past either is refused whole.
+    #[test]
+    fn the_bytes_in_a_row_are_counted() {
+        let dir = scratch("lrcat-bytes");
+        let path = dir.join("b.lrcat");
+        catalog_of(
+            &path,
+            4,
+            "UPDATE Adobe_images SET copyName = printf('%.*c', 1000, 'x');",
+        );
+        let db = Connection::open(&path).unwrap();
+        let room = |read: u64| Room {
+            read: Cell::new(read),
+            ..Room::of(0, &NEVER)
+        };
+        let each = |room: &Room| room.each(&db, "Adobe_images", "id_local", |_| Ok(()));
+        let spent = room(100_000);
+        each(&spent).unwrap();
+        let spent = 100_000 - spent.read.get();
+        assert!((4_000..4_200).contains(&spent), "{spent}");
+        let too_big = |e: rusqlite::Error| e.sqlite_error_code() == Some(ErrorCode::TooBig);
+        assert!(each(&room(spent)).is_ok());
+        assert!(too_big(each(&room(spent - 1)).unwrap_err()));
+
+        // A packet as long as one may be, and as many as pass the limit.
+        let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+        z.write_all(&vec![b' '; MOST_INFLATED as usize]).unwrap();
+        let mut packet = (MOST_INFLATED as u32).to_be_bytes().to_vec();
+        packet.extend(z.finish().unwrap());
+        assert_eq!(xmp_packet(&packet, 1).1, MOST_INFLATED);
+        let cut = &packet[..packet.len() - 9];
+        let (text, bytes) = xmp_packet(cut, 1);
+        assert!(text.is_none() && bytes > MOST_INFLATED / 2, "{bytes}");
+        let insert = "INSERT INTO Adobe_AdditionalMetadata (image, xmp) VALUES (?1, ?2)";
+        let mut len = std::fs::metadata(&path).unwrap().len();
+        for image in 0.. {
+            if image * MOST_INFLATED > MOST_UNPACKED + UNPACKED_A_BYTE * len {
+                break;
+            }
+            db.execute(insert, rusqlite::params![image as i64, packet])
+                .unwrap();
+            len = std::fs::metadata(&path).unwrap().len();
+        }
+        drop(db);
+        let read = read(&path).map(|_| ());
+        assert!(
+            matches!(&read, Err(ImportError::Db(e))
+                if e.sqlite_error_code() == Some(ErrorCode::TooBig)),
+            "{read:?}"
+        );
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A packet of many lookups counts for more than its bytes.
+    #[test]
+    fn a_packets_lookups_are_work() {
+        let names: String = (0..4000).map(|i| format!(" a{i}='b'")).collect();
+        assert_eq!(packet_work(&format!("<a{names}/>")), 4_000_000);
+        assert_eq!(packet_work("<a>b</a>"), 0);
+    }
+
+    /// A text's number is the one SQLite reads in it.
+    #[test]
+    fn a_text_is_the_number_it_begins_with() {
+        let db = Connection::open_in_memory().unwrap();
+        for text in [
+            "",
+            " ",
+            "12",
+            " 12.5 ",
+            "-3",
+            "+4.25x",
+            ".5",
+            "5.",
+            ".",
+            "-.",
+            "1e3",
+            "1e",
+            "1e+",
+            "2E-2z",
+            "1.5e2.5",
+            "e5",
+            "x",
+            "\t\n\u{b}\u{c}\r7",
+            "0x10",
+            "inf",
+            "nan",
+            "--1",
+            "1 2",
+            "a0",
+            "a0V",
+            "1e999",
+            "9007199254740993",
+            "\u{0436}1",
+        ] {
+            let sql = "SELECT ?1, CAST(?1 AS REAL)";
+            let (ours, theirs): (Option<f64>, f64) = db
+                .query_row(sql, [text], |r| Ok((real(r, 0)?, r.get(1)?)))
+                .unwrap();
+            assert_eq!(ours, Some(theirs), "{text:?}");
+        }
     }
 }

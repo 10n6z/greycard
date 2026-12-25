@@ -36,6 +36,12 @@ pub fn parse(text: &str) -> Result<roxmltree::Document<'_>, Error> {
     Ok(roxmltree::Document::parse(text)?)
 }
 
+/// The lookups [`parse`] makes in `text`; none for one it refuses before
+/// it makes any.
+pub fn lookups_in(text: &str) -> u64 {
+    lookups(text.as_bytes(), most_of(text.as_bytes())).unwrap_or(0)
+}
+
 /// The place of the first `byte` in `text`.
 fn find(text: &[u8], byte: u8) -> Option<usize> {
     text.iter().position(|&b| b == byte)
