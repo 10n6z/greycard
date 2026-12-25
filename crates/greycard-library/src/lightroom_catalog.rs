@@ -935,7 +935,9 @@ fn import_looked(
     // Before the read, so a catalog written during it is not taken for
     // the one read.
     let stamp = stamp_of(path);
-    let catalog = read(path)?;
+    let catalog = read_until(path, stop);
+    stopped()?;
+    let catalog = catalog?;
     log::info!(
         "importing the catalog {} ({}, schema {}), {}: {} roots, {} images, {} files",
         crate::tilde(path),
@@ -950,7 +952,6 @@ fn import_looked(
         catalog.images.len(),
         catalog.images.iter().filter(|i| i.master.is_none()).count(),
     );
-    stopped()?;
     let reused = look.as_ref().is_some_and(|l| l.fits(path, &stamp, options));
     let look = match look {
         Some(look) if reused => {
@@ -3162,17 +3163,20 @@ const BYTES_A_ROW: u64 = 8;
 /// rows it takes from one table ([`MOST_ROWS`]), and the strings its
 /// images share. Every text read, copied, or built goes through here. One
 /// past a limit is SQLite's own refusal of a text too long, and the
-/// catalog is not imported: nothing of it is left out.
-struct Room {
+/// catalog is not imported: nothing of it is left out. `stop`, once set,
+/// ends a read at its next row.
+struct Room<'a> {
+    stop: &'a AtomicBool,
     left: Cell<u64>,
     rows: u64,
     shared: RefCell<HashSet<Arc<str>>>,
 }
 
-impl Room {
+impl<'a> Room<'a> {
     /// The room for a catalog of `len` bytes.
-    fn of(len: u64) -> Room {
+    fn of(len: u64, stop: &'a AtomicBool) -> Room<'a> {
         Room {
+            stop,
             left: Cell::new(MOST_TEXT.saturating_add(TEXT_A_BYTE.saturating_mul(len))),
             rows: MOST_ROWS.saturating_add(len / BYTES_A_ROW),
             shared: RefCell::default(),
@@ -3180,11 +3184,11 @@ impl Room {
     }
 
     /// The room for the catalog at `path`, its log's bytes among its own.
-    fn at(path: &Path) -> Room {
+    fn at(path: &Path, stop: &'a AtomicBool) -> Room<'a> {
         let mut log = path.as_os_str().to_owned();
         log.push("-wal");
         let len = |path: &Path| std::fs::metadata(path).map_or(0, |m| m.len());
-        Room::of(len(path).saturating_add(len(Path::new(&log))))
+        Room::of(len(path).saturating_add(len(Path::new(&log))), stop)
     }
 
     /// `f` on the `columns` of each row of `table`, in the order the
@@ -3203,6 +3207,9 @@ impl Room {
         let mut rows = stmt.query([])?;
         let mut left = self.rows;
         while let Some(r) = rows.next()? {
+            if self.stop.load(Ordering::Relaxed) {
+                return Err(refused(rusqlite::ffi::SQLITE_INTERRUPT));
+            }
             let Some(less) = left.checked_sub(1) else {
                 log::warn!(
                     "the catalog: more rows in {table} than one of its length holds; not read"
@@ -3679,6 +3686,14 @@ fn not_a_table(db: &Connection) -> rusqlite::Result<Option<&'static str>> {
 /// connection, the schema, which Lightroom wrote it, and how its log
 /// stood.
 pub(crate) fn open(path: &Path) -> Result<(Connection, i64, &'static str, Wal), ImportError> {
+    open_until(path, &AtomicBool::new(false))
+}
+
+/// [`open`], or an error soon after `stop` is set.
+fn open_until(
+    path: &Path,
+    stop: &AtomicBool,
+) -> Result<(Connection, i64, &'static str, Wal), ImportError> {
     let mut lock = path.as_os_str().to_owned();
     lock.push(".lock");
     if Path::new(&lock).exists() {
@@ -3728,7 +3743,7 @@ pub(crate) fn open(path: &Path) -> Result<(Connection, i64, &'static str, Wal), 
         log::warn!("{}: its {name} is not a plain table", path.display());
         return Err(unread(refused(rusqlite::ffi::SQLITE_CORRUPT)));
     }
-    let room = Room::at(path);
+    let room = Room::at(path, stop);
     let schema = match variable(&db, &room, "Adobe_DBVersion").map_err(unread)? {
         Some(rusqlite::types::Value::Integer(n)) => Some(n as f64),
         Some(rusqlite::types::Value::Real(f)) => Some(f),
@@ -3821,8 +3836,13 @@ struct Keyword {
 
 /// Open the catalog read-only and read what the import carries.
 pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
-    let (db, schema, written_by, wal) = open(path)?;
-    let room = Room::at(path);
+    read_until(path, &AtomicBool::new(false))
+}
+
+/// [`read`], or an error soon after `stop` is set.
+fn read_until(path: &Path, stop: &AtomicBool) -> Result<Catalog, ImportError> {
+    let (db, schema, written_by, wal) = open_until(path, stop)?;
+    let room = Room::at(path, stop);
     let columns = "id_local, absolutePath, name";
     let mut roots: Vec<CatalogRoot> = room.all(&db, "AgLibraryRootFolder", columns, |r| {
         Ok(CatalogRoot {
@@ -6146,7 +6166,7 @@ pub(crate) mod tests {
              INSERT INTO AgLibraryKeyword VALUES (7, 'f', 'AC/DC', 6);",
         )
         .unwrap();
-        let paths = keyword_paths(&db, &Room::of(0)).unwrap();
+        let paths = keyword_paths(&db, &Room::of(0, &NEVER)).unwrap();
         assert_eq!(paths.get(&4).map(String::as_str), Some("People/Family/Ana"));
         // A slash in a name is a slash within it, not a level.
         assert_eq!(paths.get(&7).map(String::as_str), Some(r"Music/AC\/DC"));
@@ -8624,7 +8644,7 @@ pub(crate) mod tests {
              INSERT INTO AgLibraryKeyword SELECT i, 'k' || i, 'Other', NULL FROM n;",
         )
         .unwrap();
-        let paths = keyword_paths(&db, &Room::of(0)).unwrap();
+        let paths = keyword_paths(&db, &Room::of(0, &NEVER)).unwrap();
         drop(db);
         assert_eq!(paths.len(), 202);
         let levels = paths[&1].split('/').count();
@@ -8670,7 +8690,7 @@ pub(crate) mod tests {
              SELECT i, 'g' || i, 'k' || i, CASE i WHEN 0 THEN NULL ELSE i - 1 END FROM n;",
         )
         .unwrap();
-        let paths = keyword_paths(&db, &Room::of(0)).unwrap();
+        let paths = keyword_paths(&db, &Room::of(0, &NEVER)).unwrap();
         drop(db);
         assert_eq!(paths.len(), 5000);
         let whole: Vec<String> = (0..=MOST_LEVELS).map(|i| format!("k{i}")).collect();
@@ -8794,6 +8814,33 @@ pub(crate) mod tests {
                 "{name}: {read:?}"
             );
         }
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// The stop of a read none ends.
+    static NEVER: AtomicBool = AtomicBool::new(false);
+
+    /// A stop ends a table's read at its next row, and the import with it.
+    #[test]
+    fn a_stop_ends_a_catalogs_read() {
+        let dir = scratch("lrcat-stop");
+        let path = dir.join("s.lrcat");
+        catalog_of(&path, 9, "");
+        let db = Connection::open(&path).unwrap();
+        let stop = AtomicBool::new(false);
+        let mut met = 0;
+        let room = Room::of(0, &stop);
+        let read = room.each(&db, "Adobe_images", "id_local", |_| {
+            met += 1;
+            stop.store(met == 3, Ordering::Relaxed);
+            Ok(())
+        });
+        let code = read.unwrap_err().sqlite_error_code();
+        assert_eq!(code, Some(rusqlite::ErrorCode::OperationInterrupted));
+        assert_eq!(met, 3);
+        drop(db);
+        let import = import_until(&path, &Options::default(), &mut |_| {}, &stop);
+        assert!(matches!(import, Err(ImportError::Stopped)), "{import:?}");
         greycard_core::testing::remove_dir_retry(&dir);
     }
 
@@ -8921,7 +8968,7 @@ pub(crate) mod tests {
         let counted = |rows: u64, table: &str| {
             let room = Room {
                 rows,
-                ..Room::of(0)
+                ..Room::of(0, &NEVER)
             };
             let mut met = 0;
             let read = room.each(&db, table, "id_local", |_| {
@@ -8936,7 +8983,7 @@ pub(crate) mod tests {
             assert_eq!(counted(8, table), (Err(too_big), 8));
         }
         drop(db);
-        assert_eq!(Room::of(80).rows, MOST_ROWS + 10);
+        assert_eq!(Room::of(80, &NEVER).rows, MOST_ROWS + 10);
         assert_eq!(read(&path).unwrap().images.len(), 9);
         greycard_core::testing::remove_dir_retry(&dir);
     }
