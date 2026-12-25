@@ -1340,6 +1340,29 @@ pub fn read(xml: &str) -> Result<Packet> {
     Ok(read_doc(&doc))
 }
 
+/// The title [`read`] finds in a packet already parsed, empty for none.
+/// None of its other fields is read: a packet's keywords are most of the
+/// work of it.
+pub fn title_of(doc: &roxmltree::Document<'_>) -> String {
+    let mut title = "";
+    for desc in descriptions(doc) {
+        for a in desc.attributes() {
+            if prop_of(a.namespace(), a.name()) == Some(Prop::Title) {
+                title = a.value();
+            }
+        }
+        for child in desc.children().filter(|n| n.is_element()) {
+            let tag = child.tag_name();
+            if prop_of(tag.namespace(), tag.name()) == Some(Prop::Title) {
+                title = default_text(&child);
+            }
+        }
+    }
+    let mut meta = Meta::default();
+    meta.set_title(title);
+    meta.title
+}
+
 /// The position a packet holds ([`exif::Position::from_xmp`]), each of the
 /// four as an attribute of a top-level description or an element in
 /// one. None when it holds none, and none, said in the log, when what
@@ -3794,6 +3817,38 @@ mod tests {
             found += check_descriptions(&(text + "</r>"));
         }
         assert!(found > 20_000, "{found}");
+    }
+
+    /// A packet's title read alone is the one the whole read has.
+    #[test]
+    fn a_title_read_alone_is_the_whole_reads() {
+        let titled = |inside: &str| {
+            format!(
+                "<rdf:RDF xmlns:rdf='{RDF}' xmlns:dc='{DC}'>\
+                 <rdf:Description dc:title=' first '/>{inside}</rdf:RDF>"
+            )
+        };
+        let of = |inside: &str| format!("<rdf:Description>{inside}</rdf:Description>");
+        let alt = |items: &str| of(&format!("<dc:title><rdf:Alt>{items}</rdf:Alt></dc:title>"));
+        for (text, want) in [
+            (titled(""), "first"),
+            (titled(&of("<dc:title> two </dc:title>")), "two"),
+            (titled(&of("<dc:title/>")), ""),
+            (titled(&of("<b><dc:title>two</dc:title></b>")), "first"),
+            (
+                titled(&alt(
+                    "<rdf:li>a</rdf:li><rdf:li xml:lang='x-default'>b</rdf:li>",
+                )),
+                "b",
+            ),
+            (titled(&alt("<rdf:li>a</rdf:li><rdf:li>b</rdf:li>")), "a"),
+            (THEIRS.to_string(), &meta_of(THEIRS).title),
+            (fresh(&full(), None), "Low tide"),
+        ] {
+            let doc = greycard_core::xml::parse(&text).unwrap();
+            assert_eq!(title_of(&doc), want, "{text}");
+            assert_eq!(meta_of(&text).title, want, "{text}");
+        }
     }
 
     /// Finding the descriptions asks about each node once at most, however

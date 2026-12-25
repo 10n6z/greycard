@@ -3169,7 +3169,7 @@ const MOST_READ: u64 = 256 << 20;
 const READ_A_BYTE: u64 = 16;
 
 /// The most work the packets are, in bytes inflated and the parser's
-/// lookups in them ([`packet_work`]), whatever the length of the
+/// lookups in them ([`packet_title`]), whatever the length of the
 /// catalog's file, and for each byte of the file beside. A real packet
 /// inflates to some ten times its bytes in the file, which holds as much
 /// again of the image's other rows.
@@ -3179,10 +3179,11 @@ const UNPACKED_A_BYTE: u64 = 32;
 /// The text one read of a catalog may still take ([`MOST_TEXT`]), the
 /// rows it takes from one table ([`MOST_ROWS`]), the bytes of rows it
 /// may still go through ([`MOST_READ`]), the work its packets may still
-/// be ([`MOST_UNPACKED`]), and the strings its images share. Every text read, copied, or built goes through here. One
-/// past a limit is SQLite's own refusal of a text too long, and the
-/// catalog is not imported: nothing of it is left out. `stop`, once set,
-/// ends a read at its next row.
+/// be ([`MOST_UNPACKED`]), and the strings its images share. Every text
+/// read, copied, or built goes through here. One past a limit is SQLite's
+/// own refusal of a text too long, and the catalog is not imported:
+/// nothing of it is left out. `stop`, once set, ends a read at its next
+/// row, and within a packet at its next step.
 struct Room<'a> {
     stop: &'a AtomicBool,
     left: Cell<u64>,
@@ -3244,9 +3245,7 @@ impl<'a> Room<'a> {
         let mut rows = stmt.query([])?;
         let mut left = self.rows;
         while let Some(r) = rows.next()? {
-            if self.stop.load(Ordering::Relaxed) {
-                return Err(refused(rusqlite::ffi::SQLITE_INTERRUPT));
-            }
+            self.going()?;
             let Some(less) = left.checked_sub(1) else {
                 log::warn!(
                     "the catalog: more rows in {table} than one of its length holds; not read"
@@ -3259,7 +3258,7 @@ impl<'a> Room<'a> {
                 let size = r.get::<_, Option<i64>>(i)?.unwrap_or(0);
                 bytes += 1 + u64::try_from(size).unwrap_or(0);
             }
-            spend(&self.read, bytes)?;
+            spend(&self.read, bytes, "bytes in its rows")?;
             f(r)?;
         }
         Ok(())
@@ -3281,9 +3280,23 @@ impl<'a> Room<'a> {
         Ok(all)
     }
 
+    /// The refusal that ends a read, once `stop` is set.
+    fn going(&self) -> rusqlite::Result<()> {
+        if self.stop.load(Ordering::Relaxed) {
+            return Err(refused(rusqlite::ffi::SQLITE_INTERRUPT));
+        }
+        Ok(())
+    }
+
     /// `n` bytes taken, or the refusal.
     fn take(&self, n: usize) -> rusqlite::Result<()> {
-        spend(&self.left, n as u64)
+        spend(&self.left, n as u64, "text")
+    }
+
+    /// `n` of the packets' work done, or the refusal.
+    fn unpack(&self, n: u64) -> rusqlite::Result<()> {
+        spend(&self.unpacked, n, "work in its packets")?;
+        self.going()
     }
 
     /// A column as [`text`] reads it.
@@ -3316,15 +3329,15 @@ impl<'a> Room<'a> {
     }
 }
 
-/// `n` taken from what is `left` of a limit, or the refusal.
-fn spend(left: &Cell<u64>, n: u64) -> rusqlite::Result<()> {
+/// `n` taken from what is `left` of a limit on `what`, or the refusal.
+fn spend(left: &Cell<u64>, n: u64, what: &str) -> rusqlite::Result<()> {
     match left.get().checked_sub(n) {
         Some(less) => {
             left.set(less);
             Ok(())
         }
         None => {
-            log::warn!("the catalog: more text than a catalog of its length holds; not read");
+            log::warn!("the catalog: more {what} than a catalog of its length holds; not read");
             Err(refused(rusqlite::ffi::SQLITE_TOOBIG))
         }
     }
@@ -3983,12 +3996,11 @@ fn read_until(path: &Path, stop: &AtomicBool) -> Result<Catalog, ImportError> {
             return Ok(());
         };
         let (packet, unpacked) = xmp_packet(blob, image);
-        spend(&room.unpacked, unpacked)?;
+        room.unpack(unpacked)?;
         let Some(packet) = packet else {
             return Ok(());
         };
-        spend(&room.unpacked, packet_work(&packet))?;
-        if let Some(title) = xmp_title(&packet) {
+        if let Some(title) = packet_title(&room, &packet)? {
             room.take(title.len())?;
             titles.insert(image, title);
         }
@@ -3999,8 +4011,10 @@ fn read_until(path: &Path, stop: &AtomicBool) -> Result<Catalog, ImportError> {
     match packets {
         // A damaged row ends the packets, and the rest is still read.
         Err(e @ rusqlite::Error::SqliteFailure(..))
-            if e.sqlite_error_code() != Some(rusqlite::ErrorCode::TooBig)
-                && !e.to_string().contains("no such") =>
+            if !matches!(
+                e.sqlite_error_code(),
+                Some(rusqlite::ErrorCode::TooBig | rusqlite::ErrorCode::OperationInterrupted)
+            ) && !e.to_string().contains("no such") =>
         {
             log::warn!("the catalog's packets, read no further: {e}");
         }
@@ -4472,16 +4486,20 @@ fn xmp_packet(blob: &[u8], image: i64) -> (Option<String>, u64) {
     }
 }
 
-/// The work of reading `packet` once it is inflated: the parser's lookups
-/// in it, a quarter of a byte each.
-fn packet_work(packet: &str) -> u64 {
-    greycard_core::xml::lookups_in(packet) / 4
-}
-
-/// The title a packet gives, none when it gives none.
-fn xmp_title(packet: &str) -> Option<String> {
-    let title = greycard_edit_io::xmp::read(packet).ok()?.meta.title;
-    (!title.is_empty()).then_some(title)
+/// The title a packet gives, none when it gives none. The parser's
+/// lookups in it are work, a quarter of a byte each, spent before it is
+/// parsed.
+fn packet_title(room: &Room, packet: &str) -> rusqlite::Result<Option<String>> {
+    let Ok(counted) = greycard_core::xml::counted(packet) else {
+        return Ok(None);
+    };
+    room.unpack(counted.lookups / 4)?;
+    let Ok(doc) = counted.parse() else {
+        return Ok(None);
+    };
+    room.going()?;
+    let title = greycard_edit_io::xmp::title_of(&doc);
+    Ok((!title.is_empty()).then_some(title))
 }
 
 /// Text the catalog keeps deflated: four bytes of its length, then the
@@ -6267,7 +6285,11 @@ pub(crate) mod tests {
         assert_eq!(label_of("red"), (Label::Red, None));
         assert_eq!(label_of(""), (Label::None, None));
         assert_eq!(label_of("Approved"), (Label::None, Some("Approved".into())));
-        let title = |blob: &[u8]| xmp_packet(blob, 1).0.and_then(|p| xmp_title(&p));
+        let room = Room::of(0, &NEVER);
+        let title = |blob: &[u8]| {
+            let packet = xmp_packet(blob, 1).0?;
+            packet_title(&room, &packet).unwrap()
+        };
         assert_eq!(title(&xmp_blob("Boats")).as_deref(), Some("Boats"));
         assert_eq!(title(b"junk"), None);
         let dir = scratch("lrcat-keywords");
@@ -9203,8 +9225,69 @@ pub(crate) mod tests {
     #[test]
     fn a_packets_lookups_are_work() {
         let names: String = (0..4000).map(|i| format!(" a{i}='b'")).collect();
-        assert_eq!(packet_work(&format!("<a{names}/>")), 4_000_000);
-        assert_eq!(packet_work("<a>b</a>"), 0);
+        let packet = format!("<a{names}/>");
+        let spent = |packet: &str| {
+            let room = Room::of(0, &NEVER);
+            packet_title(&room, packet).unwrap();
+            MOST_UNPACKED - room.unpacked.get()
+        };
+        assert_eq!(spent(&packet), 4_000_000);
+        assert_eq!(spent("<a>b</a>"), 0);
+
+        // A catalog of as many as pass the limit is refused whole, though
+        // their bytes are a small part of it.
+        let dir = scratch("lrcat-lookups");
+        let path = dir.join("l.lrcat");
+        catalog_of(&path, 1, "");
+        let db = Connection::open(&path).unwrap();
+        let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+        z.write_all(packet.as_bytes()).unwrap();
+        let mut blob = (packet.len() as u32).to_be_bytes().to_vec();
+        blob.extend(z.finish().unwrap());
+        let many = |to: i64| {
+            let from: i64 = db
+                .query_row("SELECT COUNT(*) FROM Adobe_AdditionalMetadata", [], |r| {
+                    r.get(0)
+                })
+                .unwrap();
+            for image in from..to {
+                db.execute(
+                    "INSERT INTO Adobe_AdditionalMetadata (image, xmp) VALUES (?1, ?2)",
+                    rusqlite::params![image, blob],
+                )
+                .unwrap();
+            }
+            (MOST_UNPACKED + UNPACKED_A_BYTE * std::fs::metadata(&path).unwrap().len()) as i64
+        };
+        let limit = many(100);
+        assert!(limit > 100 * 4_100_000, "{limit}");
+        assert!(read(&path).is_ok());
+        let limit = many(250);
+        assert!(limit < 250 * 4_000_000, "{limit}");
+        assert!(250 * (packet.len() as i64) < limit / 10);
+        let read = read(&path).map(|_| ());
+        assert!(
+            matches!(&read, Err(ImportError::Db(e))
+                if e.sqlite_error_code() == Some(ErrorCode::TooBig)),
+            "{read:?}"
+        );
+        drop(db);
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A stop is looked at within a packet too, before it is parsed and
+    /// after.
+    #[test]
+    fn a_stop_ends_a_packets_read() {
+        let stop = AtomicBool::new(true);
+        let room = Room::of(0, &stop);
+        let stopped = |e: rusqlite::Error| {
+            assert_eq!(e.sqlite_error_code(), Some(ErrorCode::OperationInterrupted));
+        };
+        stopped(room.unpack(1).unwrap_err());
+        stopped(packet_title(&room, "<a/>").unwrap_err());
+        stop.store(false, Ordering::Relaxed);
+        assert_eq!(packet_title(&room, "<a/>").unwrap(), None);
     }
 
     /// A text's number is the one SQLite reads in it.
