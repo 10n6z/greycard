@@ -826,6 +826,15 @@ fn tiff_expansion(compression: u16) -> Option<u64> {
     }
 }
 
+/// The refusal of a `kind` of `len` bytes whose `w` by `h` pixels need
+/// `need`, which the log says.
+fn too_short(kind: &str, len: u64, w: u32, h: u32, need: u128) -> Error {
+    log::warn!("a {kind} of {len} bytes, whose {w} by {h} pixels need at least {need}");
+    Error::Decode(format!(
+        "this {kind} is too short for its {w} by {h} pixels; it may be damaged or cut short"
+    ))
+}
+
 /// Refused when the TIFF in `r` is too short a file for the frame its
 /// first directory (the one decoded) claims: its pixels' bytes, at the
 /// most its compression expands ([`tiff_expansion`]), are more than
@@ -867,10 +876,7 @@ fn tiff_holds<R: std::io::Read + std::io::Seek>(r: &mut R) -> Result<()> {
     };
     let need = (u128::from(w) * u128::from(h) * u128::from(bits) / 8) / u128::from(expansion);
     if need > u128::from(len) {
-        return Err(Error::Decode(format!(
-            "a TIFF of {len} bytes is too short to hold its {w} by {h} pixels, \
-             which need at least {need}"
-        )));
+        return Err(too_short("TIFF", len, w, h, need));
     }
     Ok(())
 }
@@ -887,10 +893,7 @@ const JPEG_PIXELS_A_BYTE: u64 = 512;
 pub(crate) fn jpeg_holds(w: u32, h: u32, len: u64) -> Result<()> {
     let need = (u64::from(w) * u64::from(h)).div_ceil(JPEG_PIXELS_A_BYTE);
     if need > len {
-        return Err(Error::Decode(format!(
-            "a JPEG of {len} bytes is too short to hold its {w} by {h} pixels, \
-             which need at least {need}"
-        )));
+        return Err(too_short("JPEG", len, w, h, need.into()));
     }
     Ok(())
 }
@@ -923,10 +926,7 @@ fn png_holds<R: std::io::Read + std::io::Seek>(r: &mut R) -> Result<()> {
     let bits = u128::from(w) * u128::from(h) * samples * u128::from(head[24]);
     let need = bits / 8 / DEFLATE;
     if need > u128::from(len) {
-        return Err(Error::Decode(format!(
-            "a PNG of {len} bytes is too short to hold its {w} by {h} pixels, \
-             which need at least {need}"
-        )));
+        return Err(too_short("PNG", len, w, h, need));
     }
     Ok(())
 }
@@ -2676,13 +2676,13 @@ mod tests {
         let cut = tiff_head(12735, 10552, 3, 16);
         let err = decode_picture(&cut).err().unwrap().to_string();
         assert!(
-            err.contains("too short to hold its 12735 by 10552"),
+            err.contains("too short for its 12735 by 10552 pixels"),
             "{err}"
         );
         let mut deflate = tiff_head_with(12735, 10552, 3, 16, 8, 100);
         deflate.extend([0; 100]);
         let err = decode_picture(&deflate).err().unwrap().to_string();
-        assert!(err.contains("too short to hold"), "{err}");
+        assert!(err.contains("too short for"), "{err}");
     }
 
     /// Each compression's bound holds at the byte: a file as long as

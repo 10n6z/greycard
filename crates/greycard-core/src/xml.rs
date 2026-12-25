@@ -13,18 +13,27 @@ const LOOKUPS_A_BYTE: u64 = 4;
 /// under a hundred bytes.
 const MOST_NAME: usize = 1024;
 
+/// Why an XML text was not read.
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    /// Past the limits ([`within_limits`]).
+    #[error("too many or too long attributes to read")]
+    Attributes,
+    #[error(transparent)]
+    Xml(#[from] roxmltree::Error),
+}
+
 /// `text` as a document, when its attributes and namespaces are within
-/// the limits ([`within_limits`]). One past them is the parser's own
-/// refusal of a document too large, and the log says why.
-pub fn parse(text: &str) -> Result<roxmltree::Document<'_>, roxmltree::Error> {
+/// the limits ([`within_limits`]).
+pub fn parse(text: &str) -> Result<roxmltree::Document<'_>, Error> {
     if !within_limits(text.as_bytes()) {
         log::warn!(
             "an XML text of {} bytes: too many or too long attributes in its tags; not read",
             text.len()
         );
-        return Err(roxmltree::Error::NodesLimitReached);
+        return Err(Error::Attributes);
     }
-    roxmltree::Document::parse(text)
+    Ok(roxmltree::Document::parse(text)?)
 }
 
 /// The place of the first `byte` in `text`.
@@ -35,8 +44,12 @@ fn find(text: &[u8], byte: u8) -> Option<usize> {
 /// Whether the parser's lookups in `text` stay under [`MOST_LOOKUPS`] and
 /// [`LOOKUPS_A_BYTE`], and its names under [`MOST_NAME`].
 fn within_limits(text: &[u8]) -> bool {
-    let most = MOST_LOOKUPS + LOOKUPS_A_BYTE * text.len() as u64;
-    lookups(text, most).is_some()
+    lookups(text, most_of(text)).is_some()
+}
+
+/// The most lookups `text` may come to.
+fn most_of(text: &[u8]) -> u64 {
+    MOST_LOOKUPS + LOOKUPS_A_BYTE * text.len() as u64
 }
 
 /// The lookups the parser makes in `text`, never under what it makes;
@@ -231,10 +244,7 @@ mod tests {
         ] {
             assert!(text.len() < 1 << 20);
             let refused = parse(&text).map(|_| ());
-            assert!(
-                matches!(refused, Err(roxmltree::Error::NodesLimitReached)),
-                "{refused:?}"
-            );
+            assert!(matches!(refused, Err(Error::Attributes)), "{refused:?}");
         }
     }
 
