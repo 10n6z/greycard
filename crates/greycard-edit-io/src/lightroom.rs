@@ -2467,6 +2467,14 @@ mod tests {
         <crs:CorrectionAmount>1</crs:CorrectionAmount></rdf:li></rdf:Seq></crs:GradientBasedCorrections>
       </rdf:Description></rdf:RDF></x:xmpmeta>"#;
 
+    /// A preset's settings are read from the descriptions inside no other.
+    #[test]
+    fn a_presets_descriptions_are_those_inside_no_other() {
+        for text in [SAMPLE, TEMPLATE_AS_XMP] {
+            assert!(crate::xmp::check_descriptions(text) > 0);
+        }
+    }
+
     /// A template comes across as the XMP of the same settings does:
     /// one mapping serves both.
     #[test]

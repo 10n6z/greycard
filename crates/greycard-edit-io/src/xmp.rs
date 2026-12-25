@@ -1616,13 +1616,42 @@ fn put(packet: &mut Packet, prop: Prop, value: &str, flag_is_ours: &mut bool) {
 pub(crate) fn descriptions<'a, 'input: 'a>(
     doc: &'a roxmltree::Document<'input>,
 ) -> impl Iterator<Item = roxmltree::Node<'a, 'input>> {
-    let is_description = |n: &roxmltree::Node<'_, '_>| {
-        n.is_element()
-            && n.tag_name().namespace() == Some(RDF)
-            && n.tag_name().name() == "Description"
-    };
-    doc.descendants()
-        .filter(move |n| is_description(n) && !n.ancestors().skip(1).any(|a| is_description(&a)))
+    outermost(doc, is_description)
+}
+
+fn is_description(n: &roxmltree::Node<'_, '_>) -> bool {
+    n.is_element() && n.tag_name().namespace() == Some(RDF) && n.tag_name().name() == "Description"
+}
+
+/// The nodes `is` takes that are inside no other it takes, in the order
+/// of the text. Each node is asked about once at most: past one taken,
+/// the walk goes on after all it holds.
+fn outermost<'a, 'input: 'a>(
+    doc: &'a roxmltree::Document<'input>,
+    mut is: impl FnMut(&roxmltree::Node<'a, 'input>) -> bool,
+) -> impl Iterator<Item = roxmltree::Node<'a, 'input>> {
+    let mut walk = doc.descendants();
+    std::iter::from_fn(move || {
+        let taken = walk.find(|n| is(n))?;
+        // Itself first among them, already passed.
+        if let Some(last) = taken.descendants().len().checked_sub(2) {
+            walk.nth(last);
+        }
+        Some(taken)
+    })
+}
+
+/// [`descriptions`] against the plain sense of it, for the tests here and
+/// the presets': how many `text` has.
+#[cfg(test)]
+pub(crate) fn check_descriptions(text: &str) -> usize {
+    let doc = roxmltree::Document::parse(text).unwrap();
+    let plain: Vec<_> = doc
+        .descendants()
+        .filter(|n| is_description(n) && !n.ancestors().skip(1).any(|a| is_description(&a)))
+        .collect();
+    assert_eq!(descriptions(&doc).collect::<Vec<_>>(), plain, "{text}");
+    plain.len()
 }
 
 /// The `rdf:li` texts under a property, whichever container it uses.
@@ -3706,6 +3735,91 @@ mod tests {
         assert_eq!(meta.caption, "n");
         let written = write(xml, &meta, None).unwrap();
         assert_eq!(meta_of(&written), meta, "{written}");
+    }
+
+    /// The descriptions inside no other are the ones we take, in files
+    /// as programs write them and in trees of any shape.
+    #[test]
+    fn the_descriptions_taken_are_those_inside_no_other() {
+        for text in [DIGIKAM_GEOTAGGED, THEIRS, GEOTAGGED] {
+            assert!(check_descriptions(text) > 0);
+        }
+        let ours = fresh(&Meta::default(), None);
+        assert_eq!(check_descriptions(&ours), 1);
+        // The sidecars and presets the fuzz targets begin with.
+        let mut read = 0;
+        for dir in ["xmp_meta", "lightroom_xmp"] {
+            let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../fuzz/corpus")
+                .join(dir);
+            for file in std::fs::read_dir(dir).unwrap() {
+                let bytes = std::fs::read(file.unwrap().path()).unwrap();
+                let text = String::from_utf8_lossy(&bytes);
+                if roxmltree::Document::parse(&text).is_ok() {
+                    check_descriptions(&text);
+                    read += 1;
+                }
+            }
+        }
+        assert!(read >= 15, "{read}");
+        let (mut seed, mut found) = (1u64, 0);
+        let mut next = |n: u64| {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (seed >> 33) % n
+        };
+        for _ in 0..20_000 {
+            let mut text = format!("<r xmlns:rdf='{RDF}'>");
+            let mut open = Vec::new();
+            for _ in 0..next(24) {
+                match next(6) {
+                    0 | 1 => {
+                        let name = ["rdf:Description", "b", "Description"][next(3) as usize];
+                        text += &format!("<{name}>");
+                        open.push(name);
+                    }
+                    2 => text += "<rdf:Description/>",
+                    3 => text += "<b/>word<!-- c -->",
+                    _ => {
+                        if let Some(name) = open.pop() {
+                            text += &format!("</{name}>");
+                        }
+                    }
+                }
+            }
+            while let Some(name) = open.pop() {
+                text += &format!("</{name}>");
+            }
+            found += check_descriptions(&(text + "</r>"));
+        }
+        assert!(found > 20_000, "{found}");
+    }
+
+    /// Finding the descriptions asks about each node once at most, however
+    /// the text nests.
+    #[test]
+    fn each_node_is_asked_about_once() {
+        let (open, shut) = ("<b>".repeat(300), "</b>".repeat(300));
+        let one = "<rdf:Description/>";
+        for (inside, taken) in [
+            (one.repeat(300), 300),
+            (
+                format!("<rdf:Description>{}</rdf:Description>", one.repeat(300)),
+                1,
+            ),
+        ] {
+            let text = format!("<r xmlns:rdf='{RDF}'>{open}{inside}{shut}</r>");
+            let doc = roxmltree::Document::parse(&text).unwrap();
+            let mut asked = 0;
+            let found = outermost(&doc, |n| {
+                asked += 1;
+                is_description(n)
+            })
+            .count();
+            assert_eq!(found, taken);
+            assert!(asked <= doc.descendants().len(), "{asked}");
+        }
     }
 
     #[test]
