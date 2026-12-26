@@ -1696,7 +1696,7 @@ pub(super) fn run(
         if developing && let Some(b) = &background {
             b.hold(true);
         }
-        let mut blame = Blame::of(&job);
+        let mut blame = Blame::of(&job, opened_path.as_deref());
         // The file an open is for: one that panics before the file is
         // the worker's is a failed open of it, as one whose read fails.
         let opening = match &job {
@@ -2737,7 +2737,12 @@ pub(super) fn run(
                                 provider: made.provider.map(|p| p.label()),
                                 seconds: made.seconds,
                             },
-                            Err(message) => Outcome::MaskFailed { key, message },
+                            Err(message) => Outcome::MaskFailed {
+                                key,
+                                shape,
+                                file: opened_path.clone(),
+                                message,
+                            },
                         }
                     }
                     Some(b) => {
@@ -2766,11 +2771,18 @@ pub(super) fn run(
                                     part: made.part,
                                 }
                             }
-                            Err(message) => Outcome::MaskFailed { key, message },
+                            Err(message) => Outcome::MaskFailed {
+                                key,
+                                shape,
+                                file: opened_path.clone(),
+                                message,
+                            },
                         }
                     }
                     None => Outcome::MaskFailed {
                         key,
+                        shape,
+                        file: opened_path.clone(),
                         message: "nothing developed yet".into(),
                     },
                 };
