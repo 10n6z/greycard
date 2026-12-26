@@ -8524,7 +8524,7 @@ fn parity_sweep(seed: u64, ks: &[u64], skip: u32, replay: bool) {
     let mut run = |case: &Case| -> Outcome {
         let edit = &case.edit;
         let global = Baked::global(edit, case.source).with_profile_tone(case.profile_tone.clone());
-        let stops = case.source.baseline(&edit.light) + edit.light.exposure;
+        let stops = case.source.baseline(&global.light) + global.light.exposure;
         let locals: Vec<Local> = edit
             .adjustments
             .iter()
