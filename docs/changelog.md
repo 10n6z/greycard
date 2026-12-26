@@ -29,6 +29,7 @@ design note behind it.
 - A Radial mask's square handles resize it without turning it, and the round handles turn it. Thanks to @alanqchen (PR 958, [§1057](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1057-gradient-handles-that-resize-or-turn.md))!
 - Camera Match no longer mixes Fujifilm frames shot at different white balance shifts, except on bodies whose raw already carries it. Thanks to @farewell-ladmin (PR 959, [§1063](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1063-fujifilm-white-balance-shift-is-of-the-look.md))!
 - Hold Alt while dragging a tone slider or Dehaze to see what clips, per channel, or drag the RGB histogram to adjust tones. Thanks to @alanqchen (PR 960, [§1069](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1069-what-clips-shown-in-the-pictures-place.md))!
+- A refined luminance mask no longer follows the Exposure slider while the Light section is switched off, in the window and in exports.
 
 ### Library
 
