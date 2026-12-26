@@ -2510,6 +2510,16 @@ struct SidecarRead {
 }
 
 impl Row {
+    /// Whether the row, its file as it was, stands as it is beside
+    /// `now`: it mirrors that sidecar already, and has what the file says
+    /// inside it. Nothing of either is then summed up again, so no XMP is
+    /// parsed, or warned of, and no raw opened for the orientation an XMP
+    /// is measured against. Not asked of a file whose EXIF or maker's tags
+    /// were read again, which may write the row's keys anew.
+    fn stands(&self, now: Option<&SidecarNow>) -> bool {
+        self.same_sidecar(now) && Stars::of_row(self).is_some()
+    }
+
     /// Whether the sidecar beside the frame is the one the row mirrors,
     /// so nothing of it need be read again. An edited row with no
     /// develop key yet (from before schema 9) is read again whatever
@@ -2590,7 +2600,8 @@ struct Looked<'a> {
     mtime: i64,
     plan: Plan,
     sidecar: Option<SidecarNow>,
-    summary: Summary,
+    /// None where the row stands as it is ([`Row::stands`]).
+    summary: Option<Summary>,
     /// A row with this file's hash whose file is gone from a folder
     /// still in use: the move's other end, as the first phase found it.
     moved: Option<(i64, Vec<u8>)>,
@@ -2673,7 +2684,8 @@ struct Ahead {
     /// The sidecar read ahead, and what of it could not be looked at
     /// ([`sidecar_of`]).
     sidecar: SidecarRead,
-    summary: Summary,
+    /// None where the row stands as it is ([`Row::stands`]).
+    summary: Option<Summary>,
     /// What the reads ahead read of a raw with an XMP beside it, for
     /// a Lightroom take to read again from rather than the share
     /// ([`greycard_core::kept`]): the XMP, the folder's names, and the
@@ -2739,7 +2751,7 @@ fn read_ahead_kept(path: &Path, hint: Option<Row>, looks: bool) -> Ahead {
             now: None,
             unlooked: None,
         },
-        summary: Summary::default(),
+        summary: None,
         kept: None,
     };
     let Ok((size, mtime)) = stat else {
@@ -2769,6 +2781,13 @@ fn read_ahead_kept(path: &Path, hint: Option<Row>, looks: bool) -> Ahead {
         }
     }
     ahead.sidecar = sidecar_of(path, looks);
+    let reread = ahead.style.is_some() || ahead.exif.is_some();
+    if same
+        .as_ref()
+        .is_some_and(|row| !reread && row.stands(ahead.sidecar.now.as_ref()))
+    {
+        return ahead;
+    }
     let stars = match (same, &ahead.exif) {
         (Some(row), Some((probed, _))) if probed.2 != Probe::Read => Stars::Unchanged(row),
         (_, Some((probed, _))) => Stars::Probed(probed.1.clone()),
@@ -2776,7 +2795,7 @@ fn read_ahead_kept(path: &Path, hint: Option<Row>, looks: bool) -> Ahead {
         // Not hashed: the pass goes no further with it.
         (None, None) => Stars::Probed(Some(Default::default())),
     };
-    ahead.summary = summary_with(ahead.sidecar.now.as_ref(), path, &stars);
+    ahead.summary = Some(summary_with(ahead.sidecar.now.as_ref(), path, &stars));
     ahead
 }
 
@@ -3095,14 +3114,26 @@ fn index_paths(
             }
         };
         // The sidecar as it is now: read ahead, unless one was carried
-        // here since.
-        let (sidecar, summary, kept) = match early.take().filter(|_| !carry.carried) {
+        // here since, or its summary was left to a row that is not there.
+        let same = matches!(plan, Plan::Same(..));
+        let early = early
+            .take()
+            .filter(|a| !carry.carried && (same || a.summary.is_some()));
+        let (sidecar, summary, kept) = match early {
             Some(a) => (a.sidecar, a.summary, a.kept),
             None => {
                 let stars = stars.clone();
+                // The row as it is, where its file is and nothing of the
+                // file was read again.
+                let same = match &plan {
+                    Plan::Same(row, None, _, _, None) => Some(row.clone()),
+                    _ => None,
+                };
                 let read = move |p: &Path| {
                     let sidecar = sidecar_of(p, looks);
-                    let summary = summary_with(sidecar.now.as_ref(), p, &stars);
+                    let now = sidecar.now.as_ref();
+                    let stands = same.is_some_and(|row| row.stands(now));
+                    let summary = (!stands).then(|| summary_with(now, p, &stars));
                     (sidecar, summary)
                 };
                 let (sidecar, summary) = match far {
@@ -3156,8 +3187,9 @@ fn index_paths(
             && unlooked.is_none()
             && !carry.owed
             && !looked_at
-            && !summary.edited
-            && summary.versions.is_empty()
+            && summary
+                .as_ref()
+                .is_some_and(|s| !s.edited && s.versions.is_empty())
             && !owed::owes(
                 conn,
                 moved.as_ref().map_or(&key, |(_, old)| old),
@@ -3213,7 +3245,10 @@ fn index_paths(
                     });
                     (sidecar, summary)
                 }
-                _ => take(path).unwrap_or((sidecar, summary)),
+                _ => match take(path) {
+                    Some((sidecar, summary)) => (sidecar, Some(summary)),
+                    None => (sidecar, summary),
+                },
             }
         } else {
             (sidecar, summary)
@@ -3386,7 +3421,7 @@ impl<'a> TakesOut<'a> {
             Ok(Some((sidecar, summary))) => {
                 let file = &mut looked[take.at];
                 file.sidecar = sidecar;
-                file.summary = summary;
+                file.summary = Some(summary);
                 Ok(())
             }
             Ok(None) => Ok(()),
@@ -3532,6 +3567,9 @@ fn write_looked(
     } in looked.drain(..)
     {
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
+        // Nothing summed up, the row standing as it is: its meta is kept.
+        let stands = summary.is_none();
+        let summary = summary.unwrap_or_default();
         let seen = Seen {
             sidecar: sidecar.as_ref(),
             summary: &summary,
@@ -3542,7 +3580,7 @@ fn write_looked(
                 let row = current(tx, &key, row)?;
                 // Its `.gcd` on record and not to be looked at: the meta
                 // as it was.
-                let keep = unlooked && row.sidecar.is_some();
+                let keep = stands || (unlooked && row.sidecar.is_some());
                 let mut reframed = false;
                 // EXIF read again: every column the probe fills, and
                 // nothing of the hash, the focus, or the whole file's
@@ -15542,6 +15580,160 @@ pub(crate) mod tests {
             let e = lib.by_path(raw).unwrap().unwrap();
             assert_eq!(e.meta.rating, want, "{}", raw.display());
         }
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// Another program's XMP that rates a frame and says how it stands,
+    /// with no develop in it: nothing a pass takes into a `.gcd`.
+    fn rated_xmp(rating: u8) -> String {
+        format!(
+            r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:tiff="http://ns.adobe.com/tiff/1.0/" xmp:Rating="{rating}" tiff:Orientation="1"/></rdf:RDF></x:xmpmeta>"#
+        )
+    }
+
+    /// A pass over raws that are as their rows have them, each with
+    /// another program's XMP beside it and no `.gcd`, opens no raw and
+    /// reads each XMP once, to hash it: one that will not parse too, so it
+    /// is not warned of again. On a local disk and over a share, by a
+    /// library that takes Lightroom's develops and one that does not.
+    #[test]
+    fn a_pass_over_unchanged_raws_with_xmps_opens_no_raw() {
+        use greycard_core::kept::{reads_of, unwatch_reads_under, watch_reads_under};
+        for (far, takes) in [(false, false), (false, true), (true, false), (true, true)] {
+            let dir = scratch("unchanged-xmps");
+            let frames: Vec<(PathBuf, PathBuf)> = (0..4)
+                .map(|i| {
+                    let raw = dir.join(format!("IMG_{i:04}.dng"));
+                    crate::fixture::write_mosaic_dng_of(&raw, "RGGB", "Canon", "Canon EOS R5", BIG);
+                    let xmp = greycard_edit_io::xmp::short_path(&raw);
+                    let said = if i == 3 {
+                        "<x:xmpmeta".into()
+                    } else {
+                        rated_xmp(2)
+                    };
+                    std::fs::write(&xmp, said).unwrap();
+                    (raw, xmp)
+                })
+                .collect();
+            let mut lib = if far {
+                over_network(&dir, Duration::from_secs(20), 2)
+            } else {
+                Library::open_in_memory().unwrap()
+            };
+            lib.set_lightroom_takes(takes.then_some(Placement::Beside));
+            lib.index_folder(&dir, &mut quiet()).unwrap();
+            let ratings = |lib: &Library| -> Vec<u8> {
+                frames
+                    .iter()
+                    .map(|(raw, _)| lib.by_path(raw).unwrap().unwrap().meta.rating)
+                    .collect()
+            };
+            assert_eq!(ratings(&lib), [2, 2, 2, 0]);
+            watch_reads_under(&dir, Duration::ZERO);
+            let report = lib.index_folder(&dir, &mut quiet()).unwrap();
+            let reads: Vec<(u64, u64)> = frames
+                .iter()
+                .map(|(raw, xmp)| (reads_of(raw), reads_of(xmp)))
+                .collect();
+            unwatch_reads_under(&dir);
+            assert_eq!(reads, [(0, 1); 4], "far {far}, takes {takes}");
+            assert_eq!(
+                (report.unchanged, report.meta_refreshed),
+                (4, 0),
+                "{report:?}"
+            );
+            assert_eq!(ratings(&lib), [2, 2, 2, 0]);
+            // Edited in place, the broken one mended among them: seen.
+            std::fs::write(&frames[0].1, rated_xmp(5)).unwrap();
+            std::fs::write(&frames[3].1, rated_xmp(4)).unwrap();
+            // Broken, and gone.
+            std::fs::write(&frames[1].1, "<x:xmpmeta").unwrap();
+            std::fs::remove_file(&frames[2].1).unwrap();
+            let report = lib.index_folder(&dir, &mut quiet()).unwrap();
+            assert_eq!(
+                (report.unchanged, report.meta_refreshed),
+                (0, 4),
+                "{report:?}"
+            );
+            assert_eq!(ratings(&lib), [5, 0, 0, 4], "far {far}, takes {takes}");
+            greycard_core::testing::remove_dir_retry(&dir);
+        }
+    }
+
+    /// The rows a pass still owes something are summed up though their
+    /// files and sidecars are as they were: one whose words were never
+    /// read, one marked for its EXIF to be read again, and an edited one
+    /// with no develop key. A `.gcd` come or gone beside an unchanged XMP
+    /// is seen, and so is an XMP rewritten beside an unchanged `.gcd`.
+    #[test]
+    fn an_unchanged_row_owed_something_is_still_completed() {
+        let dir = scratch("unchanged-owed");
+        let raws: Vec<PathBuf> = (0..4)
+            .map(|i| {
+                let raw = dir.join(format!("IMG_{i:04}.dng"));
+                crate::fixture::write_mosaic_dng_of(&raw, "RGGB", "Canon", "Canon EOS R5", BIG);
+                std::fs::write(greycard_edit_io::xmp::short_path(&raw), rated_xmp(2)).unwrap();
+                raw
+            })
+            .collect();
+        let mut edited = Sidecar::default();
+        let mut edit = greycard_edit::Edit::default();
+        edit.light.exposure = -0.5;
+        assert!(edited.record(edit));
+        edited.save(&raws[2]).unwrap();
+        let mut lib = Library::open_in_memory().unwrap();
+        lib.index_folder(&dir, &mut quiet()).unwrap();
+        let all = |lib: &Library| -> Vec<String> {
+            let mut stmt = lib
+                .conn
+                .prepare(
+                    "SELECT rating, edited, develop_key, camera_stars, camera_words, make, \
+                     camera_frame, sidecar_hash, exif_unread FROM files ORDER BY path",
+                )
+                .unwrap();
+            stmt.query_map([], |r| {
+                (0..9)
+                    .map(|i| r.get::<_, rusqlite::types::Value>(i))
+                    .collect::<rusqlite::Result<Vec<_>>>()
+                    .map(|v| format!("{v:?}"))
+            })
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
+        };
+        let whole = all(&lib);
+        for (raw, owed) in raws.iter().zip([
+            "camera_words = NULL, camera_stars = NULL",
+            "make = NULL, exif_unread = 1",
+            "develop_key = NULL",
+        ]) {
+            lib.conn
+                .execute(
+                    &format!("UPDATE files SET {owed} WHERE path = ?"),
+                    params![path_bytes(raw)],
+                )
+                .unwrap();
+        }
+        assert_ne!(all(&lib), whole);
+        lib.index_folder(&dir, &mut quiet()).unwrap();
+        assert_eq!(all(&lib), whole);
+
+        let rating = |lib: &Library| lib.by_path(&raws[3]).unwrap().unwrap().meta.rating;
+        let gcd = Sidecar::path_for(&raws[3]);
+        let mut ours = Sidecar::default();
+        ours.meta.rating = 1;
+        ours.save(&raws[3]).unwrap();
+        let report = lib.index_folder(&dir, &mut quiet()).unwrap();
+        assert_eq!(report.meta_refreshed, 1, "{report:?}");
+        assert!(lib.by_path(&raws[3]).unwrap().unwrap().sidecar.is_some());
+        let xmp = greycard_edit_io::xmp::short_path(&raws[3]);
+        std::fs::write(&xmp, rated_xmp(5)).unwrap();
+        let report = lib.index_folder(&dir, &mut quiet()).unwrap();
+        assert_eq!((report.meta_refreshed, rating(&lib)), (1, 5), "{report:?}");
+        std::fs::remove_file(&gcd).unwrap();
+        std::fs::write(&xmp, rated_xmp(3)).unwrap();
+        let report = lib.index_folder(&dir, &mut quiet()).unwrap();
+        assert_eq!((report.meta_refreshed, rating(&lib)), (1, 3), "{report:?}");
         greycard_core::testing::remove_dir_retry(&dir);
     }
 
