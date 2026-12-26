@@ -1731,16 +1731,16 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       (a review of PR 961; the same on master)
 - [ ] The generative remove on an RX 6700 XT (RADV, 12 GB) takes about
       5.5 s a UNet call at 1024, against about 0.4 s on our 5070 Ti:
-      Fast 48 s and Best 154 s for a small fill, 17 to 24 s of it
-      reopening the models from a hard disk the index pass was reading
-      (a Discord log, 0.15.0). Best guess, not confirmed: the card is
-      full and part of the UNet runs from system memory, because on RADV
-      we cannot read free memory, so the room check always passes and
-      other models stay loaded after a fill. The model is already half
-      float and a busy CPU did not slow a call here. Read AMD's free
-      memory from sysfs, give sessions back when free memory is unknown,
-      and log each call's time; then keep the models open between fills
-      on a card with room
+      Fast 48 s and Best 154 s for a small fill (a Discord report,
+      0.15.0). The card is not full: the reporter saw about 6 GB of VRAM
+      free with 4.5 GB in system memory (GTT) during a fill, Resizable
+      BAR off (256 MiB of visible VRAM), the GPU busy at under half its
+      power. Likely buffers taken as host-visible memory, which without
+      Resizable BAR lands in system memory: our own device asks for
+      mappable primary buffers, which wgpu warns about on a discrete
+      card, and the models' buffers may do the same. Being looked into;
+      the model is already half float and a busy CPU did not slow a call
+      here. Also read AMD's memory from sysfs and log each call's time
 
 ### Develop tools and film
 
