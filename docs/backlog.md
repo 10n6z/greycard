@@ -2350,6 +2350,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       ledger's seam where its hard rejection meets the soft one at the
       reference's clip edge; the budget's row boundary on a mover; the
       4σ test against the demosaic's correlated chroma noise
+- [ ] A merge does not see a hard link to one of its frames: its check
+      compares paths, where develop's also compares the files on Linux
+      and macOS (PR 1036)
 
 ### Export and interop with other apps
 
