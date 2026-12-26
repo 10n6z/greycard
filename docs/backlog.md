@@ -2277,18 +2277,17 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The Info card's size on Camera JPEG in the Loupe and Compare:
       it is left out there and shown on Developed, so the panel jumps
       by a line (issue 595)
-- [ ] A launch pass reads again every unchanged raw that has another
-      program's XMP beside it: the XMP is parsed each launch, and one
-      with an orientation makes us read a whole NEF, ARW, RW2, ORF, or
-      DNG for the raw's own. Read only the metadata pieces, and skip the
-      summary when the sidecar's hash matches the row's (a Discord
-      report, 44,000 frames, a walk of over 35 minutes; being fixed)
-- [ ] A walk stopped by a save, a folder opened, a root added, or a
-      catalog import starts its folder over, so one save can throw away
-      half an hour in a large folder: resume at the file
-- [ ] Each frame with an XMP named for the whole file lists its folder
-      again to find the frames that share its stem, which is quadratic
-      in a large folder: list once a pass
+- [ ] A file changed while a walk is stopped, after its row was written,
+      stays as it was until the next full pass (§1073, reproduced at
+      review)
+- [ ] The index pass (§1073): no test that a row passed over by a
+      resumed walk is not marked missing; a narrow race on a share could
+      leave an edit's key stale (read only); a first pass that takes
+      many Lightroom develops still lists the folder for each; untimed
+      on a hard disk, a real share, macOS, and Windows
+- [ ] An orientation that fails to read when a raw's XMP is first
+      indexed is never put right by a later pass (older than §1073,
+      reproduced at its review)
 - [ ] The user guide promises a × on a waiting index pass in the jobs
       list; no code was found behind it (read only, not tried in a
       window)

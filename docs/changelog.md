@@ -121,6 +121,8 @@ design note behind it.
 - Switching between Camera JPEG and Developed in the Loupe no longer moves the panel under the Info card by a line. Thanks to @aviyn (PR 977, [§1060](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1060-the-info-cards-size-line-is-kept.md))!
 - A right-click on a picture in Compare opens the menu for that picture, not for the open one beside it. Thanks to @Bokehlicious (PR 966, [§1062](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1062-compares-menu-is-the-clicked-frames.md))!
 - A list refreshed while you drag a frame no longer leaves the drag's badge up and Back and Forward stuck. Thanks to @Bokehlicious (PR 994, [§1066](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1066-a-frame-drag-ends-with-its-cell.md))!
+- Opening greycard no longer rereads every unchanged raw with a Lightroom or darktable XMP beside it, and a folder of tens of thousands of photos indexes many times faster ([§1073](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1073-an-unchanged-folder-costs-a-listing.md)).
+- Indexing a very large folder now continues where it stopped after you save an edit or open another folder ([§1073](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1073-an-unchanged-folder-costs-a-listing.md)).
 
 ### Export
 
