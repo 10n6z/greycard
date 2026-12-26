@@ -284,6 +284,11 @@ pub struct TreeWalk {
     /// What a pass over the folder on top of `dirs` did before it
     /// stopped partway, to be counted with the pass that finishes it.
     partial: Option<Report>,
+    /// The folder on top of `dirs` when the walk was asked to stop inside
+    /// it, and its files whose rows were settled by then: not looked at
+    /// again when it is taken up. None for a stop at a read that went
+    /// unanswered, whose folder is done again.
+    settled: Option<(PathBuf, HashSet<Vec<u8>>)>,
     /// The reads of a root on a network mount, each under a limit;
     /// one walk's, so a read gone unanswered in one folder holds the
     /// next folders' reads too.
@@ -1139,7 +1144,8 @@ impl Library {
         given_up: &[PathBuf],
     ) -> Result<Report> {
         let far = self.far_recorded(dir);
-        self.index_folder_far(dir, progress, stop, far.as_ref(), given_up)
+        let mut settled = HashSet::new();
+        self.index_folder_far(dir, progress, stop, far.as_ref(), given_up, &mut settled)
     }
 
     /// Forget the files given up on under `root`, canonical as the index
@@ -1234,7 +1240,8 @@ impl Library {
     }
 
     /// [`Library::index_folder_until`] with its reads over a network
-    /// mount's limit, when `far` says it is on one.
+    /// mount's limit, when `far` says it is on one, and `settled` as
+    /// [`index_paths`] has it.
     fn index_folder_far(
         &mut self,
         dir: &Path,
@@ -1242,6 +1249,7 @@ impl Library {
         stop: &dyn Fn() -> bool,
         far: Option<&Far>,
         given_up: &[PathBuf],
+        settled: &mut HashSet<Vec<u8>>,
     ) -> Result<Report> {
         // A read of the folder itself that went unanswered: stopped
         // before its first file, to be done again when the share answers.
@@ -1365,6 +1373,7 @@ impl Library {
             takes,
             &skipped,
             &read,
+            settled,
         )?;
         // One half of a rename: this folder gone with its files, or
         // files come live in it.
@@ -1498,6 +1507,7 @@ impl Library {
             left_given: Vec::new(),
             report: Report::default(),
             partial: None,
+            settled: None,
             far,
             unresolved,
             begun: unresolved,
@@ -1510,9 +1520,12 @@ impl Library {
     /// Walk `walk` on until it is done, or until `stop` says so after
     /// a batch or between folders, when the report comes back with
     /// [`Report::stopped`] set and `walk` holds where it got to: the
-    /// folder it was in the middle of is done again, its finished
-    /// files unchanged to the second look. At least one folder is
-    /// looked at a call. The report is the whole walk's so far.
+    /// folder it was in the middle of is listed again and gone on with,
+    /// the files it had settled passed over, so a folder of any size is
+    /// got through however often the walk stops. A file settled and
+    /// changed since is the next pass's to see, as one in a folder
+    /// behind the walk is. At least one folder, or one batch of its
+    /// files, is looked at a call. The report is the whole walk's so far.
     pub fn walk_until(
         &mut self,
         walk: &mut TreeWalk,
@@ -1606,7 +1619,12 @@ impl Library {
             // with one locked folder in it was never indexed past it.
             let far = walk.far.clone();
             let given_up = std::mem::take(&mut walk.given_up);
-            let one = self.index_folder_far(&dir, progress, stop, far.as_ref(), &given_up);
+            let mut settled = match walk.settled.take() {
+                Some((at, settled)) if at == dir => settled,
+                _ => HashSet::new(),
+            };
+            let one =
+                self.index_folder_far(&dir, progress, stop, far.as_ref(), &given_up, &mut settled);
             walk.given_up = given_up;
             let one = match one {
                 Ok(one) => one,
@@ -1627,8 +1645,8 @@ impl Library {
                 }
                 Err(e) => return Err(e),
             };
-            // The files a stopped pass over this folder already did are
-            // looked at again, and unchanged to the second look: counted
+            // The files a stopped pass over this folder already did count
+            // as unchanged to this one, looked at again or not: counted
             // once, as whatever the first look found them.
             let mut one = one;
             if let Some(mut partial) = walk.partial.take() {
@@ -1648,6 +1666,7 @@ impl Library {
                 return Ok(if let Some(at) = unanswered {
                     walk.unanswered(dir, at)
                 } else {
+                    walk.settled = Some((dir.clone(), settled));
                     walk.dirs.push(dir);
                     walk.stopped()
                 });
@@ -1963,6 +1982,7 @@ impl Library {
             takes,
             &[],
             &read,
+            &mut HashSet::new(),
         )
     }
 
@@ -2826,6 +2846,10 @@ enum Given {
 /// was read before the pass and another writer may have added a row
 /// since, so a path it did not hold is looked up again inside the
 /// transaction before anything is inserted.
+///
+/// `settled` are files a pass over the folder that was stopped settled
+/// the rows of: each still listed, its row live, is counted unchanged and
+/// not looked at. The files this pass settles are added to it.
 // The connection, the folder's files and rows, progress, stop, and the
 // channel the far reads are asked on.
 #[allow(clippy::too_many_arguments)]
@@ -2841,9 +2865,21 @@ fn index_paths(
     takes: Option<Placement>,
     given_up: &[PathBuf],
     read: &std::sync::atomic::AtomicUsize,
+    settled: &mut HashSet<Vec<u8>>,
 ) -> Result<Report> {
     let looks = takes.is_some();
     let mut report = Report::default();
+    // Out of `existing`, so none is marked missing at the end.
+    let passed_over: HashSet<&Path> = files
+        .iter()
+        .filter(|p| {
+            let key = path_bytes(p);
+            settled.contains(&key)
+                && existing.get(&key).is_some_and(|row| !row.missing)
+                && existing.remove(&key).is_some()
+        })
+        .map(PathBuf::as_path)
+        .collect();
     let total = files.len();
     let folder_bytes = path_bytes(folder);
     let folder_text = path_text(folder);
@@ -2862,7 +2898,7 @@ fn index_paths(
     let mut ahead = far.map(|f| {
         let items: Vec<(PathBuf, Option<Row>)> = files
             .iter()
-            .filter(|p| !given_up.contains(p))
+            .filter(|p| !passed_over.contains(p.as_path()) && !given_up.contains(p))
             .map(|p| (p.clone(), existing.get(&path_bytes(p)).cloned()))
             .collect();
         let read: Arc<dyn Fn((PathBuf, Option<Row>)) -> Ahead + Send + Sync> =
@@ -2888,6 +2924,10 @@ fn index_paths(
     // error: said once for the folder ([`say_unlooked`]).
     let mut unlooked_seen: (usize, Option<String>) = (0, None);
     for (done, path) in files.iter().enumerate() {
+        if passed_over.contains(path.as_path()) {
+            report.unchanged += 1;
+            continue;
+        }
         said_buffers();
         let before = Before {
             errors: report.errors.len(),
@@ -3296,6 +3336,7 @@ fn index_paths(
                 &mut looked,
                 &mut existing,
                 &mut report,
+                settled,
             )?;
             since = Instant::now();
             listings = Listings::default();
@@ -3319,6 +3360,7 @@ fn index_paths(
         &mut looked,
         &mut existing,
         &mut report,
+        settled,
     )?;
     if let Some(at) = unanswered {
         // Nothing marked missing: the files after it were not looked for.
@@ -3513,7 +3555,8 @@ fn not_abandoned() -> Result<()> {
     Ok(())
 }
 
-/// The second phase: the batch's rows, in one write transaction.
+/// The second phase: the batch's rows, in one write transaction, and its
+/// files added to `settled` once they are written.
 fn write_batch(
     conn: &mut Connection,
     folder_bytes: &[u8],
@@ -3521,10 +3564,12 @@ fn write_batch(
     looked: &mut Vec<Looked<'_>>,
     existing: &mut HashMap<Vec<u8>, Row>,
     report: &mut Report,
+    settled: &mut HashSet<Vec<u8>>,
 ) -> Result<()> {
     if looked.is_empty() {
         return Ok(());
     }
+    let keys: Vec<Vec<u8>> = looked.iter().map(|l| l.key.clone()).collect();
     not_abandoned()?;
     let tx = begin(conn)?;
     #[cfg(test)]
@@ -3534,6 +3579,7 @@ fn write_batch(
     UNDER_LOCK.with(|u| u.set(false));
     wrote?;
     tx.commit()?;
+    settled.extend(keys);
     Ok(())
 }
 
@@ -7524,6 +7570,7 @@ pub(crate) mod tests {
                 None,
                 &[],
                 &Default::default(),
+                &mut HashSet::new(),
             )
             .unwrap();
             let took = started.elapsed();
@@ -7547,6 +7594,7 @@ pub(crate) mod tests {
                 None,
                 &[],
                 &Default::default(),
+                &mut HashSet::new(),
             )
             .unwrap();
             let again = again.elapsed();
@@ -13883,6 +13931,68 @@ pub(crate) mod tests {
         assert!(!done.stopped);
         assert_eq!((done.added, done.unchanged), (BATCH + 10, 0), "{done:?}");
         greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A walk stopped inside a large folder at every batch goes on from
+    /// the file it reached: each file is looked at once, on a local disk
+    /// and over a share. While it is stopped, a file added before that
+    /// place is found by the leg after, one removed there is marked
+    /// missing when the folder is done, one whose row is gone is looked at
+    /// again, and one changed there is the next pass's to find.
+    #[test]
+    fn a_walk_stopped_inside_a_folder_goes_on_from_the_file_it_reached() {
+        for far in [false, true] {
+            let dir = scratch("tree-walk-inside");
+            let n = 3 * BATCH + 10;
+            let name = |i: usize| dir.join(format!("f{i:03}.tif"));
+            for i in 0..n {
+                write_frame(&name(i), &R5, i as u16);
+            }
+            let mut lib = if far {
+                over_network(&dir, Duration::from_secs(20), 2)
+            } else {
+                Library::open_in_memory().unwrap()
+            };
+            let mut walk = lib.tree_walk(&dir).unwrap();
+            let mut looked: HashMap<PathBuf, usize> = HashMap::new();
+            let mut legs = 0;
+            let report = loop {
+                legs += 1;
+                let mut progress =
+                    |p: Progress<'_>| *looked.entry(p.path.to_path_buf()).or_default() += 1;
+                let report = lib.walk_until(&mut walk, &mut progress, &|| true).unwrap();
+                if !report.stopped {
+                    break report;
+                }
+                assert!(legs < 20, "no headway");
+                if legs == 1 {
+                    assert!(looked.len() < n, "stopped inside the folder");
+                    write_frame(&dir.join("a.tif"), &R6, 900);
+                    std::fs::remove_file(name(1)).unwrap();
+                    write_frame(&name(2), &A7, 901);
+                    lib.conn
+                        .execute(
+                            "DELETE FROM files WHERE path = ?",
+                            params![path_bytes(&name(3))],
+                        )
+                        .unwrap();
+                }
+            };
+            assert!(legs > 2, "{legs}");
+            for i in 0..n {
+                let times = if i == 3 { 2 } else { 1 };
+                assert_eq!(looked[&name(i)], times, "far {far}: f{i:03}");
+            }
+            assert_eq!(looked[&dir.join("a.tif")], 1);
+            assert_eq!((report.missing, report.changed), (1, 0), "{report:?}");
+            let missing = |lib: &Library, p: &Path| lib.by_path(p).unwrap().unwrap().missing;
+            assert!(missing(&lib, &name(1)));
+            assert!(!missing(&lib, &name(3)) && !missing(&lib, &dir.join("a.tif")));
+            let again = lib.index_tree(&dir, &mut quiet()).unwrap();
+            assert_eq!(again.changed_files, [name(2)], "{again:?}");
+            assert_eq!((again.unchanged, again.missing), (n - 1, 0), "{again:?}");
+            greycard_core::testing::remove_dir_retry(&dir);
+        }
     }
 
     /// A pass names the files it found changed, so a window makes
