@@ -1,4 +1,4 @@
-# A long version name still exports
+# §1072. A long version name still exports (2026-12-26)
 
 2026-12-26, from the backlog. An export's Name pattern is cut to 200
 bytes, and so is a version's name, but the two were then joined with

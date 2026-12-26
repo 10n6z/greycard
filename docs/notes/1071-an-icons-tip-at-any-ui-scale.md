@@ -1,4 +1,4 @@
-# An icon's tip clear of the pointer at any UI scale
+# §1071. An icon's tip clear of the pointer at any UI scale (2026-12-26)
 
 2026-12-26. Follows [An icon's tip clear of the
 pointer](an-icons-tip-clear-of-the-pointer.md), whose 22 px are lengths

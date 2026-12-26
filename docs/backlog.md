@@ -2385,9 +2385,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Two export names that differ only in how an accent is stored count
       as two in a set and are one file on a Mac: under Overwrite the
       second replaces the first (read 2026-12-22, not reproduced)
-- [ ] A long name pattern with a long version name passes 255 bytes and
-      the export fails: cut the joined name (read 2026-12-22, not
-      reproduced)
 - [ ] An exported version with no usable name is numbered by its place
       in the set, so its file name changes with the selection (audit,
       2026-12-22)

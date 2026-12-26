@@ -1081,3 +1081,6 @@ in its section; the roadmap and the changelog only point at it.
 - [§1067. Forget missing frames, from Settings](notes/1067-forget-missing-frames-from-settings.md) (2026-12-26)
 - [§1068. Developing indicator, warning badges, and Compare zoom controls](notes/1068-library-says-developing.md) (2026-12-26)
 - [§1069. Per-channel clipping preview and histogram tone dragging](notes/1069-what-clips-shown-in-the-pictures-place.md) (2026-12-26)
+- [§1070. Routing mask model results to the requesting shape](notes/1070-a-models-answer-finds-its-shape.md) (2026-12-26)
+- [§1071. An icon's tip clear of the pointer at any UI scale](notes/1071-an-icons-tip-at-any-ui-scale.md) (2026-12-26)
+- [§1072. A long version name still exports](notes/1072-a-long-version-name-still-exports.md) (2026-12-26)

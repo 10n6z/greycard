@@ -1,4 +1,4 @@
-# Routing mask model results to the requesting shape
+# §1070. Routing mask model results to the requesting shape (2026-12-26)
 
 Learned mask shapes are requested by `(mask_id, row_index)`, and the worker replies with the same key ([a mask that is not made yet](1020-a-mask-that-is-not-made-yet.md)). While a model runs, deleting a shape above a pending one shifts it up a row, so the reply arrived at a stale index. That left the moved shape waiting indefinitely or attached a failure warning to the wrong shape. Deleting an entire mask also left its pending requests in `asked`, keeping the status line busy.
 
