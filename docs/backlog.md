@@ -1732,15 +1732,16 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The generative remove on an RX 6700 XT (RADV, 12 GB) takes about
       5.5 s a UNet call at 1024, against about 0.4 s on our 5070 Ti:
       Fast 48 s and Best 154 s for a small fill (a Discord report,
-      0.15.0). The card is not full: the reporter saw about 6 GB of VRAM
-      free with 4.5 GB in system memory (GTT) during a fill, Resizable
-      BAR off (256 MiB of visible VRAM), the GPU busy at under half its
-      power. Likely buffers taken as host-visible memory, which without
-      Resizable BAR lands in system memory: our own device asks for
-      mappable primary buffers, which wgpu warns about on a discrete
-      card, and the models' buffers may do the same. Being looked into;
-      the model is already half float and a busy CPU did not slow a call
-      here. Also read AMD's memory from sysfs and log each call's time
+      0.15.0). Cause, reproduced with a stand-in for such a card: the
+      models' runtime (ONNX Runtime's WebGPU provider, Dawn) asks for
+      buffer memory the CPU can see on AMD and Intel cards, and without
+      Resizable BAR only 256 MiB of VRAM is, so about 4.6 GB of weights
+      go to system memory and 24 UNet calls take 80 s against 10.4. With
+      that one Dawn feature withheld, as on NVIDIA, 10.3 s. Not seen on
+      a real Radeon yet. Withhold the feature where we link the runtime,
+      being prototyped; report it upstream; until then Resizable BAR on
+      in the BIOS should cure it. Also read AMD's memory from sysfs and
+      log each call's time
 
 ### Develop tools and film
 
