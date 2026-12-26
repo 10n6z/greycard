@@ -382,6 +382,63 @@ fn a_shape_not_made_again_is_not_asked_again_each_develop() {
     crate::testing::remove_dir_retry(&dir);
 }
 
+/// A panic while a shape is made on the retouched picture reaches the
+/// worker, which goes on with the same `Ai`: the base's slot, raster, and
+/// preview are as they were, for the next ask.
+#[test]
+fn a_panic_on_the_retouched_picture_leaves_the_bases_slot_in_use() {
+    let dir = crate::testing::scratch_dir("retouched-mask-panics");
+    let mut ai = Ai::for_test_on_disk(Store::at(dir.join("models")));
+    ai.providers = vec![Provider::Cpu];
+    ai.forget(Some(PathBuf::from("open.CR3")));
+    let shape = Shape::Subject {};
+    let key = (1, 0);
+    let image = WorkingImage::new(200, 100);
+    let edit = Edit::default();
+    let kind = greycard_render::finish::Source::default();
+    let raster = Arc::new(half_shape());
+    ai.cache
+        .insert((key, 0), (shape.clone(), Print::test(1), raster.clone()));
+    ai.preview_of(1, &image, &edit, kind);
+    ai.print = Print::test(1);
+    let slot = ai.cached_path(&shape, Some(&greycard_ai::SUBJECT), 0);
+    assert!(slot.is_some());
+    // A picture short of its pixels, which the preview's render panics on.
+    let mut broken = WorkingImage::new(200, 100);
+    broken.data.truncate(30);
+    let on = Retouch {
+        enabled: true,
+        patches: vec![patch_at(1, 0.2, 0)],
+    };
+    let retouched = Retouched {
+        retouch: &on,
+        image: &broken,
+        unmade: &[],
+    };
+    let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _ = ai.raster_retouched(
+            Base::stamped(1),
+            &image,
+            Some(retouched),
+            &edit,
+            kind,
+            0,
+            key,
+            &shape,
+            None,
+        );
+    }));
+    assert!(panicked.is_err(), "the panic goes on");
+    assert_eq!(
+        ai.cached_path(&shape, Some(&greycard_ai::SUBJECT), 0),
+        slot,
+        "the base's slot"
+    );
+    assert!(Arc::ptr_eq(&ai.cache[&(key, 0)].2, &raster));
+    assert_eq!(ai.preview.as_ref().map(|p| p.0), Some(1));
+    crate::testing::remove_dir_retry(&dir);
+}
+
 /// A Background reads the Subject matte the model made, one minus
 /// it, byte for byte — the CPU reference the composed Background
 /// is checked against — and the model runs once for the pair:
