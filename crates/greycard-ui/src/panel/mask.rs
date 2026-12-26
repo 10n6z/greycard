@@ -2628,9 +2628,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let was = st.develop.target;
             st.develop.target = Some(st.develop.edit.adjustments.len() - 1);
             st.develop.fresh_mask = Some(id);
-            if st.develop.placing.take().is_some() {
-                app.set_placing("".into());
-            }
+            // The picking of a person too: its part is another mask's.
+            put_tool_down(&mut st, &app);
             let develop = dropper_retargeted(&mut st, &app, was);
             app.set_component(0);
             show_edit(&st, &st.develop.edit, &app, st.develop.target);
