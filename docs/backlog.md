@@ -1574,9 +1574,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       from another app that leaves the hash as it was (the same
       length, a change past the hashed head) finds the old masks,
       as the edit's pictures did before 0.14.0
-- [ ] A part's "pick a person" ask surviving into a new mask: making
-      a mask clears the tool in hand but not the ask (found reviewing
-      issue 363)
 - [ ] "Needs a GPU with WebGPU" said where the cause is the AI runtime:
       `on_webgpu` asks only whether the runtime offers WebGPU, so a
       processor without AVX2 or a runtime not yet loaded blames the
@@ -1605,8 +1602,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       the rest
 - [ ] The log says which part of a kept fill's key differed when the
       fill is made again (fill report, 2026-12-22)
-- [ ] A panic in a retouched picture's masks leaves the wrong cache slot
-      in use for the next ask (read 2026-12-22, not reproduced)
 - [ ] A mask that fails for a tile is noted under the edit it was asked
       for, not the one read, so the newer edit's tile stays behind with
       no mark (read 2026-12-22, not reproduced)
@@ -1742,6 +1737,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       being prototyped; report it upstream; until then Resizable BAR on
       in the BIOS should cure it. Also read AMD's memory from sysfs and
       log each call's time
+- [ ] New mask pressed while "finding the people..." is still working
+      drops that part and leaves the message up (a review, 2026-12-26)
 
 ### Develop tools and film
 
@@ -2173,8 +2170,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       collection's file say, loses its report and skips the collections,
       stacks, and roots left: count the failure and go on (audit,
       2026-12-22)
-- [ ] A frame can end up in two stacks after a rename inside its folder
-      (read 2026-12-22, not reproduced)
 - [ ] Swapping a version while the filter hides the frame on screen may
       leave Develop with no current frame (read 2026-12-22, not
       reproduced)
@@ -2237,9 +2232,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       their own copy of a frame join as two versions (§1046)
 - [ ] How a range in the filter shows while the text holds a list,
       `focal:35,85` (§882)
-- [ ] Removing a virtual copy from the open collection lands on the
-      next file's first cell, not its matching copy: the reopen selects
-      by file, not by cell (issue 742)
 - [ ] A sidecar removed by another program is walked as a folder gone,
       over a second each, and the index is not told the frame lost its
       edit; the watcher should know a sidecar's name (issue 714)
@@ -2574,8 +2566,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       picture before the paste
 - [ ] The masks cache on disk has no limit (§425), and cut-off
       `.partial` cache files are left behind
-- [ ] A tile whose develop panics is not marked failed, so each scroll
-      past decodes and panics again (read 2026-12-22, not reproduced)
 - [ ] Leaving three edited frames quickly can drop the second's kept
       picture, which is then developed twice (read 2026-12-22, not
       reproduced)

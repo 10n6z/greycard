@@ -94,6 +94,8 @@ design note behind it.
 - Stepping to another photo in the middle of a Heal, Clone, or Fill stroke no longer changes that photo's own repairs. Thanks to @Bokehlicious (PR 965, [§1061](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1061-a-stroke-ends-with-its-frame.md))!
 - Compress history keeps each control its own step, also after moving the Vignette's center, Grain's Roughness, or a mask's Opacity. Thanks to @iblazhko (PR 993, [§1065](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1065-a-field-left-out-at-its-default-is-a-setting.md))!
 - A learned mask shape still waiting keeps its result when a shape above it is deleted, and a new shape that finds nothing is removed with a notice. Thanks to @alanqchen (PR 961, [§1070](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1070-a-models-answer-finds-its-shape.md))!
+- Making a new mask now cancels a waiting pick of a person for the mask before it.
+- A failure making a mask on a retouched picture no longer spoils the next mask's saved copy.
 
 ### Library
 
@@ -123,6 +125,8 @@ design note behind it.
 - A list refreshed while you drag a frame no longer leaves the drag's badge up and Back and Forward stuck. Thanks to @Bokehlicious (PR 994, [§1066](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1066-a-frame-drag-ends-with-its-cell.md))!
 - Opening greycard no longer rereads every unchanged raw with a Lightroom or darktable XMP beside it, and a folder of tens of thousands of photos indexes many times faster ([§1073](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1073-an-unchanged-folder-costs-a-listing.md)).
 - Indexing a very large folder now continues where it stopped after you save an edit or open another folder ([§1073](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1073-an-unchanged-folder-costs-a-listing.md)).
+- Renaming a file to a name another stack holds no longer puts one frame in two stacks.
+- Taking a virtual copy out of the open collection now lands on the next copy, not its original.
 
 ### Export
 
