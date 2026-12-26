@@ -66,6 +66,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use greycard_core::kept::Names;
 use greycard_edit::baseline::FrameStart;
 use greycard_edit::meta::Meta;
 use greycard_edit::{CopyIs, Placement, Sidecar};
@@ -513,6 +514,8 @@ struct Listed {
     /// Why an entry would not read: it has no name, so a file not listed
     /// may still be there.
     cut: Option<String>,
+    /// Every name in it, sidecars and all.
+    names: Vec<OsString>,
 }
 
 /// [`list_folder`], with what else its listing says.
@@ -540,6 +543,7 @@ fn listed_of(entries: impl Iterator<Item = std::io::Result<std::fs::DirEntry>>) 
     let mut hidden = false;
     let mut files = Vec::new();
     let mut cut = None;
+    let mut names = Vec::new();
     for e in entries {
         let e = match e {
             Ok(e) => e,
@@ -548,6 +552,7 @@ fn listed_of(entries: impl Iterator<Item = std::io::Result<std::fs::DirEntry>>) 
                 continue;
             }
         };
+        names.push(e.file_name());
         hidden |= e.file_name() == greycard_edit::SIDECAR_FOLDER
             && e.file_type().is_ok_and(|t| t.is_dir());
         let path = e.path();
@@ -569,7 +574,12 @@ fn listed_of(entries: impl Iterator<Item = std::io::Result<std::fs::DirEntry>>) 
         }
     }
     files.sort();
-    Listed { files, hidden, cut }
+    Listed {
+        files,
+        hidden,
+        cut,
+        names,
+    }
 }
 
 /// Whether a folder is gone: not there, or something not a folder in
@@ -1281,7 +1291,12 @@ impl Library {
             Err(Error::Io(e)) if far_said(&e) => return Ok(unanswered()),
             Err(e) => return Err(e),
         }
-        let Listed { files, hidden, cut } = if exists {
+        let Listed {
+            files,
+            hidden,
+            cut,
+            names,
+        } = if exists {
             match read_far(far, &dir, list_folder_marked) {
                 Ok(listed) => listed,
                 Err(e) if far_said(&e) => return Ok(unanswered()),
@@ -1292,6 +1307,7 @@ impl Library {
                 files: Vec::new(),
                 hidden: false,
                 cut: None,
+                names: Vec::new(),
             }
         };
         if let Some(e) = &cut {
@@ -1355,6 +1371,9 @@ impl Library {
                 .filter_map(|(k, r)| Some((name_of(k)?, r.hash.clone())))
                 .collect()
         };
+        // Who shares each frame's stem, from the one listing. Not from one
+        // cut short, which may lack a name a listing a frame would have.
+        let names = cut.is_none().then(|| Arc::new(Names::of(&dir, names)));
         let takes = self.lightroom;
         let read = self.files_read.clone();
         let mut report = index_paths(
@@ -1374,6 +1393,7 @@ impl Library {
             &skipped,
             &read,
             settled,
+            names,
         )?;
         // One half of a rename: this folder gone with its files, or
         // files come live in it.
@@ -1983,6 +2003,7 @@ impl Library {
             &[],
             &read,
             &mut HashSet::new(),
+            None,
         )
     }
 
@@ -2850,6 +2871,13 @@ enum Given {
 /// `settled` are files a pass over the folder that was stopped settled
 /// the rows of: each still listed, its row live, is counted unchanged and
 /// not looked at. The files this pass settles are added to it.
+///
+/// `names` is the folder's listing, for who shares a frame's stem: the
+/// pass's reads ask it and not the disk, a file a frame. A sidecar the
+/// pass or a save writes meanwhile changes nothing it is asked, only a
+/// picture come or gone does, and the row is then the next pass's to put
+/// right by its hash. What writes beside a frame, a Lightroom take or a
+/// sidecar carried, asks the disk. None: every read asks the disk.
 // The connection, the folder's files and rows, progress, stop, and the
 // channel the far reads are asked on.
 #[allow(clippy::too_many_arguments)]
@@ -2866,6 +2894,7 @@ fn index_paths(
     given_up: &[PathBuf],
     read: &std::sync::atomic::AtomicUsize,
     settled: &mut HashSet<Vec<u8>>,
+    names: Option<Arc<Names>>,
 ) -> Result<Report> {
     let looks = takes.is_some();
     let mut report = Report::default();
@@ -2901,8 +2930,11 @@ fn index_paths(
             .filter(|p| !passed_over.contains(p.as_path()) && !given_up.contains(p))
             .map(|p| (p.clone(), existing.get(&path_bytes(p)).cloned()))
             .collect();
+        let names = names.clone();
         let read: Arc<dyn Fn((PathBuf, Option<Row>)) -> Ahead + Send + Sync> =
-            Arc::new(move |(path, hint)| read_ahead(&path, hint, looks));
+            Arc::new(move |(path, hint)| {
+                Names::among(names.as_ref(), || read_ahead(&path, hint, looks))
+            });
         f.many(items, read)
     });
     let mut since = Instant::now();
@@ -3169,8 +3201,9 @@ fn index_paths(
                     Plan::Same(row, None, _, _, None) => Some(row.clone()),
                     _ => None,
                 };
+                let names = names.clone();
                 let read = move |p: &Path| {
-                    let sidecar = sidecar_of(p, looks);
+                    let sidecar = Names::among(names.as_ref(), || sidecar_of(p, looks));
                     let now = sidecar.now.as_ref();
                     let stands = same.is_some_and(|row| row.stands(now));
                     let summary = (!stands).then(|| summary_with(now, p, &stars));
@@ -3238,9 +3271,13 @@ fn index_paths(
                     _ => None,
                 },
             )? {
+            let names = names.clone();
             let take = move |p: &Path| {
                 disk_call();
-                if !greycard_edit_io::lightroom::beside::waits(p) {
+                // Whether there is anything to take, by the listing; the
+                // take itself writes, and asks the disk.
+                let waits = || greycard_edit_io::lightroom::beside::waits(p);
+                if !Names::among(names.as_ref(), waits) {
                     return None;
                 }
                 // The setting for new edits does not matter here: a
@@ -7571,6 +7608,7 @@ pub(crate) mod tests {
                 &[],
                 &Default::default(),
                 &mut HashSet::new(),
+                None,
             )
             .unwrap();
             let took = started.elapsed();
@@ -7595,6 +7633,7 @@ pub(crate) mod tests {
                 &[],
                 &Default::default(),
                 &mut HashSet::new(),
+                None,
             )
             .unwrap();
             let again = again.elapsed();
@@ -15622,7 +15661,7 @@ pub(crate) mod tests {
             assert_eq!(s.meta.rating, stars, "{}", raw.display());
         }
         assert_eq!(reads, [(1, 1); 4], "each XMP and raw read once");
-        // Once before the take and once after the `.gcd` it wrote.
+        // Once for the take and once after the `.gcd` it wrote.
         assert_eq!(listings, 8, "the folder listed twice a frame");
         // The next pass finds the edits and reads no raw again.
         watch_reads_under(&dir, Duration::ZERO);
@@ -15766,6 +15805,127 @@ pub(crate) mod tests {
                 "{report:?}"
             );
             assert_eq!(ratings(&lib), [5, 0, 0, 4], "far {far}, takes {takes}");
+            greycard_core::testing::remove_dir_retry(&dir);
+        }
+    }
+
+    /// A pass lists its folder once, whoever shares a stem in it, and
+    /// reads who owns each short XMP as a listing a frame would say it: a
+    /// raw alone, a raw and its JPEG with a culling tool's XMP or with a
+    /// fuller one, two raws of one stem, and an ORF beside its ORI. A
+    /// sharer come or gone is seen by the next pass. On a local disk and
+    /// over a share.
+    #[test]
+    fn a_pass_asks_its_one_listing_who_shares_a_stem() {
+        use greycard_core::kept::{reads_of, unwatch_reads_under, watch_reads_under};
+        const NAMES: [&str; 10] = [
+            "alone.NEF",
+            "pair.NEF",
+            "PAIR.jpg",
+            "said.NEF",
+            "said.JPG",
+            "two.RAF",
+            "two.DNG",
+            "high.ORF",
+            "high.ORI",
+            "later.NEF",
+        ];
+        for far in [false, true] {
+            let dir = scratch("one-listing");
+            // Each its own bytes, or one gone would be another's move.
+            let put = |name: &str| std::fs::write(dir.join(name), name).unwrap();
+            for name in NAMES {
+                put(name);
+            }
+            let fuller = rated_xmp(4).replace("tiff:Orientation", "tiff:Artist");
+            for (stem, said) in [
+                ("alone", rated_xmp(4)),
+                ("pair", rated_xmp(4)),
+                ("said", fuller.clone()),
+                ("two", rated_xmp(4)),
+                ("high", rated_xmp(4)),
+                ("later", fuller),
+            ] {
+                std::fs::write(dir.join(format!("{stem}.xmp")), said).unwrap();
+            }
+            let mut lib = if far {
+                over_network(&dir, Duration::from_secs(20), 2)
+            } else {
+                Library::open_in_memory().unwrap()
+            };
+            let ratings = |lib: &Library| {
+                NAMES.map(|name| {
+                    let e = lib.by_path(&dir.join(name)).unwrap().unwrap();
+                    (name, e.meta.rating)
+                })
+            };
+            watch_reads_under(&dir, Duration::ZERO);
+            lib.index_folder(&dir, &mut quiet()).unwrap();
+            let first = ratings(&lib);
+            let again = lib.index_folder(&dir, &mut quiet()).unwrap();
+            let listed = reads_of(&dir);
+            unwatch_reads_under(&dir);
+            assert_eq!(listed, 0, "far {far}: no listing past the pass's own");
+            let want = [
+                ("alone.NEF", 4),
+                ("pair.NEF", 4),
+                ("PAIR.jpg", 0),
+                ("said.NEF", 0),
+                ("said.JPG", 0),
+                ("two.RAF", 0),
+                ("two.DNG", 0),
+                ("high.ORF", 4),
+                ("high.ORI", 0),
+                ("later.NEF", 4),
+            ];
+            assert_eq!(first, want, "far {far}");
+            assert_eq!((again.unchanged, again.meta_refreshed), (10, 0));
+            put("later.JPG");
+            std::fs::remove_file(dir.join("two.DNG")).unwrap();
+            lib.index_folder(&dir, &mut quiet()).unwrap();
+            let now: HashMap<&str, u8> = ratings(&lib).into_iter().collect();
+            assert_eq!((now["later.NEF"], now["two.RAF"]), (0, 4), "far {far}");
+            greycard_core::testing::remove_dir_retry(&dir);
+        }
+    }
+
+    /// A Lightroom take asks the disk who owns the short XMP, not the
+    /// pass's listing: another raw of the stem come since the folder was
+    /// listed keeps it from being taken, and nothing is written beside
+    /// either. The takes of the frames before it write into the folder and
+    /// change nothing for those after.
+    #[test]
+    fn a_take_sees_a_raw_come_since_the_pass_listed_its_folder() {
+        for far in [false, true] {
+            let dir = scratch("take-fresh");
+            let shoot = lightroom_shoot(&dir, 4);
+            let (held, other) = (&shoot[2].0, shoot[2].0.with_extension("NEF"));
+            let mut lib = if far {
+                // One at a time: the frame's read comes after the raw does.
+                taking_over_network(&dir, Duration::from_secs(20), 1)
+            } else {
+                let mut lib = Library::open_in_memory().unwrap();
+                lib.set_lightroom_takes(Some(Placement::Beside));
+                lib
+            };
+            let mut progress = |p: Progress<'_>| {
+                if p.done == 0 {
+                    std::fs::write(&other, b"not a raw").unwrap();
+                }
+            };
+            lib.index_folder(&dir, &mut progress).unwrap();
+            for (raw, _) in &shoot {
+                let taken = Sidecar::find(raw).is_some();
+                assert_eq!(taken, raw != held, "far {far}: {}", raw.display());
+            }
+            lib.index_folder(&dir, &mut quiet()).unwrap();
+            for (raw, _) in &shoot {
+                let e = lib.by_path(raw).unwrap().unwrap();
+                // Its camera's stars, the XMP being neither raw's.
+                let want = if raw == held { (4, false) } else { (3, true) };
+                assert_eq!((e.meta.rating, e.edited), want, "far {far}");
+            }
+            assert!(Sidecar::find(held).is_none() && Sidecar::find(&other).is_none());
             greycard_core::testing::remove_dir_retry(&dir);
         }
     }

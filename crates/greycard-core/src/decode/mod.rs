@@ -849,7 +849,11 @@ pub fn owns_short_names<P: AsRef<Path>>(raw: &Path, names: impl IntoIterator<Ite
 /// [`short_names`] over `raw`'s folder as it is now; [`ShortNames::Alone`]
 /// for a folder that will not read.
 pub fn short_names_on_disk(raw: &Path) -> ShortNames {
-    let Some(names) = raw.parent().and_then(|d| crate::kept::names_in(d).ok()) else {
+    let names = raw
+        .parent()
+        .zip(raw.file_name())
+        .and_then(|(dir, name)| crate::kept::same_stem_in(dir, name).ok());
+    let Some(names) = names else {
         return ShortNames::Alone;
     };
     short_names(raw, names.into_iter().map(std::path::PathBuf::from))
