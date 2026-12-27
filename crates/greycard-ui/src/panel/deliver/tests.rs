@@ -2716,12 +2716,13 @@ fn a_set_of_one_ends_on_the_file_s_own_line() {
     crate::testing::remove_dir_retry(&dir);
 }
 
-/// The card goes by itself only after a plain success. An end that
-/// says more (a rename, something the edit went without, a person's
-/// part left out, a frame skipped or failed, nothing exported) is
-/// held until Close, so what it says is not missed.
+/// The card goes by itself only after a plain success, a new name
+/// beside the earlier file and a write over it among them. An end that
+/// tells of a problem (something the edit went without, a person's part
+/// left out, a frame skipped or failed, nothing exported) is held until
+/// Close, so what it says is not missed.
 #[test]
-fn an_end_that_says_more_than_success_holds_the_card() {
+fn an_end_that_tells_of_a_problem_holds_the_card() {
     let app = crate::testing::window(2);
     let dir = crate::testing::scratch_dir("export-held-notes");
     std::fs::create_dir_all(&dir).unwrap();
@@ -2776,14 +2777,33 @@ fn an_end_that_says_more_than_success_holds_the_card() {
         vec![exported(None, &[])],
         tally(1, 0, 0, (0, 0))
     ));
-    assert!(
-        end(
-            vec![],
-            vec![exported(Some("IMG_0000.jpg was there already"), &[])],
-            tally(1, 0, 0, (0, 0))
-        ),
-        "a rename"
-    );
+    // The notes in the policy's own words, still said on the card.
+    use greycard_core::output::Resolved;
+    let asked = dir.join("IMG_0000.jpg");
+    let renamed = Resolved::Renamed {
+        path: dir.join("IMG_0000-1.jpg"),
+        asked: asked.clone(),
+    };
+    for resolved in [renamed, Resolved::Replaced(asked)] {
+        let note = resolved.note().expect("a note");
+        assert!(
+            !end(
+                vec![],
+                vec![exported(Some(&note), &[])],
+                tally(1, 0, 0, (0, 0))
+            ),
+            "{note}"
+        );
+        assert!(app.get_export_line().contains(&note), "{note}");
+        assert!(
+            end(
+                vec![],
+                vec![exported(Some(&note), &["look Faded: not on this machine"])],
+                tally(1, 0, 0, (0, 0))
+            ),
+            "{note}, and something left out"
+        );
+    }
     assert!(
         end(
             vec![],
@@ -2801,6 +2821,16 @@ fn an_end_that_says_more_than_success_holds_the_card() {
             tally(0, 1, 0, (0, 0))
         ),
         "nothing exported"
+    );
+    assert!(
+        end(
+            vec![],
+            vec![queue::Done::Failed {
+                message: "no".into()
+            }],
+            tally(0, 0, 1, (0, 0))
+        ),
+        "failed"
     );
     // A set of two, on its count.
     let two = || vec![0, 1];

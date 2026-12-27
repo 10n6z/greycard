@@ -2228,8 +2228,11 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                     // what it went without.
                     if set.total == 1 {
                         let line = exported_line(&path, seconds, note.as_deref(), &left_out);
-                        let noted = note.is_some() || !left_out.is_empty();
-                        state.borrow_mut().work.export_one_line = Some((set.clone(), line, noted));
+                        // A new name beside the earlier file, or a write
+                        // over it, is the policy at work: a success like
+                        // any other. Something left out holds the card.
+                        let held = !left_out.is_empty();
+                        state.borrow_mut().work.export_one_line = Some((set.clone(), line, held));
                     }
                     crate::panel::history::record_export(
                         &mut state.borrow_mut(),
@@ -2279,8 +2282,8 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 .export_one_line
                 .take()
                 .filter(|(of, _, _)| Arc::ptr_eq(of, &set) && set.total == 1)
-                .map(|(_, line, noted)| (line, noted));
-            let noted = one.as_ref().is_some_and(|(_, noted)| *noted);
+                .map(|(_, line, held)| (line, held));
+            let held = one.as_ref().is_some_and(|(_, held)| *held);
             let line = one.map(|(line, _)| line).unwrap_or_else(|| {
                 queue::finished_line(
                     &tally,
@@ -2308,7 +2311,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                     .as_ref()
                     .is_some_and(|r| r.set.as_ref().is_some_and(|s| Arc::ptr_eq(s, &set)));
                 if !queued {
-                    ended(&mut st, app, &line, noted || !plain(&tally));
+                    ended(&mut st, app, &line, held || !plain(&tally));
                 }
             }
             if let Some(id) = st.work.jobs.of_set(&set) {
@@ -2335,8 +2338,9 @@ pub(crate) fn plain(tally: &queue::Tally) -> bool {
 
 /// The export is over: the card stays up with `line`, what came of
 /// it, held until Close when `held` (anything beyond a plain success:
-/// a note, something left out or failed, nothing exported, or a stop),
-/// and going by itself after a few seconds otherwise. The card is up
+/// something left out or failed, nothing exported, or a stop), and
+/// going by itself after a few seconds otherwise, a new name or a write
+/// over the earlier file said in the line or not. The card is up
 /// in every view, so the end is said there alone: the status line's
 /// step on the way, and a status line that says the same (a queue's
 /// why, taken from it), are taken off.
