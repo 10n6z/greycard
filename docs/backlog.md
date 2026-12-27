@@ -175,6 +175,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A preset able to carry the learned denoiser's tier alone, a part
       of its own under Noise in the save menu, unchecked at first; the
       blend stays each frame's own (issue 909)
+- [ ] The file's own lens name kept over rawler's table name for the
+      other makers it renames (Canon, Nikon, Panasonic, Olympus, Pentax,
+      and Samsung), as PR 1065 does for Sony; first find a lens that
+      misses its lensfun entry for it (issue 975)
 
 ### Masks, fill, and models
 
@@ -690,6 +694,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       library index, shared with issue 351 (discussion 983)
 - [ ] DNG as an entry of its own in the filter's File type and Type, and
       as `kind:dng`; today it counts as Raw (issue 990)
+- [ ] METADATA's Author and Copyright show what the frame's XMP says
+      where it says one, since exports carry that over the camera's (PR
+      1066, issue 106)
 
 ### Merge: HDR, panorama, and focus stacks
 
