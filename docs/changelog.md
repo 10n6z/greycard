@@ -37,6 +37,7 @@ design note behind it.
 - Choose a Quick Brush to paint a named local adjustment, and return to its settings on each picture. Thanks to @edbaak (PR 677, [§1079](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1079-quick-brushes.md))!
 - On Linux, Remove's Best and Fast fills run several times quicker on an AMD graphics card without Resizable BAR ([§1080](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1080-the-models-weights-off-system-memory.md)).
 - Dragging Sharpen, Clarity, or Texture keeps the window moving on slower graphics cards ([§1081](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1081-short-pieces-while-a-detail-slider-is-held.md)).
+- Switching Denoise off and on, or undoing and redoing it, is several times quicker, and a section's switch acts at once ([§1084](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1084-a-denoise-switch-from-the-kept-pair.md)).
 
 ### Library
 

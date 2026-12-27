@@ -1015,7 +1015,7 @@ pub(super) enum Fetched {
 /// demosaic, a pixel, over [`crate::memory::COST`]'s making: the
 /// network's picture beside the plain one, and a copy of it as its file
 /// is written, three floats each.
-const LEARNED_MAKING: u64 = 24;
+pub(super) const LEARNED_MAKING: u64 = 24;
 
 /// A prefetch's models: the learned denoiser alone, and why it had no
 /// answer, which ends the walk there ([`Hold::give_way_inside`]) rather
@@ -1038,6 +1038,10 @@ impl crate::walk::Models for Asks<'_> {
         prepared: &Prepared,
     ) -> Result<Vec<f32>, NoLearned> {
         self.denoise_until(model, frame, prepared, &|| false)
+    }
+
+    fn denoises_by(&mut self, model: &'static greycard_ai::Model) -> crate::walk::DenoisedBy {
+        self.learned.by(model)
     }
 
     fn denoise_until(

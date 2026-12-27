@@ -1113,6 +1113,9 @@ struct Queue {
     /// The shelf's budget, as a test has it, for a shelf made anew.
     #[cfg(test)]
     shelf_by_test: Option<(shelf::Budget, Option<shelf::Machine>)>,
+    /// Where a test has the shelf give what it lets go of.
+    #[cfg(test)]
+    let_go_by_test: Option<let_go::LetGo<shelf::Gone>>,
     /// A develop a test sends as a fill round asks its hold first, as
     /// the window would send one while the round runs.
     #[cfg(test)]

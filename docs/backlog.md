@@ -851,11 +851,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       is not to take it on (issue 927, 2026-12-24)
 - [ ] A Vulkan pipeline cache kept on disk, for drivers that keep none
       of their own (research, 2026-12-22)
-- [ ] Going back to the state just left without the whole chain running
-      again, by undo and redo as well as a section's switch: the
-      denoiser's two pictures kept while Denoise is off, and a switch's
-      develop sent at once; the wipe's half is on the roadmap under
-      Before and after (issue 1067)
 
 ### Platforms, packaging, and code health
 
@@ -2712,6 +2707,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       for the user's next denoise (`ai/card.rs`, §1076 review); and no
       test yet covers a run ahead with masks pending, fills due, or full
       quiet at the start
+- [ ] A Denoise switch from the kept pair, leftovers (§1084): no gain
+      with a highlight fill on, after a turn made while Denoise is off,
+      or on machines that drop the pair (8 GB, 16 GB shared with the
+      GPU); the last finished picture kept as the Original view keeps
+      its own would make any section's switch and any undo instant, at
+      360 MB on the card (issue 1067); not tried with a real X-Trans
+      network or by hand in the window; the gates' seed has no ONNX
+      library, so the worker's drop tests pass there without running
 
 ### Platforms, packaging, and code health
 
