@@ -427,6 +427,48 @@ fn a_fills_sign_asks_again_or_offers_its_model() {
     assert_eq!(missed_rows(&app), [0, 3]);
 }
 
+/// A Fill refused for the system's memory and one cut short each say so,
+/// beside one whose model failed; each has the sign that asks again.
+#[test]
+fn a_fill_short_of_memory_or_cut_short_says_so() {
+    use crate::testing::{folder, land_develop, state_for, window};
+    use crate::worker::FillReport;
+    let app = window(1);
+    let (state, _worker) = state_for(&app, folder(1));
+    with_a_fill(&app, &state);
+    let left = |why: &str| vec![("Fill 2".to_string(), why.to_string())];
+    let named = || vec!["Fill 2".to_string()];
+    for (fills, words) in [
+        (
+            FillReport {
+                failed: left("short"),
+                no_memory: named(),
+                ..FillReport::default()
+            },
+            "Fill 2 left as it was: not enough memory for the fill",
+        ),
+        (
+            FillReport {
+                failed: left("ended"),
+                cut_short: named(),
+                ..FillReport::default()
+            },
+            "Fill 2 left as it was: the fill was stopped before it finished",
+        ),
+        (
+            FillReport {
+                failed: left("bad input"),
+                ..FillReport::default()
+            },
+            "Fill 2 left as it was: the fill model failed",
+        ),
+    ] {
+        let status = land_develop(&app, &state, LearnedReport::Off, fills);
+        assert_eq!(status, words);
+        assert_eq!(missed_rows(&app), [0, 1], "{words}");
+    }
+}
+
 /// A removal waiting on its model, on a card under the remove's
 /// need, is not offered the download: the card could never run it.
 #[test]

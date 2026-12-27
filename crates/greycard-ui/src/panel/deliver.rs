@@ -1223,11 +1223,22 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 if fills.short.iter().any(|(n, ..)| n == name) {
                     continue;
                 }
-                // Why is the log's.
-                without.push(tr!(
-                    "{name} left as it was: the fill model failed",
-                    name = name
-                ));
+                without.push(if fills.no_memory.contains(name) {
+                    // Status line: a Fill refused for the system's memory
+                    tr!(
+                        "{name} left as it was: not enough memory for the fill",
+                        name = name
+                    )
+                } else if fills.cut_short.contains(name) {
+                    // Status line: a Fill greycard ended in the making of
+                    tr!(
+                        "{name} left as it was: the fill was stopped before it finished",
+                        name = name
+                    )
+                } else {
+                    // Why is the log's.
+                    tr!("{name} left as it was: the fill model failed", name = name)
+                });
             }
             // A sentence of its own, first on the line (below).
             // Short of what greycard itself holds, said so, not as a
