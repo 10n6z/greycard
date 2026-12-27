@@ -855,6 +855,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       is not to take it on (issue 927, 2026-12-24)
 - [ ] A Vulkan pipeline cache kept on disk, for drivers that keep none
       of their own (research, 2026-12-22)
+- [ ] Going back to the state just left without the whole chain running
+      again, by undo and redo as well as a section's switch: the
+      denoiser's two pictures kept while Denoise is off, and a switch's
+      develop sent at once; the wipe's half is on the roadmap under
+      Before and after (issue 1067)
 
 ### Platforms, packaging, and code health
 
