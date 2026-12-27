@@ -816,6 +816,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       goes, beside each original staying the default; choosing an Output
       folder then keeps the Subfolder (issue 1013; with the folder kept
       per preset, discussion 774)
+- [ ] An export's EXIF Make and Model as the camera wrote them ("RICOH
+      IMAGING COMPANY, LTD.", "PENTAX KP"), not the decoder's tidied
+      names, for every maker's raws; the library, lens matching, and
+      file names keep the tidied ones; a linear DNG's checked apart,
+      since it is read back by them (issue 1060)
 
 ### Speed and memory
 
