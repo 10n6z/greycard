@@ -11,7 +11,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use crate::tr;
-use greycard_edit::brush::{Op, Raster, Stroke};
+use greycard_edit::brush::{Op, QuickBrush, Raster, Stroke};
 use greycard_edit::mask::{
     Component, LinearRamp, MIN_RADIUS, Mask, Mode, Pick, Pos, Shape, on_angle_step,
 };
@@ -35,6 +35,36 @@ use crate::{App, Pt, Shared, State, WORKER};
 // What to do for a learned shape wanted, decided in the engine so an
 // export with no window picks the same file.
 pub(crate) use greycard_engine::ai::{Step, edge_offer, step};
+
+const DARKEN_BRUSH: &str = "midtones-minus";
+const BRIGHTEN_BRUSH: &str = "midtones-plus";
+
+// Starting settings for a new Quick Brush; size is a share of picture width.
+const QUICK_BRUSH_SIZE: f32 = 0.05;
+const QUICK_BRUSH_FEATHER: f32 = 0.5;
+const QUICK_BRUSH_OPACITY: f32 = 1.0;
+const QUICK_BRUSH_OPERATION: Op = Op::Add;
+const QUICK_BRUSH_MIDTONES_MINUS: f32 = -2.0;
+const QUICK_BRUSH_MIDTONES_PLUS: f32 = 2.0;
+
+/// Remove only a newly created quick-brush mask that has no shapes.
+pub(crate) fn discard_empty_brush(edit: &mut Edit) -> Option<usize> {
+    let index = edit.adjustments.iter().position(|a| {
+        a.quick_brush.as_ref().is_some_and(|b| b.fresh) && a.mask.components.is_empty()
+    })?;
+    edit.adjustments.remove(index);
+    Some(index)
+}
+
+/// Put a named brush's next-stroke settings back on the panel.
+pub(crate) fn show_brush(app: &App, brush: &QuickBrush) {
+    app.set_brush_restoring(true);
+    app.set_brush_size(brush.radius);
+    app.set_brush_feather(brush.feather);
+    app.set_brush_flow(brush.flow);
+    app.set_brush_op(brush.op.name().into());
+    app.set_brush_restoring(false);
+}
 
 /// The ellipse a round shape's two radii make as the view shows them:
 /// its turn in degrees, then its half axes, the first the one nearer
@@ -2454,6 +2484,60 @@ fn put_tool_down(st: &mut State, app: &App) {
     crate::panel::parts::stopped(st);
 }
 
+/// Select an existing named brush, or create its mask with the given midtones.
+fn activate_quick_brush(app: &App, state: &Shared, id: &str, name: String, midtones: f32) {
+    let (existing, can_add) = {
+        let st = state.borrow();
+        let mut without_empty = st.develop.edit.clone();
+        discard_empty_brush(&mut without_empty);
+        (
+            st.develop
+                .edit
+                .adjustments
+                .iter()
+                .position(|a| a.quick_brush.as_ref().is_some_and(|brush| brush.id == id)),
+            without_empty.adjustments.len() < MAX_LOCALS,
+        )
+    };
+    if let Some(i) = existing {
+        app.invoke_target_changed(i as i32 + 1);
+        // Asked for by name, it starts with the overlay off, though its
+        // mask was the chosen one.
+        app.set_show_mask(false);
+        app.invoke_show_mask_toggled();
+        return;
+    }
+    app.invoke_new_mask();
+    if !can_add {
+        return;
+    }
+    let mut st = state.borrow_mut();
+    let Some(i) = st.develop.target else {
+        return;
+    };
+    let brush = QuickBrush {
+        id: id.into(),
+        radius: QUICK_BRUSH_SIZE,
+        feather: QUICK_BRUSH_FEATHER,
+        flow: QUICK_BRUSH_OPACITY,
+        op: QUICK_BRUSH_OPERATION,
+        fresh: true,
+    };
+    let a = &mut st.develop.edit.adjustments[i];
+    a.name = name;
+    a.look.light.tone.midtones = midtones;
+    a.quick_brush = Some(brush.clone());
+    show_edit(&st, &st.develop.edit, app, Some(i));
+    drop(st);
+    show_brush(app, &brush);
+    // Its mask is the chosen one already, so the choice below leaves
+    // Show mask as it is: off, for the adjustment to be seen.
+    app.set_show_mask(false);
+    app.invoke_show_mask_toggled();
+    app.invoke_target_changed(i as i32 + 1);
+    app.invoke_view_changed();
+}
+
 /// Refresh the panel from `st.develop.edit` and record it as one history step.
 fn shown_as_one_step(st: &mut State, app: &App) {
     show_edit(st, &st.develop.edit, app, st.develop.target);
@@ -2464,6 +2548,54 @@ fn shown_as_one_step(st: &mut State, app: &App) {
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     pins::install(app);
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_brush_settings_changed(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let mut st = state.borrow_mut();
+            if st
+                .develop
+                .edit
+                .adjustments
+                .iter()
+                .any(|a| a.quick_brush.is_some())
+            {
+                crate::panel::edit::schedule_save(&mut st, app.as_weak());
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_darken_quick_brush(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            activate_quick_brush(
+                &app,
+                &state,
+                DARKEN_BRUSH,
+                tr!("Midtones (-)"),
+                QUICK_BRUSH_MIDTONES_MINUS,
+            );
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_brighten_quick_brush(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            activate_quick_brush(
+                &app,
+                &state,
+                BRIGHTEN_BRUSH,
+                tr!("Midtones (+)"),
+                QUICK_BRUSH_MIDTONES_PLUS,
+            );
+        });
+    }
     // A mask's or a patch's row under the pointer or left: the view
     // drawn again with it lit or not.
     {
@@ -2507,12 +2639,29 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let was = st.develop.target;
             let red = (app.get_show_mask(), st.develop.show_mask_kept);
             app.set_shape_lit(-1);
-            let target = (i > 0).then(|| i as usize - 1);
+            let mut target = (i > 0).then(|| i as usize - 1);
+            let mut discarded = false;
+            if target != was
+                && let Some(removed) = discard_empty_brush(&mut st.develop.edit)
+            {
+                discarded = true;
+                st.develop.fresh_mask = None;
+                target = target.map(|t| if t > removed { t - 1 } else { t });
+            }
             st.develop.target = target.filter(|&t| t < st.develop.edit.adjustments.len());
             let develop = dropper_retargeted(&mut st, &app, was);
             app.set_component(0);
             show_edit(&st, &st.develop.edit, &app, st.develop.target);
-            let chosen = st.develop.target != was;
+            let brush = st.develop.target.and_then(|t| {
+                let a = &st.develop.edit.adjustments[t];
+                a.quick_brush.clone().map(|brush| {
+                    let component = a.mask.components.iter().position(|c| c.shape.is_brush());
+                    (brush, component)
+                })
+            });
+            // An unused brush's mask gone from before the chosen one
+            // leaves another mask at the old place.
+            let chosen = discarded || st.develop.target != was;
             if chosen {
                 shape_landed(&mut st, &app);
             }
@@ -2521,8 +2670,16 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             if develop {
                 app.invoke_develop_changed();
             }
+            if let Some((brush, component)) = brush {
+                show_brush(&app, &brush);
+                app.set_component(component.unwrap_or(0) as i32);
+                app.invoke_add_shape("Brush".into(), "Add".into());
+                app.set_show_mask(false);
+                app.invoke_show_mask_toggled();
+            } else {
+                brush_follows_choice(&state, &app);
+            }
             app.window().request_redraw();
-            brush_follows_choice(&state, &app);
             // The chosen mask's own row clicked again chooses nothing:
             // Show mask is left as it was, though a brush there was
             // taken up again.
@@ -2563,6 +2720,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 if st.develop.target.is_some() {
                     let edit = read_edit(&app, &st.develop.edit, st.develop.target);
                     st.develop.edit = edit;
+                    if discard_empty_brush(&mut st.develop.edit).is_some() {
+                        st.develop.fresh_mask = None;
+                    }
                     st.develop.target = None;
                     app.set_component(0);
                     show_edit(&st, &st.develop.edit, &app, None);
@@ -2604,7 +2764,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
-            if st.develop.edit.adjustments.len() >= MAX_LOCALS {
+            let mut without_empty = st.develop.edit.clone();
+            discard_empty_brush(&mut without_empty);
+            if without_empty.adjustments.len() >= MAX_LOCALS {
                 app.set_status(
                     tr!("at most {n} adjustment" | "at most {n} adjustments" % MAX_LOCALS).into(),
                 );
@@ -2612,6 +2774,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit;
+            if discard_empty_brush(&mut st.develop.edit).is_some() {
+                st.develop.fresh_mask = None;
+            }
             let id = st.develop.edit.next_id();
             st.develop.edit.adjustments.push(Adjustment {
                 id,
@@ -2623,6 +2788,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     ..Default::default()
                 },
                 look: Look::default(),
+                quick_brush: None,
                 opacity: 1.0,
             });
             let was = st.develop.target;

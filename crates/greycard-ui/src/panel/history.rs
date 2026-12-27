@@ -579,6 +579,14 @@ fn take_current_settled_with(st: &mut State, app: &App, worker: &Worker, save: b
     }
     crate::panel::mask::tools_after(st, app, &edit);
     show_edit(st, &edit, app, st.develop.target);
+    if let Some(brush) = st
+        .develop
+        .target
+        .and_then(|i| edit.adjustments.get(i))
+        .and_then(|a| a.quick_brush.as_ref())
+    {
+        crate::panel::mask::show_brush(app, brush);
+    }
     // The panel's edit is the state's whether or not the engine has
     // to develop again: `read_edit` takes from it all the panel does
     // not show (the masks, the global look while a mask is chosen),
