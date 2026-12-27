@@ -172,8 +172,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A Lumix LX3 raw opens with a green cast: the file itself records
       blue equal to green under Auto, in its tags and its maker note,
       and we read it as recorded; other LX3 samples record a normal
-      blue, so no rule is known yet; waits on the reporter's word on
-      the camera's JPEG and a second file (issue 984)
+      blue, so no rule is known yet; the reporter's was shot in the
+      camera's black and white mode, and other editors show it green
+      too; two more raws are linked on the issue, one in color, to
+      compare (issue 984)
 - [ ] A preset able to carry the learned denoiser's tier alone, a part
       of its own under Noise in the save menu, unchecked at first; the
       blend stays each frame's own (issue 909)
