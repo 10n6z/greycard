@@ -2659,6 +2659,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       files are read one after another
 - [ ] A NEF's thumbnail reads the whole raw; read the preview in pieces
       as for a CR3 or RAF
+- [ ] Segments on a frame with headroom still copies the whole frame for
+      the CA fit when nothing is clipped (`without_headroom`, PR 1053)
 
 ### Platforms, packaging, and code health
 
@@ -2907,6 +2909,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] `ci.yml`'s comment above FILTERSET says none() skips the build
       and the tests and clippy still runs, which is not so on the Mac
       (found reading issue 956)
+- [ ] The FXC guard reports a component write by an index passed in as
+      an argument, even when the caller passes its loop's counter: it
+      does not follow arguments (PR 1052)
 
 ### The interface
 
