@@ -35,6 +35,7 @@ design note behind it.
 - Stepping to a frame that uses AI Denoise is quicker: the next frame's denoise runs ahead while the card is idle ([§1076](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1076-the-next-frame-is-denoised-ahead.md)).
 - A raw with no blown highlights no longer has its whole frame copied while its highlights are rebuilt. Thanks to @BliksemNr1 (PR 1053)!
 - Choose a Quick Brush to paint a named local adjustment, and return to its settings on each picture. Thanks to @edbaak (PR 677, [§1079](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1079-quick-brushes.md))!
+- On Linux, Remove's Best and Fast fills run several times quicker on an AMD graphics card without Resizable BAR ([§1080](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1080-the-models-weights-off-system-memory.md)).
 
 ### Library
 

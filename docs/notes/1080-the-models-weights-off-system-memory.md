@@ -1,4 +1,4 @@
-# The models' weights off system memory
+# §1080. The models' weights off system memory (2026-12-26)
 
 The learned remove took minutes on a discrete AMD card without Resizable
 BAR, some eight times what the card should need. The card was not full, and

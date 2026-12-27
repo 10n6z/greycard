@@ -1730,21 +1730,15 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       empty, makes a Subtract first shape at the next press; a Sky's
       Pick with the Sky itself undone makes a new Sky without that pick
       (a review of PR 961; the same on master)
-- [ ] The generative remove on an RX 6700 XT (RADV, 12 GB) takes about
-      5.5 s a UNet call at 1024, against about 0.4 s on our 5070 Ti:
-      Fast 48 s and Best 154 s for a small fill (a Discord report,
-      0.15.0). Cause, reproduced with a stand-in for such a card: the
-      models' runtime (ONNX Runtime's WebGPU provider, Dawn) asks for
-      buffer memory the CPU can see on AMD and Intel cards, and without
-      Resizable BAR only 256 MiB of VRAM is, so about 4.6 GB of weights
-      go to system memory and 24 UNet calls take 80 s against 10.4. With
-      that one Dawn feature withheld, as on NVIDIA, 10.3 s. Confirmed on
-      the reporter's card: with Resizable BAR on, the visible memory
-      went from 256 MiB to all 12 GB and a Best fill from over two
-      minutes to 43 s. Withhold the feature where we link the runtime,
-      being prototyped; report it upstream; until then Resizable BAR on
-      in the BIOS cures it, and the reporter offers to try the fix with
-      it off. Also read AMD's memory from sysfs and log each call's time
+- [ ] The models' weights on an AMD card (§1080) are untried on a real
+      Radeon: the Discord reporter offered to run a master build with
+      Resizable BAR off; the fault is to be reported to ONNX Runtime and
+      Dawn; an Intel discrete card stays as it was, since its kernel
+      driver gives no free-memory figure; and a mask model held on the
+      card leaves a later remove less room (83 s against 75 s, one run
+      each)
+- [ ] Log each model call's time, as the AMD report had to be timed by
+      hand (§1080)
 - [ ] New mask pressed while "finding the people..." is still working
       drops that part and leaves the message up (a review, 2026-12-26)
 
