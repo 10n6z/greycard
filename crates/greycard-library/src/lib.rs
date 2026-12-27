@@ -3927,7 +3927,10 @@ fn under_roots(roots: &[PathBuf]) -> (String, Vec<rusqlite::types::Value>) {
 
 /// [`under_roots`], with the roots made canonical first or taken as
 /// they are.
-fn under_roots_as(roots: &[PathBuf], canonicalize: bool) -> (String, Vec<rusqlite::types::Value>) {
+pub(crate) fn under_roots_as(
+    roots: &[PathBuf],
+    canonicalize: bool,
+) -> (String, Vec<rusqlite::types::Value>) {
     use rusqlite::types::Value;
     let mut clauses = Vec::with_capacity(roots.len());
     let mut params = Vec::with_capacity(roots.len() * 3);

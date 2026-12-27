@@ -246,6 +246,13 @@ pub(crate) enum Told {
         placed: usize,
         refreshed: usize,
     },
+    /// A root walked whole before is being walked again, `done` files of
+    /// the `total` the index held under it when the walk began.
+    RootProgress {
+        root: PathBuf,
+        done: usize,
+        total: usize,
+    },
     /// The focus scorer has written scores for rows in these folders
     /// (`greycard_library::score`): the rows are read again, so a list
     /// by focus or a `focus` term fills in.
@@ -2590,6 +2597,8 @@ fn serve(
                 // How far a walk has got, said in the log now and then.
                 let (mut first_read, mut logged) = (None::<usize>, Instant::now());
                 let walking = tree_on_lane.is_some();
+                // When the root's row last heard how far.
+                let mut row_told = None::<Instant>;
                 let mut progress = |p: greycard_library::Progress<'_>| {
                     let further = read.is_some_and(|r| p.read > r);
                     read = Some(p.read);
@@ -2605,6 +2614,16 @@ fn serve(
                         );
                     }
                     word(if further { Word::Read } else { Word::Beat });
+                    if let Some((done, total)) = p.of_root()
+                        && row_told.is_none_or(|t| t.elapsed() >= BACKGROUND_EVERY)
+                    {
+                        row_told = Some(Instant::now());
+                        word(Word::Told(Box::new(Told::RootProgress {
+                            root: job.path().to_path_buf(),
+                            done,
+                            total,
+                        })));
+                    }
                     #[cfg(test)]
                     if let Some(hold) = &each_file {
                         hold(p.path);
@@ -2650,7 +2669,14 @@ fn serve(
                             // changed) is not walked into by it.
                             let walk = match walk {
                                 Some(w) => Ok(w),
-                                None => lib.tree_walk(&dir),
+                                // A root's own walk goes on from where a
+                                // quit cut the last one short.
+                                None => lib.tree_walk(&dir).and_then(|w| match &job {
+                                    Background::Change(_) => Ok(w),
+                                    Background::Root(_) | Background::Poll(_) => {
+                                        lib.keeping_place(w)
+                                    }
+                                }),
                             }
                             .map(|w| w.leaving_out(&leave_out));
                             match walk {
@@ -4595,6 +4621,11 @@ pub(crate) fn told(app: &App, told: Told) {
     let Some(state) = crate::STATE.with(|s| s.borrow().clone()) else {
         return;
     };
+    // How far a walk has got writes no row, so nothing below is stale.
+    if let Told::RootProgress { root, done, total } = told {
+        crate::jobs::index_root_progress(&mut state.borrow_mut(), app, &root, done, total);
+        return;
+    }
     // A reader that would not open is tried again at every word.
     open_reader(&mut state.borrow_mut(), app);
     // Any word may have changed the rows the narrowed counts are of.
@@ -4704,6 +4735,8 @@ pub(crate) fn told(app: &App, told: Told) {
                 }
             }
         }
+        // Taken above.
+        Told::RootProgress { .. } => {}
         Told::Scored(folders) => {
             // Read as a pass that refreshed rows there: a list under one
             // of them read again (a sort by focus), else the rows.

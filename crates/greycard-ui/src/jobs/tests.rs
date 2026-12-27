@@ -192,6 +192,37 @@ fn the_index_passes_are_rows_on_the_list() {
     assert_eq!(app.get_jobs().row_count(), 2);
 }
 
+/// A root walked again fills its row's bar as the walk says how far it
+/// has got, with no words; a first walk's row, told nothing, turns. A
+/// walk with no row (a timer's) makes none.
+#[test]
+fn a_root_walked_again_fills_its_bar() {
+    let app = crate::testing::window(0);
+    let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+    let (root, other) = (PathBuf::from("/frames/2026"), PathBuf::from("/frames/old"));
+    index_root_begun(&mut state.borrow_mut(), &app, &root);
+    let row = || app.get_jobs().row_data(0).expect("a row");
+    assert_eq!(row().progress, -1.0);
+    let tell = |root: &PathBuf, done| {
+        crate::library::told(
+            &app,
+            crate::library::Told::RootProgress {
+                root: root.clone(),
+                done,
+                total: 8,
+            },
+        )
+    };
+    tell(&root, 2);
+    assert_eq!((row().progress, row().line.as_str()), (0.25, ""));
+    assert_eq!(app.get_jobs_share(), 0.25);
+    tell(&other, 4);
+    assert_eq!(app.get_jobs().row_count(), 1);
+    assert_eq!(row().progress, 0.25);
+    index_root_done(&mut state.borrow_mut(), &app, &root, None);
+    assert_eq!(row().progress, 1.0);
+}
+
 /// The open folder's pass is named by the folder it is over, once the
 /// window has said which.
 #[test]

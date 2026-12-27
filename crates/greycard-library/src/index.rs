@@ -107,6 +107,22 @@ pub struct Progress<'a> {
     /// the disk, which a dead disk's failing reads are not. It only grows,
     /// so a folder's last file shows in the next folder's first word.
     pub read: usize,
+    /// In a tree's walk, the files of the folders it has done; none in a
+    /// folder's own pass.
+    pub walked: usize,
+    /// The files the index held under the walk's root when it began, for a
+    /// root walked whole before ([`Library::walked_whole`]); none on a
+    /// first walk, whose end is not known, and in a folder's own pass.
+    pub held: usize,
+}
+
+impl Progress<'_> {
+    /// How far a walk over a root walked whole before has got: files looked
+    /// at, of those the index held when it began. A root that grew since
+    /// stops at the whole; one that shrank ends short of it.
+    pub fn of_root(&self) -> Option<(usize, usize)> {
+        (self.held > 0).then(|| ((self.walked + self.done).min(self.held), self.held))
+    }
 }
 
 /// What an index run did.
@@ -312,7 +328,26 @@ pub struct TreeWalk {
     /// their mount was): may pass only if the root does not read either
     /// when the walk ends, else they were deleted.
     gone_maybe: Vec<PathBuf>,
+    /// [`Progress::held`], counted by the first call.
+    held: Option<usize>,
+    /// Where the walk is, written down now and then for the walk after a
+    /// quit ([`Library::keeping_place`]).
+    place: Option<Place>,
 }
+
+/// A walk's place kept across a quit.
+#[derive(Debug)]
+struct Place {
+    /// The folder the last walk of the root had reached when it was cut
+    /// short: this one begins there, and comes round to those before it.
+    from: Option<PathBuf>,
+    /// When the place was last written, or the walk begun.
+    written: Instant,
+    every: Duration,
+}
+
+/// How often a walk writes down where it is: what a quit loses of it.
+const PLACE_EVERY: Duration = Duration::from_secs(60);
 
 /// How many times running a walk stops at one file or folder whose read
 /// goes unanswered before it gives that one up and goes on: a bad sector
@@ -695,28 +730,39 @@ pub(crate) fn under_prefix(folder: &[u8]) -> Vec<u8> {
 /// ([`Library::forget_in_packages`]): the root's bytes in hex, so any
 /// path keys it exactly.
 fn packages_mark(root: &Path) -> String {
-    let mut mark = String::from("packages_forgotten ");
-    for b in path_bytes(root) {
-        mark.push_str(&format!("{b:02x}"));
+    format!("packages_forgotten {}", hex(&path_bytes(root)))
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// [`hex`]'s bytes back; none for anything it did not write.
+fn from_hex(hex: &str) -> Option<Vec<u8>> {
+    if !hex.len().is_multiple_of(2) || !hex.is_ascii() {
+        return None;
     }
-    mark
+    (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).ok())
+        .collect()
 }
 
 /// The `meta` name that says a root's walk ran to its end, whole
 /// ([`Library::mark_walked_whole`]): keyed as [`packages_mark`] is.
 fn walked_mark(root: &Path) -> String {
-    walked_mark_of(&path_bytes(root))
-}
-
-fn walked_mark_of(bytes: &[u8]) -> String {
-    let mut mark = String::from(WALKED_MARK);
-    for b in bytes {
-        mark.push_str(&format!("{b:02x}"));
-    }
-    mark
+    format!("{WALKED_MARK}{}", hex(&path_bytes(root)))
 }
 
 const WALKED_MARK: &str = "walked_whole ";
+
+/// The `meta` name of the folder a root's walk had reached
+/// ([`Library::keeping_place`]), its value the folder's bytes in hex.
+fn place_mark(root: &Path) -> String {
+    format!("{PLACE_MARK}{}", hex(&path_bytes(root)))
+}
+
+const PLACE_MARK: &str = "walk_place ";
 
 /// The `meta` name that says the walked marks were seeded from the rows
 /// ([`Library::seed_walked_whole`]): there once a library.
@@ -1534,7 +1580,75 @@ impl Library {
             stalls: None,
             given_up: Vec::new(),
             gone_maybe: Vec::new(),
+            held: None,
+            place: None,
         })
+    }
+
+    /// `walk`, not begun yet, with its place kept in the library: it begins
+    /// at the folder the last such walk of its root had reached when a quit
+    /// cut it short, and goes round to the folders before it at its end.
+    /// Every folder is looked at all the same, since any may have changed
+    /// while nothing watched; only the order moves, so that a root whose
+    /// walk outlasts a session is got through over several.
+    pub fn keeping_place(&mut self, mut walk: TreeWalk) -> Result<TreeWalk> {
+        use rusqlite::OptionalExtension;
+        let from: Option<String> = self
+            .conn_mut()
+            .prepare_cached("SELECT value FROM meta WHERE name = ?")?
+            .query_row(params![place_mark(&walk.root)], |r| r.get(0))
+            .optional()?;
+        let from = from
+            .and_then(|hex| from_hex(&hex))
+            .map(|bytes| path_from_bytes(&bytes));
+        if let Some(from) = &from {
+            log::info!(
+                "{}: the last walk was cut short; begun at {}",
+                walk.root.display(),
+                from.display()
+            );
+        }
+        walk.place = Some(Place {
+            from,
+            written: Instant::now(),
+            every: PLACE_EVERY,
+        });
+        Ok(walk)
+    }
+
+    /// Write down that the walk of `root` has reached `dir`. One that
+    /// cannot be written costs the next walk its place and no more.
+    fn write_place(&mut self, root: &Path, dir: &Path) {
+        let wrote = self
+            .conn_mut()
+            .prepare_cached("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)")
+            .and_then(|mut s| s.execute(params![place_mark(root), hex(&path_bytes(dir))]));
+        if let Err(e) = wrote {
+            log::debug!("{}: the walk's place not kept: {e}", root.display());
+        }
+    }
+
+    /// The files the index holds in `root` and under it, those under
+    /// `left_out` not counted.
+    fn files_held(&mut self, root: &Path, left_out: &[PathBuf]) -> Result<usize> {
+        let mut count = |dir: &Path| -> Result<usize> {
+            let (clause, params) = crate::under_roots_as(&[dir.to_path_buf()], false);
+            let n: i64 = self
+                .conn_mut()
+                .prepare_cached(&format!(
+                    "SELECT count(*) FROM files WHERE missing_since IS NULL AND ({clause})"
+                ))?
+                .query_row(rusqlite::params_from_iter(params), |r| r.get(0))?;
+            Ok(n as usize)
+        };
+        let mut held = count(root)?;
+        for dir in left_out {
+            // One inside another is counted with it.
+            if !left_out.iter().any(|l| l != dir && dir.starts_with(l)) {
+                held = held.saturating_sub(count(dir)?);
+            }
+        }
+        Ok(held)
     }
 
     /// Walk `walk` on until it is done, or until `stop` says so after
@@ -1606,6 +1720,17 @@ impl Library {
             }
         }
         let root = walk.root.clone();
+        let held = match walk.held {
+            Some(held) => held,
+            None => {
+                let held = if self.walked_whole(&root)? {
+                    self.files_held(&root, &walk.left_out)?
+                } else {
+                    0
+                };
+                *walk.held.insert(held)
+            }
+        };
         let mut first = true;
         while let Some(dir) = walk.dirs.pop() {
             // Between folders as well as between batches: a tree of
@@ -1620,6 +1745,14 @@ impl Library {
             // every folder after it for one that cannot be read.
             if walk.stalled() {
                 return Ok(walk.waiting(dir.clone(), dir));
+            }
+            if let Some(place) = &mut walk.place
+                && dir != root
+                && place.written.elapsed() >= place.every
+            {
+                place.written = Instant::now();
+                not_abandoned()?;
+                self.write_place(&root, &dir);
             }
             // A folder given up on is one that cannot be read.
             if dir != root && walk.given_up.contains(&dir) {
@@ -1643,8 +1776,16 @@ impl Library {
                 Some((at, settled)) if at == dir => settled,
                 _ => HashSet::new(),
             };
-            let one =
-                self.index_folder_far(&dir, progress, stop, far.as_ref(), &given_up, &mut settled);
+            let walked = walk.report.seen();
+            let mut progress = |p: Progress<'_>| progress(Progress { walked, held, ..p });
+            let one = self.index_folder_far(
+                &dir,
+                &mut progress,
+                stop,
+                far.as_ref(),
+                &given_up,
+                &mut settled,
+            );
             walk.given_up = given_up;
             let one = match one {
                 Ok(one) => one,
@@ -1740,8 +1881,19 @@ impl Library {
             }
             // Popped from the end, so reversed to walk in name order.
             under.sort();
-            under.reverse();
-            walk.dirs.extend(under);
+            // Above the folder a walk cut short had reached: on from there,
+            // and those before it at the bottom, walked last.
+            let before = walk
+                .place
+                .as_ref()
+                .and_then(|p| p.from.as_ref()?.strip_prefix(&dir).ok()?.iter().next())
+                .map_or(0, |next| {
+                    let next = dir.join(next);
+                    under.partition_point(|d| *d < next)
+                });
+            let later = under.split_off(before);
+            walk.dirs.splice(0..0, under.into_iter().rev());
+            walk.dirs.extend(later.into_iter().rev());
         }
         // A folder gone between its listing and its read is an ordinary
         // delete under a root that still reads and is not empty; under one
@@ -1830,6 +1982,12 @@ impl Library {
         not_abandoned()?;
         follow_missing(self.conn_mut(), &pairs)?;
         walk.report.moved_folders.extend(pairs);
+        // Round to its end: the next walk begins at the root.
+        if walk.place.is_some() {
+            self.conn_mut()
+                .prepare_cached("DELETE FROM meta WHERE name = ?")?
+                .execute(params![place_mark(&root)])?;
+        }
         Ok(walk.report.clone())
     }
 
@@ -1854,14 +2012,23 @@ impl Library {
 
     /// Forget the walked marks of `root` and of every folder under it:
     /// a root taken out of the library and added again is walked as one
-    /// never walked. How many went.
+    /// never walked. How many went. Their walks' places go with them.
     pub fn forget_walked_whole(&mut self, root: &Path) -> Result<usize> {
         let bytes = path_bytes(root);
-        let under = walked_mark_of(&under_prefix(&bytes));
-        Ok(self
-            .conn_mut()
-            .prepare_cached("DELETE FROM meta WHERE name = ? OR substr(name, 1, ?) = ?")?
-            .execute(params![walked_mark_of(&bytes), under.len() as i64, under])?)
+        let prefix = hex(&under_prefix(&bytes));
+        let mut forget = |mark: &str| -> Result<usize> {
+            let under = format!("{mark}{prefix}");
+            Ok(self
+                .conn_mut()
+                .prepare_cached("DELETE FROM meta WHERE name = ? OR substr(name, 1, ?) = ?")?
+                .execute(params![
+                    format!("{mark}{}", hex(&bytes)),
+                    under.len() as i64,
+                    under
+                ])?)
+        };
+        forget(PLACE_MARK)?;
+        forget(WALKED_MARK)
     }
 
     /// Once a library, at the first launch of a build that keeps the
@@ -2977,6 +3144,8 @@ fn index_paths(
                 + report.styled,
             placed: report.added + report.moved + report.returned + report.missing,
             read: read.load(std::sync::atomic::Ordering::Relaxed),
+            walked: 0,
+            held: 0,
         });
         let key = path_bytes(path);
         // Given up on by the walk: an error, its row as it was, and not
@@ -12515,6 +12684,227 @@ pub(crate) mod tests {
         assert_eq!(names(&lib, "camera:panasonic"), ["P1000247.RW2"]);
         let e = lib.by_path(&bad).unwrap().unwrap();
         assert_eq!(e.hash, hash::hash_file(&bad).unwrap());
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// How far each file's word says the walk of `root` has got, the walk
+    /// stopped and taken up at every chance.
+    fn of_root(
+        lib: &mut Library,
+        root: &Path,
+        left_out: &[PathBuf],
+    ) -> Vec<Option<(usize, usize)>> {
+        let mut said = Vec::new();
+        let mut walk = lib.tree_walk(root).unwrap().leaving_out(left_out);
+        while lib
+            .walk_until(&mut walk, &mut |p| said.push(p.of_root()), &|| true)
+            .unwrap()
+            .stopped
+        {}
+        said
+    }
+
+    /// A walk over a root walked whole before says how far it has got, of
+    /// the files the index held: a first walk does not, a root that grew
+    /// stops at the whole, one that shrank ends short, and a folder left
+    /// out is not counted.
+    #[test]
+    fn a_walk_again_says_how_far_of_the_files_the_index_holds() {
+        let dir = scratch("of-root");
+        let (a, b) = (dir.join("a"), dir.join("b"));
+        for d in [&a, &b] {
+            std::fs::create_dir_all(d).unwrap();
+        }
+        for (i, f) in [
+            a.join("1.tif"),
+            a.join("2.tif"),
+            b.join("3.tif"),
+            b.join("4.tif"),
+        ]
+        .iter()
+        .enumerate()
+        {
+            write_frame(f, &R5, i as u16);
+        }
+        let root = canonical(&dir).unwrap();
+        let mut lib = Library::open_in_memory().unwrap();
+        assert_eq!(of_root(&mut lib, &root, &[]), [None; 4], "a first walk");
+        // Rows alone do not say it was walked to its end.
+        assert_eq!(of_root(&mut lib, &root, &[]), [None; 4]);
+        lib.mark_walked_whole(&root).unwrap();
+        let of =
+            |said: &[usize], held| -> Vec<_> { said.iter().map(|d| Some((*d, held))).collect() };
+        assert_eq!(of_root(&mut lib, &root, &[]), of(&[0, 1, 2, 3], 4));
+        // `b` a share of its own.
+        assert_eq!(of_root(&mut lib, &root, &[root.join("b")]), of(&[0, 1], 2));
+        for i in 5..8 {
+            write_frame(&a.join(format!("{i}.tif")), &R5, i);
+        }
+        assert_eq!(
+            of_root(&mut lib, &root, &[]),
+            of(&[0, 1, 2, 3, 4, 4, 4], 4),
+            "grown"
+        );
+        for i in 5..8 {
+            std::fs::remove_file(a.join(format!("{i}.tif"))).unwrap();
+        }
+        assert_eq!(
+            of_root(&mut lib, &root, &[]),
+            of(&[0, 1, 2, 3], 7),
+            "shrunk"
+        );
+        // The missing are not held.
+        assert_eq!(of_root(&mut lib, &root, &[]), of(&[0, 1, 2, 3], 4));
+        // Nor does a folder's own pass say it.
+        lib.index_folder(&a, &mut |p| assert_eq!(p.of_root(), None))
+            .unwrap();
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// The rows by path, hash, and whether missing.
+    fn all_rows(lib: &Library) -> Vec<(PathBuf, String, bool)> {
+        let mut rows: Vec<_> = lib
+            .query(&Filter::parse("").unwrap())
+            .unwrap()
+            .into_iter()
+            .map(|e| (e.path, e.hash, e.missing))
+            .collect();
+        rows.sort();
+        rows
+    }
+
+    /// A walk cut short by a quit goes on from its folder at the next
+    /// launch and comes round to every folder before it: whatever changed
+    /// while nothing ran (a file added, removed, or changed, a folder new,
+    /// renamed, or deleted, the one it had reached among them) is found as
+    /// a walk from the root finds it, wherever the last one stopped.
+    #[test]
+    fn a_walk_cut_short_by_a_quit_goes_on_from_its_folder_and_misses_nothing() {
+        let folders = ["a", "b", "b/1", "b/2", "b/2/x", "b/3", "c", "d", "e"];
+        // The folders the walk looks at after the changes, in order.
+        let after = ["a", "aa", "b", "b/1", "b/2", "b/2/x", "b/4", "c", "e"];
+        for at in 0..folders.len() {
+            let dir = scratch(&format!("cut-short-{at}"));
+            let shots = dir.join("shots");
+            for (i, f) in folders.iter().enumerate() {
+                std::fs::create_dir_all(shots.join(f)).unwrap();
+                for n in 0..2 {
+                    write_frame(
+                        &shots.join(f).join(format!("{n}.tif")),
+                        &R5,
+                        (i * 10 + n) as u16,
+                    );
+                }
+            }
+            let root = canonical(&shots).unwrap();
+            let db = dir.join("library.sqlite");
+            {
+                let mut lib = Library::open(&db).unwrap();
+                lib.index_tree(&root, &mut quiet()).unwrap();
+                let walk = lib.tree_walk(&root).unwrap();
+                let mut walk = lib.keeping_place(walk).unwrap();
+                walk.place.as_mut().unwrap().every = Duration::ZERO;
+                let reached = root.join(folders[at]);
+                let now = std::cell::Cell::new(false);
+                let r = lib
+                    .walk_until(
+                        &mut walk,
+                        &mut |p| now.set(p.path.starts_with(&reached)),
+                        &|| now.get(),
+                    )
+                    .unwrap();
+                assert!(r.stopped || at == folders.len() - 1, "{r:?}");
+                // The last folder's stop comes after its last file: put
+                // back as a kill in the middle of it would leave it.
+                if !r.stopped {
+                    lib.write_place(&root, &reached);
+                }
+            }
+            // While nothing runs.
+            let f = |p: &str| shots.join(p);
+            std::fs::remove_file(f("a/0.tif")).unwrap();
+            write_frame(&f("a/1.tif"), &A7, 900);
+            write_frame(&f("b/2/new.tif"), &R6, 901);
+            write_frame(&f("e/new.tif"), &R6, 902);
+            std::fs::rename(f("b/3"), f("b/4")).unwrap();
+            std::fs::create_dir_all(f("aa")).unwrap();
+            write_frame(&f("aa/0.tif"), &R6, 903);
+            std::fs::remove_dir_all(f("d")).unwrap();
+            let plain = dir.join("plain.sqlite");
+            std::fs::copy(&db, &plain).unwrap();
+
+            let mut lib = Library::open(&db).unwrap();
+            let walk = lib.tree_walk(&root).unwrap();
+            let mut walk = lib.keeping_place(walk).unwrap();
+            let mut order: Vec<PathBuf> = Vec::new();
+            lib.walk_until(
+                &mut walk,
+                &mut |p| {
+                    let folder = p.path.parent().unwrap().to_path_buf();
+                    if order.last() != Some(&folder) {
+                        order.push(folder);
+                    }
+                },
+                &|| false,
+            )
+            .unwrap();
+            let mut want: Vec<PathBuf> = after.iter().map(|f| root.join(f)).collect();
+            let from = want.partition_point(|d| *d < root.join(folders[at]));
+            // A folder over the one reached is read before it can be, and
+            // so ahead of its turn.
+            let above: Vec<PathBuf> = want[..from]
+                .iter()
+                .filter(|d| root.join(folders[at]).starts_with(d))
+                .cloned()
+                .collect();
+            want.rotate_left(from);
+            want.retain(|d| !above.contains(d));
+            want.splice(0..0, above);
+            assert_eq!(order, want, "cut short at {}", folders[at]);
+
+            let mut whole = Library::open(&plain).unwrap();
+            whole.index_tree(&root, &mut quiet()).unwrap();
+            assert_eq!(all_rows(&lib), all_rows(&whole), "at {}", folders[at]);
+            // Round to its end, the next begins at the root.
+            let walk = lib.tree_walk(&root).unwrap();
+            let walk = lib.keeping_place(walk).unwrap();
+            assert_eq!(walk.place.unwrap().from, None);
+            drop((lib, whole));
+            greycard_core::testing::remove_dir_retry(&dir);
+        }
+    }
+
+    /// A walk's place goes with a root taken out of the library, and is
+    /// not written before its time.
+    #[test]
+    fn a_walks_place_is_forgotten_with_its_root() {
+        let dir = scratch("place-forgotten");
+        for d in ["a", "b"] {
+            std::fs::create_dir_all(dir.join(d)).unwrap();
+            write_frame(&dir.join(d).join("0.tif"), &R5, 1);
+        }
+        let root = canonical(&dir).unwrap();
+        let mut lib = Library::open_in_memory().unwrap();
+        let from = |lib: &mut Library, every| {
+            let walk = lib.tree_walk(&root).unwrap();
+            let mut walk = lib.keeping_place(walk).unwrap();
+            let from = walk.place.as_ref().unwrap().from.clone();
+            walk.place.as_mut().unwrap().every = every;
+            while !walk.visited.contains(&path_bytes(&root.join("a"))) {
+                assert!(
+                    lib.walk_until(&mut walk, &mut quiet(), &|| true)
+                        .unwrap()
+                        .stopped
+                );
+            }
+            from
+        };
+        assert_eq!(from(&mut lib, PLACE_EVERY), None);
+        assert_eq!(from(&mut lib, Duration::ZERO), None, "a walk of seconds");
+        assert_eq!(from(&mut lib, PLACE_EVERY), Some(root.join("a")));
+        lib.forget_walked_whole(&root).unwrap();
+        assert_eq!(from(&mut lib, PLACE_EVERY), None);
+        drop(lib);
         greycard_core::testing::remove_dir_retry(&dir);
     }
 

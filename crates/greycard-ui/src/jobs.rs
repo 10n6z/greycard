@@ -591,6 +591,22 @@ pub(crate) fn index_root_queued(st: &mut crate::State, root: &std::path::Path) -
     )
 }
 
+/// A root's walk is `done` files into the `total` the index held under
+/// it: its row's bar, if it has a row (a timer's walk has none).
+pub(crate) fn index_root_progress(
+    st: &mut crate::State,
+    app: &App,
+    root: &std::path::Path,
+    done: usize,
+    total: usize,
+) {
+    let jobs = &mut st.work.jobs;
+    if let Some(id) = jobs.running_key(Kind::Index, &root.display().to_string()) {
+        jobs.progress_of(id, done, total, String::new());
+        jobs.show(app);
+    }
+}
+
 /// A root's pass set aside reads again: its row, dropped when it was set
 /// aside, back beside the passes in turn until the pass lands.
 pub(crate) fn index_root_beside(st: &mut crate::State, app: &App, root: &std::path::Path) {
