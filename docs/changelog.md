@@ -78,6 +78,7 @@ design note behind it.
 - At a UI scale under 100%, an icon's name comes up clear of the pointer instead of partly under it. Thanks to @julianajuliano (PR 991, [§1071](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1071-an-icons-tip-at-any-ui-scale.md))!
 - A failed job's reason is shown whole in the jobs list, on up to six lines, where it was cut off after one.
 - The log file can now be read only by its own user.
+- A fill refused for lack of memory, a fill cut short, and a damaged or oversized Lightroom catalog now each say so plainly.
 
 ### Develop
 

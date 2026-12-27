@@ -1678,8 +1678,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Fill: the memory check sees no cgroup limit and counts no swap,
       and a small LaMa fill now needs about 1.2 GB available even on
       the GPU (§1041)
-- [ ] Fill: a memory refusal and a making cut short both show "the
-      fill model failed"; waits on words (§1041)
 - [ ] Fill: one round the whole edge of a 300 MP picture still needs
       about 32 GB; the crash mark's tests are unrun on Windows and the
       Mac; nothing tried in the app or on a real card at landing
@@ -1722,9 +1720,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       exit, in Dawn's teardown called from ONNX Runtime (§338); the
       app and the command line leave another way and do not crash
       (2026-12-25)
-- [ ] Corners (§1054): the words "Fill the corners" and its hover text
-      are provisional, and Past the edge's hover text still says the
-      uncovered area is exported black; wait on the owner
 - [ ] Corners: quality by angle: good at 2 degrees; at 5, soft on
       buildings and close foliage; at 10, murky on them and on grass,
       with joints on wires and a slight cyan in bright sky deep in
@@ -2348,6 +2343,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Two windows on one library: a collection's set or name changed in
       one is written back by the other's next save, which joins only the
       frames (a read of PR 1064)
+- [ ] Lightroom import: a catalog that trips our own row, byte, or text
+      limits says "too large to read" though it is most likely damaged,
+      and the test `a_catalog_that_will_not_read_is_said_on_the_sheet`
+      passes without the translated mapping (2026-12-27)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -3172,3 +3171,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       issue 1061)
 - [ ] No test holds the jobs list's scroll bar clear of the × buttons (a
       review, issue 1061)
+- [ ] A hover text is one line cut off at the window's width: Past the
+      edge's is cut under about 780 px, and a translation 30% longer
+      needs about 1000 px; wrap it (2026-12-27)
