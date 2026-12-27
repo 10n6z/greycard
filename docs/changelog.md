@@ -107,6 +107,9 @@ design note behind it.
 - Making a new mask now cancels a waiting pick of a person for the mask before it.
 - A failure making a mask on a retouched picture no longer spoils the next mask's saved copy.
 - Two greycard windows saving the same depth map no longer write into one temporary file. Thanks to @BliksemNr1 (PR 1055)!
+- The Subject and Background masks should now load on Windows and Linux
+  ARM64 machines, where they failed; not yet tried on one
+  ([§1083](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1083-subject-on-an-arm-cpu.md)).
 
 ### Library
 
