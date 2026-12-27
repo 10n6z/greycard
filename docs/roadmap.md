@@ -986,7 +986,7 @@ What we mean to build, in no order within a theme.
       toggle shows its difference at once under the wipe instead of
       after the whole chain runs again; two snapshots side by side
       asked for too (pixls, 2026-11-01; issue 107, 2026-11-09; issue
-      100, 2026-11-13; issue 339)
+      100, 2026-11-13; issues 339 and 1092)
 
 ## Waiting
 

@@ -93,6 +93,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Fit this camera's look says why it scans: it learns a look from
       your raws and their JPEGs, once, and the look is then in LOOK's
       list (issue 941)
+- [ ] A camera profile matched by the camera's own EXIF name too, so
+      Adobe's 'Panasonic DC-G9M2' fits a DC-G9 II; check the GH5 II, GX7
+      II and III, FZ1000 II, and Nikon Z50 II and Z5 II (discussion
+      1087)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -481,6 +485,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Light's Auto does nothing while Film is on, and says so only in
       the log: read the picture before the film, and aim its tone
       sliders by where they act (issue 1081)
+- [ ] A Heal over a soft gradient follows it: take the slope of the
+      surroundings off before the blur and put it back after; today one
+      side comes out too dark and the other too light (issue 1091)
+- [ ] Four lines drawn in any order: try each way to pair them and keep
+      the one that needs the least turn and shear (issue 630)
 
 ### Library, sidecars, culling, and search
 
