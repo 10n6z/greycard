@@ -153,6 +153,7 @@ design note behind it.
 - Two greycard windows saving their filters at once no longer write into one temporary file. Thanks to @BliksemNr1 (PR 1077)!
 - Making the thumbnail of a float TIFF no longer copies the whole picture first. Thanks to @BliksemNr1 (PR 1075)!
 - Accented letters in an XMP written in UTF-16, Latin-1, or Windows-1252 are read as they are. Thanks to @Bokehlicious (PR 1069, [§1090](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1090-xmp-in-other-encodings.md))!
+- The window no longer freezes after each index pass on a large library with many folders added to it ([§1091](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1091-root-counts-off-the-window.md)).
 
 ### Export
 

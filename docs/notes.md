@@ -1102,3 +1102,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1088. Four lines in any order](notes/1088-four-lines-in-any-order.md) (2026-12-27)
 - [§1089. A Heal over a gradient](notes/1089-heal-over-a-gradient.md) (2026-12-27)
 - [§1090. An XMP in another encoding](notes/1090-xmp-in-other-encodings.md) (2026-12-27)
+- [§1091. The roots' counts off the window's thread](notes/1091-root-counts-off-the-window.md) (2026-12-27)

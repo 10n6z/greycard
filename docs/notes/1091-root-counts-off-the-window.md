@@ -1,4 +1,4 @@
-# The roots' counts off the window's thread (2026-12-27)
+# §1091. The roots' counts off the window's thread (2026-12-27)
 
 On a library of some 400,000 frames under 20 or so roots, the window
 stood still for over 20 seconds after every index pass that landed. At
@@ -38,7 +38,7 @@ takes 20 s for them is our inference.
   and 20 passes in a row do not start 20 reads. A read that counted the
   JPEGs the other way is dropped.
 - **A count stays with its root** when the list of roots changes before
-  the next read lands. A root just added shows 0 until then.
+  the next read lands. At launch, and for a root just added, the row shows 0 until then.
 - A read that fails keeps the counts. Before, a root whose count failed
   showed 0.
 
