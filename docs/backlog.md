@@ -2739,6 +2739,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       360 MB on the card (issue 1067); not tried with a real X-Trans
       network or by hand in the window; the gates' seed has no ONNX
       library, so the worker's drop tests pass there without running
+- [ ] A device lost after a develop is taken and before it is planned
+      leaves the denoiser's pair resting until the next develop; memory
+      only, no wrong picture (§1084)
 
 ### Platforms, packaging, and code health
 
