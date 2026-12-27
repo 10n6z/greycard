@@ -2240,7 +2240,13 @@ impl Geometry {
             ([1, 2], [0, 3]),
         ];
         let mut best: Option<(GuidedFour, f64)> = None;
-        for (upright, level) in deals {
+        for (n, (upright, level)) in deals.into_iter().enumerate() {
+            // The order drawn, when it answers, is not dealt the other
+            // way up: with a stretch and a turn near its limit both can
+            // answer, and the uprights are the two drawn as such.
+            if n == 1 && best.is_some() {
+                continue;
+            }
             let meet = |[i, j]: [usize; 2]| crossing(lines[i], lines[j], w, h);
             let (Some(up), Some(flat)) = (meet(upright), meet(level)) else {
                 continue;
@@ -4180,6 +4186,39 @@ mod tests {
         }
     }
 
+    /// Near the turn's limit a stretch lets the same two pairs answer
+    /// either way up, the other with less to move: the two drawn first
+    /// stand up, as they did before the order was free.
+    #[test]
+    fn a_stretch_near_the_turns_limit_keeps_the_first_two_upright() {
+        let g = Geometry {
+            turns: 1,
+            stretch: -81.0,
+            angle: 37.8,
+            vertical: -27.9,
+            horizontal: -15.4,
+            shear: -17.7,
+            ..Default::default()
+        };
+        let (a, b) = strokes(&g, Guide::Vertical, W, H);
+        let (c, d) = strokes(&g, Guide::Horizontal, W, H);
+        let meet = |a, b| g.vanishing(a, b, W, H).unwrap();
+        // The other way up answers too, and moves less.
+        let (alone, moved) = g.four_at(meet(a, b), meet(c, d), W, H).unwrap();
+        let (_, less) = g.four_at(meet(c, d), meet(a, b), W, H).unwrap();
+        assert!(less < moved - 0.1, "{less} {moved}");
+        let got = g.guided_by_four([a, b, c, d], W, H).expect("a solution");
+        assert_eq!(got, alone);
+        for (got, want) in [
+            (got.angle, g.angle),
+            (got.vertical, g.vertical),
+            (got.horizontal, g.horizontal),
+            (got.shear, g.shear),
+        ] {
+            assert!((got - want).abs() < 0.05, "{got}, not {want}");
+        }
+    }
+
     /// Lines with no two families in them are refused in every order,
     /// and never set a turn.
     #[test]
@@ -4215,6 +4254,22 @@ mod tests {
                     );
                 }
             }
+        }
+        // Four near uprights, none 6 degrees off plumb, that some way
+        // of dealing them would square up with a turn near 40: only
+        // their running nearly one way refuses them.
+        let near = [
+            [(5213.0, 1547.0), (5257.0, 2160.0)],
+            [(4641.0, 1570.0), (4542.0, 2895.0)],
+            [(1899.0, 1014.0), (1935.0, 2707.0)],
+            [(1856.0, 1837.0), (1816.0, 3171.0)],
+        ];
+        for o in orders() {
+            assert_eq!(
+                g.guided_by_four(o.map(|i| near[i]), W, H),
+                Err(FourRefused::PastLimits),
+                "{o:?}"
+            );
         }
         // A side traced twice and never its opposite: one line, said
         // whichever strokes they are.

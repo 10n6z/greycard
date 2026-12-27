@@ -1779,7 +1779,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                             refuse(
                                 // The Four lines guide, past what Angle or Shear can do.
                                 tr!(
-                                    "these lines need more rotation or shear than there is; draw the two upright ones first"
+                                    "these lines need more rotation or shear than there is; draw two upright ones and two level"
                                 ),
                                 None,
                             );

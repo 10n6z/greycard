@@ -25,14 +25,19 @@ drawn as a frame.
 close to the center, which costs tilt and may cost little else. In a
 simulation of 20,000 frames a range, the turn and the shear alone chose
 wrong for 1 percent of mild frames and 30 percent at the limits. With
-the tilts and the horizon there was none wrong within the limits, for
-frames and for loose lines, with strokes 3 pixels out. Past them, both
-tilts up to 50 degrees, it was 1 loose set in 20,000.
+the tilts and the horizon it chose none wrong in 20,000 a range, frames
+and loose lines, no stretch, strokes 3 pixels out, up to a turn of 44
+and tilts of 39 degrees. With both tilts up to 50 degrees it was 1
+loose set in 20,000.
 
-**The order drawn is tried first**, as uprights then levels, and
-another has to beat it by a tenth of a degree. So the order that worked
-gives the same bits it did, and a turn at its limit either way falls as
-drawn.
+**The order drawn is tried first**, as uprights then levels. When it
+answers, the same pairs are not tried the other way up: near a turn of
+45 degrees a stretch can let both answer, and the first two are the
+uprights. Another pairing has to beat it by a tenth of a degree. So
+uprights then levels gave the bits it did before in 320,000 camera
+scenes of one facade. Settings drawn up to every limit at once, with a
+stretch up to 90, still change about 6 in 100,000, where strokes near
+the limits pair better another way.
 
 ## What is refused
 
@@ -48,16 +53,22 @@ family, but may be an upright and a level, so they are now kept.
 
 The pair guides, Auto, and the solve for one pairing are as they were.
 
-## Not done
+Level lines on the two facades of a corner have no right answer. Of
+20,000 mild scenes, 1,153 that were refused now get one, and 3,303 that
+got one are refused. Nearly all the new ones hold a tilt at 40, so they
+look wrong at once.
 
-- The plate over the picture still asks for the uprights first, and the
-  refusal says to draw them first. Both are true but no longer needed.
+## In the window
+
+The plate asks for two of each before the first stroke, then for the
+next line. The refusal past the limits asks for two of each, too.
 
 ## Tests
 
 In `geometry.rs`: windows in four places, over turns, tilts, shears,
 quarter turns, mirrors, and stretches, in all 24 orders, give back the
 settings that made them; uprights then levels match the one pairing's
-solve to the bit; and one family, or a line drawn twice, is refused in
-every order. In the window's tests, a frame drawn round sets the sliders
+solve to the bit, one scene with a stretch near the turn's limit among
+them; and one family, or a line drawn twice, is refused in every order.
+In the window's tests, a frame drawn round sets the sliders
 that uprights then levels set.
