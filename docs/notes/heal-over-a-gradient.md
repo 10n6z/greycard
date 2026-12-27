@@ -14,7 +14,7 @@ result is off from the true gradient, at a radius of 40 px:
 
 | Picture | Blur alone | Along the slope |
 |---|---|---|
-| A ramp rising 0.06 over the radius | 0.022 | under 0.001 |
+| A ramp rising 0.06 over the radius | 0.022 | 0.001 at most |
 | A round glow, 0.02 by the radius squared | 0.036 | 0.013 |
 | A lamp's falloff | 0.065 | 0.030 |
 
@@ -58,6 +58,9 @@ repair, so a slope read beside an edge never carries past either side.
 
 Every Heal over a slope renders differently, which is recorded in
 process 18 with the engine's recipes, so kept thumbnails are made again.
+The render gate's `retouch` picture moved by at most 9 levels of 255 (0.04
+on average) and is kept anew under the same process, which no release
+has had yet; no other case left the gate's tolerance.
 Over an even field the low frequencies are the old ones to the bit.
 
 On three raws, a grid of repairs at 1% and 3% of the width, healed where
@@ -84,7 +87,7 @@ A Heal has no GPU path, so there is none to keep in step.
 
 ## What is left
 
-- A glow is still off by about a third of what it was: the slope is a
+- A glow is still off by a third to a half of what it was: the slope is a
   plane, and a glow curves.
 - A long stroke's sigma follows its length, not its width (§847's
   windows), so its light still comes from far along it. A sigma from the

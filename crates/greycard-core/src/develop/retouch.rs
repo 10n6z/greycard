@@ -267,13 +267,20 @@ struct Tilt {
     add: Vec<[f32; 3]>,
     /// The least and the most of each channel where the weight is
     /// whole: the slope never carries the blur past them.
-    range: [(f32, f32); 3],
+    range: Range,
     down: Vec<usize>,
 }
 
 /// The sums a [`Tilt`] is made from: the weight, and by the weight x, y,
 /// xx, yy, xy, then each channel's value, value x, and value y.
 const SUMS: usize = 15;
+
+/// The least and the most of each channel.
+type Range = [(f32, f32); 3];
+
+/// Where a box over cells starts or ends: a cell, and the pixels into
+/// it.
+type Place = (usize, f64);
 
 impl Tilt {
     fn of(
@@ -306,7 +313,7 @@ impl Tilt {
         // and is blurred as it always was, to the bit.
         let from = [data[0], data[1], data[2]];
         let at = |x: usize, half: usize| x as f64 - half as f64;
-        let rows: Vec<(Vec<[f64; SUMS]>, [(f32, f32); 3])> = (0..ch)
+        let rows: Vec<(Vec<[f64; SUMS]>, Range)> = (0..ch)
             .into_par_iter()
             .map(|cy| {
                 let mut sums = vec![[0.0f64; SUMS]; cw];
@@ -442,7 +449,7 @@ impl Tilt {
         low.par_chunks_mut(w * 3).enumerate().for_each(|(y, row)| {
             let (y0, y1, ty) = between(&self.down, y);
             let (above, below) = (&self.add[y0 * cw..][..cw], &self.add[y1 * cw..][..cw]);
-            for (px, &(x0, x1, tx)) in row.chunks_exact_mut(3).zip(&columns) {
+            for (px, &(x0, x1, tx)) in row.as_chunks_mut::<3>().0.iter_mut().zip(&columns) {
                 for (c, v) in px.iter_mut().enumerate() {
                     let a = above[x0][c] + (above[x1][c] - above[x0][c]) * tx;
                     let b = below[x0][c] + (below[x1][c] - below[x0][c]) * tx;
@@ -460,7 +467,7 @@ impl Tilt {
 /// box ends in counted by the share of it inside.
 fn box_cells(p: &mut [f64], across: &[usize], down: &[usize], r: usize) {
     let cw = across.len() - 1;
-    let reach = |edges: &[usize]| -> Vec<((usize, f64), (usize, f64), f64)> {
+    let reach = |edges: &[usize]| -> Vec<(Place, Place, f64)> {
         let n = edges[edges.len() - 1] as f64;
         let cell = edges[1];
         // A place in pixels as a cell and the pixels into it.
@@ -1015,7 +1022,7 @@ mod tests {
                     (r / 2.0).max(1.5),
                     Some(&outside),
                 );
-                for v in low.chunks_exact(3) {
+                for v in low.as_chunks::<3>().0 {
                     assert!((0.0019..0.5001).contains(&v[0]), "edge at {at}: {}", v[0]);
                 }
             }
