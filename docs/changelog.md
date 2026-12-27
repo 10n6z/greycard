@@ -100,6 +100,7 @@ design note behind it.
 - A learned mask shape still waiting keeps its result when a shape above it is deleted, and a new shape that finds nothing is removed with a notice. Thanks to @alanqchen (PR 961, [§1070](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1070-a-models-answer-finds-its-shape.md))!
 - Making a new mask now cancels a waiting pick of a person for the mask before it.
 - A failure making a mask on a retouched picture no longer spoils the next mask's saved copy.
+- Two greycard windows saving the same depth map no longer write into one temporary file. Thanks to @BliksemNr1 (PR 1055)!
 
 ### Library
 

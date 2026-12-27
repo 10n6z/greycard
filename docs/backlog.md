@@ -2787,7 +2787,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       a set queued in both runs twice; a merge needs a lasting id an
       entry and a claim on each while it runs
 - [ ] Fixed-name temporary files two editors could cross, in
-      `panel/filter_presets.rs`, `ai/rasters.rs`, `ai/depth.rs`, and
+      `panel/filter_presets.rs`, `ai/rasters.rs`, and
       `greycard-ai/src/cache.rs`; the export queue's is per process
 - [ ] The settings file's other ways to be written over (a review,
       2026-12-21): one missing for a moment at the start reads as a
