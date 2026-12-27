@@ -838,9 +838,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       English (issue 935)
 - [ ] A 16-bit TIFF export is 8% larger than its raw samples; Deflate in
       place of LZW would save about 22% (research, 2026-12-24)
-- [ ] The export's notice goes by itself after a plain new name or a
-      chosen write-over, as after any other success; today both hold it
-      until Close (issue 1009)
 
 ### Speed and memory
 
@@ -2525,6 +2522,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] For the 0.15 line, §1082's engine test needs rewriting like the
       lens test beside it (no JPEG XL there, and the writer's older
       names): the pick applies clean and the test does not compile
+- [ ] Overwrite answered in the export's sheet, and the file still
+      written beside under a new name because we cannot prove the one
+      there is ours: the notice saying so goes after 5 s; hold it for
+      that one case (issue 1009's review)
 
 ### Speed and memory
 
@@ -3004,10 +3005,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       1085)
 - [ ] Take the zbus exception (RUSTSEC-2026-0724) out of deny.toml and
       .cargo/audit.toml; waits on Slint and accesskit moving to zbus 6
-- [ ] The decode gate still counts a second copy for an RGB float
-      picture (`picture_copies`, `picture_cost`) that its thumbnail no
-      longer makes, so a huge float TIFF waits or is refused a little
-      sooner than it needs to (PR 1075)
 - [ ] A translator's comment in a .slint file over about 76 characters
       breaks scripts/translations.sh: the extractor wraps it without the
       `#.` and msgcat stops; a check for it in CI's catalogs job, which
