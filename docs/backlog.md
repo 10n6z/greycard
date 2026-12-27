@@ -1502,6 +1502,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The Nikon Z9's white level: rawler has 15520, Adobe 15892 (0.04
       stops); a blown Z9 frame's highest sample settles it, and the fix
       goes upstream (issue 148)
+- [ ] A lens entry that carries the file's own lens code wins over a
+      fuzzy match on the name: a DNG we write from a Sony raw carries
+      only the file's lens name, which for some Tamron lenses finds an
+      older model's profile where the raw finds the right one (PR 1065's
+      review; worked out from the lens database, no real file tried)
 
 ### Masks, fill, and models
 
