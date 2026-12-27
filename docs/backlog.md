@@ -1187,9 +1187,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The panels' and the filmstrip's edges held still while Crop is
       open, or giving way to a crop edge beside them, so a drag there
       takes the crop (issue 1001)
-- [ ] A failed job's line in the jobs list wraps instead of being cut
-      off, so a merge's whole reason can be read; copying it is a second
-      step (issue 1061)
 
 ## Leftovers
 
@@ -3069,3 +3066,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Second window, on its branch: a second window fully covered by
       the main one stops drawing until uncovered; untried on macOS,
       Windows, X11, KDE, or a real monitor (2026-12-25)
+- [ ] A failed job's reason cannot be copied from the jobs list: Slint's
+      plain text is not selectable and the app has no clipboard code;
+      `StyledText` is the route (issue 1061)
+- [ ] The status line over the picture clips a long message mid-word at
+      the view's edge, with no ellipsis (a 928 px plate in a 530 px
+      view), and the Library bar cuts its copy after one line (a review,
+      issue 1061)
+- [ ] No test holds the jobs list's scroll bar clear of the × buttons (a
+      review, issue 1061)

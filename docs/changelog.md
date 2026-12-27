@@ -72,6 +72,7 @@ design note behind it.
 - On Windows, greycard no longer closes by itself when the keyboard layout has no Latin letters (issue 930). Thanks to @Bokehlicious (PR 936, [§1047](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1047-a-menu-shortcut-the-layout-has-no-key-for.md))!
 - The name of an icon under the pointer is no longer covered by the pointer. Thanks to @Bokehlicious (PR 963, [§1056](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1056-an-icons-tip-clear-of-the-pointer.md))!
 - At a UI scale under 100%, an icon's name comes up clear of the pointer instead of partly under it. Thanks to @julianajuliano (PR 991, [§1071](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1071-an-icons-tip-at-any-ui-scale.md))!
+- A failed job's reason is shown whole in the jobs list, on up to six lines, where it was cut off after one.
 
 ### Develop
 
