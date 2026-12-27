@@ -644,7 +644,9 @@ fn quick_brush_defaults_are_sparse_and_read_back() {
         written["adjustments"][0]["masking_brush"],
         serde_json::json!({"id": "midtones-minus", "radius": 0.1})
     );
-    assert_eq!(serde_json::from_value::<Edit>(written).unwrap(), edit);
+    let back = serde_json::from_value::<Edit>(written).unwrap();
+    assert_eq!(back, edit);
+    assert!(back.same_brush_settings(&edit));
 }
 
 /// A number reads as written: an f32's shortest text reads into the

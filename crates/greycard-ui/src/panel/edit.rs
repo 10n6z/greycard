@@ -684,7 +684,9 @@ fn record_owed(st: &mut State) {
         return;
     }
     let held = held_edits(st);
-    for edit in owed {
+    for mut edit in owed {
+        // An unpainted Quick Brush's mask is no state, here as in a save.
+        crate::panel::mask::discard_empty_brush(&mut edit);
         if let Some(edit) = overrides_ended(st, edit)
             && let Some(mut line) = st.line_mut(c)
         {
@@ -740,6 +742,9 @@ fn overrides_ended(st: &mut State, edit: Edit) -> Option<Edit> {
 /// a preset or a paste over it), without writing the sidecar; true
 /// when that was news to the history. Nothing while the panel is the
 /// command line's overrides unmoved ([`panel_state`]), or in culling.
+///
+/// A Quick Brush's settings moved alone are no news to the history, so
+/// they are written here: the caller writes only what it is told of.
 pub(crate) fn record_panel(st: &mut State, app: &App) -> bool {
     // Never in culling, for the reason `save_edit` gives.
     if st.culling.cull.is_some() {
@@ -756,10 +761,19 @@ pub(crate) fn record_panel(st: &mut State, app: &App) -> bool {
     // The stocks a first change named, on show.
     crate::panel::film::show_stocks(app, &edit.film);
     let at = spot(st, c);
-    let recorded = panel_state(st, edit)
-        .is_some_and(|edit| st.line_mut(c).is_some_and(|mut l| l.record(edit)));
+    let (mut recorded, mut brush) = (false, false);
+    if let Some(edit) = panel_state(st, edit)
+        && let Some(mut line) = st.line_mut(c)
+    {
+        brush = line.keep_brush_settings(&edit);
+        recorded = line.record(edit);
+    }
     // A step owed recorded first is news too.
-    recorded || spot(st, c) != at
+    let news = recorded || spot(st, c) != at;
+    if brush && !news {
+        crate::sidecars::save_sidecar_if_writable(st, c);
+    }
+    news
 }
 
 /// Record `edit` as the current file's, and write its sidecar if that
@@ -844,14 +858,18 @@ fn save_edit_with(st: &mut State, mut edit: Edit, rested: bool) -> bool {
         return st.line(c).is_some_and(|l| *l.current() != edit);
     }
     let held = if rested { held_edits(st) } else { Vec::new() };
+    // What a Quick Brush's next stroke is set to is written with the
+    // mask, and is no step.
+    let mut brush = false;
     let recorded = st.line_mut(c).is_some_and(|mut l| {
+        brush = l.keep_brush_settings(&edit);
         if rested {
             l.record_rested(edit, &held)
         } else {
             l.record(edit)
         }
     });
-    if !recorded && spot(st, c) == at {
+    if !recorded && !brush && spot(st, c) == at {
         return false;
     }
     crate::sidecars::save_sidecar_if_writable(st, c);
@@ -1426,7 +1444,7 @@ pub(crate) fn read_edit(app: &App, base: &Edit, target: Option<usize>) -> Edit {
             }
             brush.radius = app.get_brush_size().clamp(0.002, 0.5);
             brush.feather = app.get_brush_feather().clamp(0.0, 1.0);
-            brush.flow = app.get_brush_flow().clamp(0.0, 1.0);
+            brush.opacity = app.get_brush_flow().clamp(0.0, 1.0);
             brush.op = greycard_edit::brush::Op::from_name(app.get_brush_op().as_str())
                 .unwrap_or_default();
         }

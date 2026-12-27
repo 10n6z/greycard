@@ -542,7 +542,9 @@ fn encode_rendered(
             .as_deref()
             .and_then(|s| s.file_name())
             .map(|n| n.to_string_lossy().into_owned()),
-        edit: Some(edit.to_json()),
+        // As the fingerprint takes it: which Quick Brush made a mask,
+        // and what its next stroke is set to, made none of the picture.
+        edit: Some(edit.without_quick_brushes().to_json()),
         said: written.said.clone(),
         focal_length_35mm,
     };
