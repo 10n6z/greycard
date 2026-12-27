@@ -3140,6 +3140,24 @@ msgid "Mask"
 msgstr "遮色片"
 
 #: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Brush"
+msgid "Quick Brush"
+msgstr "筆刷"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Midtones"
+msgid "Midtones (-)"
+msgstr "中間調"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Midtones"
+msgid "Midtones (+)"
+msgstr "中間調"
+
+#: crates/greycard-slint/ui/panel/mask.slint
 msgid "MASK"
 msgstr "遮色片"
 

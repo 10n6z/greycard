@@ -1,4 +1,4 @@
-# Quick Brushes
+# §1079. Quick Brushes (2026-12-26)
 
 Draft for [issue 458](https://github.com/jessolmstead/greycard/issues/458).
 This is a design to prototype and refine through use, not an accepted

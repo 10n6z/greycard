@@ -1090,3 +1090,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1076. The next frame is denoised ahead](notes/1076-the-next-frame-is-denoised-ahead.md) (2026-12-26)
 - [§1077. A folder made from the tree](notes/1077-a-folder-made-from-the-tree.md) (2026-12-26)
 - [§1078. The top bar in the Mac's title bar](notes/1078-the-top-bar-in-the-title-bar.md) (2026-12-26)
+- [§1079. Quick Brushes](notes/1079-quick-brushes.md) (2026-12-26)
