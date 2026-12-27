@@ -14,6 +14,7 @@ design note behind it.
 - The filmstrip can show flexible-width tiles, fixed-width tiles, or edge-to-edge frames, and hide names, ratings, or badges (discussion 303). Thanks to @alanqchen (PR 916, [§1049](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1049-the-filmstrip-in-tiles-or-fitted.md))!
 - Photos still developing are labeled, the preview on screen says what it is, and Compare zooms to the focus point or a click. Thanks to @alanqchen (PR 864, [§1068](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1068-library-says-developing.md))!
 - On a Mac, the top bar sits in the window's title bar, leaving more height for the picture. Thanks to @nordqvist (PR 969, [§1078](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1078-the-top-bar-in-the-title-bar.md))!
+- A History row names the control it moved, such as "Vignette feather 75%" or "Film paper", not only its section. Thanks to @iblazhko (PR 1089, [§1087](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1087-a-history-row-names-its-control.md))!
 
 ### Develop
 

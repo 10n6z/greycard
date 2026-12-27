@@ -1,4 +1,4 @@
-# A history row names its control
+# §1087. A history row names its control (2026-12-27)
 
 Compress history ([§996](996-compress-history.md)) leaves a setting one
 step, and a section of several controls a step for each control moved
