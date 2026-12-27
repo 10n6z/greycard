@@ -253,10 +253,9 @@ the camera maker put in every raw file. That is what most people
 develop with.
 
 A DNG can carry more, and greycard applies some of it: the forward
-matrix made for the camera, and a phone's correction for its lens's
-dark corners. Not yet applied: a DNG's correction for lens
-distortion, and a phone's own color tables (a Pixel's look table),
-so the color is greycard's rather than the phone's. A phone's DNG
+matrix made for the camera, and a phone's corrections for its lens's
+dark corners and distortion. Not yet applied: a phone's own color
+tables (a Pixel's look table), so the color is greycard's rather than the phone's. A phone's DNG
 that carries its own tone rendering (its local tone mapping and tone
 curve, at its own exposure; a default curve where it brings none, as a
 Galaxy's does) opens with it on, under the switch
