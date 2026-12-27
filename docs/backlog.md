@@ -697,6 +697,14 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] METADATA's Author and Copyright show what the frame's XMP says
       where it says one, since exports carry that over the camera's (PR
       1066, issue 106)
+- [ ] All Collections, a row under COLLECTIONS that shows every frame in
+      any collection, each once (discussion 862)
+- [ ] A field in COLLECTIONS that finds a collection by its name, as Add
+      to collection's All collections... has (discussion 862)
+- [ ] New smart collection... on the + menu of COLLECTIONS, without
+      going through the filter bar first (discussion 862)
+- [ ] A smart collection built in a menu from rows of tests, joined by
+      and, or, and not, as Lightroom's is (discussion 862)
 
 ### Merge: HDR, panorama, and focus stacks
 
