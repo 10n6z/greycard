@@ -2645,10 +2645,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       takes seconds on a slow card (about 11 s at 60 MP on an
       integrated GPU), and a held move at 1:1 is still a whole print
       (issue 972)
-- [ ] Clarity, Texture, and Sharpen develop along the drag since
-      0.15.0, and on a slow card the handle stutters (60 to 220 ms a
-      frame where 0.14.1 gave 17); hold them until the slider pauses
-      on slow machines (issue 972)
+- [ ] The held Detail sliders' short pieces (§1081) are untimed on a
+      slow real card; if the handle still stutters there, hold Clarity,
+      Texture, and Sharpen until the slider pauses (issue 972)
 - [ ] The picture before the film kept on the card would save about
       a second a move on a slow card, for about 560 MB at 47 MP
       (issue 972)
