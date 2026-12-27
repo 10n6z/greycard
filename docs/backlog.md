@@ -74,10 +74,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       2026-12-16)
 - [ ] A tick all and an untick all in Fit this camera's look's list of
       groups (issue 706)
-- [ ] Fit this camera's look from a JPEG beside the raw (a maker's
-      desktop render such as X RAW Studio, Digital Photo Professional,
-      or NX Studio) as well as the embedded one, checked against an
-      embedded JPEG first (pixls 61420, 2026-12-20)
 - [ ] A soft shoulder when Exposure is raised on a JPEG, PNG, or TIFF,
       which clips at white today (§152); an unedited file stays as it is
       (discussion 926)

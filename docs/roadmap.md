@@ -126,6 +126,10 @@ What we mean to build, in no order within a theme.
       by a clean-room decoder from someone who has not read the DNG
       SDK's source, each fact's source written down; until then `.cube`
       is the way in (issue 334)
+- [ ] Fit this camera's look from a JPEG beside the raw (a maker's
+      desktop render such as X RAW Studio, Digital Photo Professional,
+      or NX Studio) as well as the embedded one, checked against an
+      embedded JPEG first (pixls 61420, 2026-12-20; issue 1059)
 
 ### Raw development: cameras, lenses, and image quality
 
