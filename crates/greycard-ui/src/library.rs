@@ -3684,7 +3684,7 @@ pub(crate) fn open_reader(st: &mut State, app: &App) {
             // Counted now: a reader that did not open when the index did
             // left the roots uncounted, and a pass that places nothing
             // (every root skipped at launch) counts nothing after.
-            crate::roots::recount(st);
+            crate::roots::recount(st, app);
             if st.views.index_error.as_deref() == Some(READER_UNAVAILABLE) {
                 st.views.index_error = None;
             }
@@ -4615,7 +4615,7 @@ pub(crate) fn told(app: &App, told: Told) {
             let mut st = state.borrow_mut();
             st.views.index_path = Some(path);
             open_reader(&mut st, app);
-            crate::roots::recount(&mut st);
+            crate::roots::recount(&mut st, app);
             crate::panel::collections::members_changed(&mut st, app);
             // The launch's folder, when it lies under a root, has its
             // root's tree once the index can be read.
@@ -4676,12 +4676,12 @@ pub(crate) fn told(app: &App, told: Told) {
                 back_online(&state, app, &path);
             }
             // A pass's last word counts the roots whatever its report says,
-            // one query a root: a pass that failed partway, or one taken up
+            // off this thread: a pass that failed partway, or one taken up
             // again that found its earlier batches' rows unchanged, wrote
             // rows its report does not name. One that names some is counted
             // by `background_done`.
             if !crate::roots::placed(&report) {
-                crate::roots::recount(&mut state.borrow_mut());
+                crate::roots::recount(&mut state.borrow_mut(), app);
             }
             // A merge reads the rows and the facets again with the
             // list; only without one are they read here.
@@ -4959,7 +4959,7 @@ pub(crate) fn told(app: &App, told: Told) {
             // its root's count and may add a folder to its tree.
             if !placed_in.is_empty() {
                 let mut st = state.borrow_mut();
-                crate::roots::recount(&mut st);
+                crate::roots::recount(&mut st, app);
                 for folder in &placed_in {
                     crate::tree::passed(&mut st, folder);
                 }
@@ -4997,7 +4997,7 @@ pub(crate) fn told(app: &App, told: Told) {
         Told::Moved(folders) | Told::NotWritten(folders) => {
             let mut st = state.borrow_mut();
             // A move from one root to another moves both counts.
-            crate::roots::recount(&mut st);
+            crate::roots::recount(&mut st, app);
             for folder in &folders {
                 crate::tree::passed(&mut st, folder);
             }
@@ -5010,7 +5010,7 @@ pub(crate) fn told(app: &App, told: Told) {
                 let mut st = state.borrow_mut();
                 // Counted here: a pass that moves nothing no longer
                 // counts the roots again after.
-                crate::roots::recount(&mut st);
+                crate::roots::recount(&mut st, app);
                 for folder in &folders {
                     crate::tree::passed(&mut st, folder);
                 }
