@@ -1733,6 +1733,18 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       hand (§1080)
 - [ ] New mask pressed while "finding the people..." is still working
       drops that part and leaves the message up (a review, 2026-12-26)
+- [ ] Undo of a preset that replaced the masks can leave the preset's
+      brush size on your own Quick Brush mask; only the next stroke is
+      affected (a review of §1079's follow-up)
+- [ ] A Quick Brush size changed just before its mask is deleted is lost
+      on Undo: the mask comes back with the size last saved
+- [ ] Joining two copies of a sidecar, one with its history compressed
+      and the other saved later with only a new brush size, keeps the
+      old size; the later copy's settings should be carried over in
+      `join_line` (a tried fix is in the review's files)
+- [ ] The golden ids have no edit with a Quick Brush, so nothing pins
+      how one is written or its state's id; add one at the next schema
+      bump
 
 ### Develop tools and film
 
