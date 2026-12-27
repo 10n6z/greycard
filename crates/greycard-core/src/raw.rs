@@ -781,7 +781,9 @@ pub struct RawFrame {
     pub model: String,
     /// The other names the same body is sold under (an EOS 850D is
     /// also an EOS Rebel T8i and an EOS Kiss X10i), as the decoder's
-    /// table of cameras gives them; empty for a body with one name.
+    /// table of cameras gives them, and its own as the EXIF spells it
+    /// where that is another name (a DC-G9 II is a DC-G9M2 there);
+    /// empty for a body with one name.
     pub other_names: Vec<String>,
     /// Full sensor dimensions of `samples`.
     pub width: usize,
@@ -1115,6 +1117,16 @@ pub fn camera_name(make: &str, model: &str) -> String {
     } else {
         format!("{make} {model}")
     }
+}
+
+/// A camera's name folded to its letters and digits, lowercase: how a
+/// camera profile's camera is compared with a frame's. "Z 5" and "Z5"
+/// are one name so, "EOS R6" and "EOS R6 Mark II" are not.
+pub fn folded_name(name: &str) -> String {
+    name.chars()
+        .filter(char::is_ascii_alphanumeric)
+        .map(|c| c.to_ascii_lowercase())
+        .collect()
 }
 
 /// A focal length: "50 mm".

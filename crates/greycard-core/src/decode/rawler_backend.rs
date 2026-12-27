@@ -287,10 +287,10 @@ struct Names {
     models: Vec<(String, String)>,
 }
 
-/// The bodies with more than one name. rawler's `Camera` keeps no
+/// Every body in the decoder's table. rawler's `Camera` keeps no
 /// aliases (its loader makes each alias a camera of its own), so we
 /// read them from the table it is built from, which it publishes.
-fn aliased_bodies() -> &'static [Names] {
+fn bodies() -> &'static [Names] {
     static BODIES: std::sync::OnceLock<Vec<Names>> = std::sync::OnceLock::new();
     BODIES.get_or_init(|| {
         let table = match ::rawler::decoders::CAMERAS_TOML.parse::<toml::Table>() {
@@ -311,19 +311,19 @@ fn aliased_bodies() -> &'static [Names] {
             .into_iter()
             .flatten()
             .filter_map(|c| c.as_table())
-            .filter_map(|c| {
-                let aliases = c.get("model_aliases")?.as_array()?;
+            .map(|c| {
+                let aliases = c.get("model_aliases").and_then(|a| a.as_array());
                 let mut models = vec![(text(c, "model"), text(c, "clean_model"))];
-                models.extend(aliases.iter().filter_map(|a| {
+                models.extend(aliases.into_iter().flatten().filter_map(|a| {
                     let a = a.as_array()?;
                     let name = |i: usize| a.get(i)?.as_str().map(|s| s.trim().to_string());
                     Some((name(0)?, name(1)?))
                 }));
-                (models.len() > 1).then(|| Names {
+                Names {
                     make: text(c, "make"),
                     clean_make: text(c, "clean_make"),
                     models,
-                })
+                }
             })
             .collect()
     })
@@ -335,25 +335,45 @@ fn aliased_bodies() -> &'static [Names] {
 /// the others, each both as the EXIF spells it and cleaned. Both, so
 /// a body named by its EXIF make ("NIKON CORPORATION") fits the same
 /// profiles as one named by its clean make: the EXIF model carries the
-/// make ("NIKON D800E") where the clean one does not. Empty for a body
-/// with one name, or one the table does not know.
+/// make ("NIKON D800E") where the clean one does not.
+///
+/// The body's own name in the spelling not given is there too, where
+/// the two are different names and not one spaced or cased another way
+/// ([`crate::raw::folded_name`]): Adobe names a DC-G9 II's profiles by
+/// its EXIF, "Panasonic DC-G9M2". The cleaned one comes with its make,
+/// since the EXIF's can be a company's whole name.
+///
+/// Empty for a body with one name, or one the table does not know.
 pub fn other_names(make: &str, model: &str) -> Vec<String> {
+    use crate::raw::folded_name;
     let same = |a: &str, b: &str| !b.is_empty() && a.trim().eq_ignore_ascii_case(b);
-    let Some(body) = aliased_bodies().iter().find(|b| {
-        (same(make, &b.make) || same(make, &b.clean_make))
-            && b.models
-                .iter()
-                .any(|(m, c)| same(model, m) || same(model, c))
-    }) else {
-        return Vec::new();
-    };
-    let mut out: Vec<String> = body
-        .models
-        .iter()
-        .filter(|(m, c)| !same(model, m) && !same(model, c))
-        .flat_map(|(m, c)| [m.clone(), c.clone()])
-        .filter(|n| !n.is_empty())
-        .collect();
+    let own = |(m, c): &(String, String)| same(model, m) || same(model, c);
+    let given = [folded_name(&format!("{make} {model}")), folded_name(model)];
+    let mut out = Vec::new();
+    for body in bodies() {
+        if !(same(make, &body.make) || same(make, &body.clean_make)) || !body.models.iter().any(own)
+        {
+            continue;
+        }
+        for names in &body.models {
+            let (exif, clean) = names;
+            if !own(names) {
+                out.extend([exif.clone(), clean.clone()]);
+                continue;
+            }
+            // A name is new when no spelling of the given one, with
+            // the make or without, folds to it.
+            let new = |n: &str| !given.contains(&folded_name(n));
+            if new(exif) && new(&format!("{make} {exif}")) {
+                out.push(exif.clone());
+            }
+            let cleaned = format!("{} {clean}", body.clean_make);
+            if !clean.is_empty() && new(&cleaned) {
+                out.push(cleaned);
+            }
+        }
+    }
+    out.retain(|n| !n.is_empty());
     out.sort();
     out.dedup();
     out
@@ -3224,6 +3244,91 @@ mod tests {
         assert!(other_names("Canon", "EOS R5").is_empty());
         assert!(other_names("Nikon", "EOS 850D").is_empty());
         assert!(other_names("", "").is_empty());
+    }
+
+    /// A body whose EXIF model is not its clean name goes by both, from
+    /// whichever it is given: a decoded frame's clean names, a probe's
+    /// EXIF ones.
+    #[test]
+    fn a_body_s_exif_name_is_one_of_its_names() {
+        for (make, exif, clean_make, clean) in [
+            ("Panasonic", "DC-G9M2", "Panasonic", "DC-G9 II"),
+            ("Panasonic", "DC-GH5M2", "Panasonic", "DC-GH5 II"),
+            ("Panasonic", "DMC-GX7MK2", "Panasonic", "DMC-GX7 II"),
+            ("Panasonic", "DC-GX7MK3", "Panasonic", "DC-GX7 III"),
+            ("Panasonic", "DC-FZ10002", "Panasonic", "DC-FZ1000M2"),
+            ("NIKON CORPORATION", "NIKON Z50_2", "Nikon", "Z 50 II"),
+            ("NIKON CORPORATION", "NIKON Z5_2", "Nikon", "Z 5 II"),
+        ] {
+            assert_eq!(other_names(clean_make, clean), [exif], "{clean}");
+            assert_eq!(
+                other_names(make, exif),
+                [format!("{clean_make} {clean}")],
+                "{exif}"
+            );
+        }
+        // A company's whole name in the EXIF make: the probe learns the
+        // short one, and the frame has nothing to learn.
+        assert_eq!(
+            other_names("OLYMPUS IMAGING CORP.", "E-30"),
+            ["Olympus E-30"]
+        );
+        assert!(other_names("Olympus", "E-30").is_empty());
+        // One name spaced and cased another way is not a second one.
+        assert!(other_names("Nikon", "Z 5").is_empty());
+        assert!(other_names("NIKON CORPORATION", "NIKON Z 5").is_empty());
+        assert!(other_names("Panasonic", "DC-G9").is_empty());
+    }
+
+    /// No name we give a body is another body's, over the whole table:
+    /// a profile taken for the wrong camera would be taken silently.
+    #[test]
+    fn no_body_is_given_another_body_s_name() {
+        use crate::raw::folded_name;
+        use std::collections::{BTreeMap, BTreeSet};
+        // Which clean names each body holds, and who owns each spelling.
+        let mut owners: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
+        for (i, b) in bodies().iter().enumerate() {
+            for (exif, clean) in &b.models {
+                for make in [&b.make, &b.clean_make] {
+                    for model in [exif, clean] {
+                        for n in [format!("{make} {model}"), model.clone()] {
+                            owners.entry(folded_name(&n)).or_default().insert(i);
+                        }
+                    }
+                }
+            }
+        }
+        let mut checked = 0;
+        for (i, b) in bodies().iter().enumerate() {
+            let own: BTreeSet<String> = b
+                .models
+                .iter()
+                .map(|(_, c)| folded_name(&format!("{} {c}", b.clean_make)))
+                .collect();
+            for (exif, clean) in &b.models {
+                for (make, model) in [(&b.make, exif), (&b.clean_make, clean)] {
+                    for n in other_names(make, model) {
+                        for full in [format!("{make} {n}"), n] {
+                            for &o in owners.get(&folded_name(&full)).into_iter().flatten() {
+                                // Two entries of one clean name are one
+                                // camera (a raw some firmware writes).
+                                let one = o == i
+                                    || bodies()[o].models.iter().any(|(_, c)| {
+                                        own.contains(&folded_name(&format!(
+                                            "{} {c}",
+                                            bodies()[o].clean_make
+                                        )))
+                                    });
+                                assert!(one, "{make} {model} goes by {full}, another body's");
+                                checked += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(checked > 100, "{checked}");
     }
 
     #[test]
