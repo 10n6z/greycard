@@ -90,6 +90,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Light's Auto on a TIFF, JPEG, PNG, or JPEG XL, greyed today on
       anything but a raw; its aim would need tuning for a picture
       already rendered (issue 421)
+- [ ] Fit this camera's look says why it scans: it learns a look from
+      your raws and their JPEGs, once, and the look is then in LOOK's
+      list (issue 941)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -475,6 +478,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       channel; kin to the luminance curve (discussion 1062)
 - [ ] While the curve's dropper is over the picture, a mark on the curve
       shows where that tone sits, before the click (discussion 1062)
+- [ ] Light's Auto does nothing while Film is on, and says so only in
+      the log: read the picture before the film, and aim its tone
+      sliders by where they act (issue 1081)
 
 ### Library, sidecars, culling, and search
 
@@ -828,6 +834,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       English (issue 935)
 - [ ] A 16-bit TIFF export is 8% larger than its raw samples; Deflate in
       place of LZW would save about 22% (research, 2026-12-24)
+- [ ] The export's notice goes by itself after a plain new name or a
+      chosen write-over, as after any other success; today both hold it
+      until Close (issue 1009)
 
 ### Speed and memory
 
