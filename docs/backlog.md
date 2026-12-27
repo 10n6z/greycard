@@ -2760,6 +2760,23 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A device lost after a develop is taken and before it is planned
       leaves the denoiser's pair resting until the next develop; memory
       only, no wrong picture (§1084)
+- [ ] The library's root counts freeze the window after every index
+      pass: each root's count reads the whole index, 21 s with 23 roots
+      and 435,000 files; one query for them all, off the window's thread
+      (Discord, 2026-12-27)
+- [ ] Opening or merging a list of 300,000 frames holds the window for a
+      minute: lay it out in pieces (Discord, 2026-12-27)
+- [ ] A root's row in Jobs fills its bar on a re-walk, by the files the
+      index already holds for it; no words needed (Discord, 2026-12-27)
+- [ ] An index pass cut short by a quit goes on from its folder at the
+      next launch; today it starts over, 4 hours on a USB disk (Discord,
+      2026-12-27)
+- [ ] The window draws about 96 frames a second for as long as a root is
+      indexed, likely the turning ring: find out, and slow it (Discord,
+      2026-12-27)
+- [ ] A list's read says folders "did not answer" when it ran out of its
+      6 s before asking them: tell the two apart in the log (Discord,
+      2026-12-27)
 
 ### Platforms, packaging, and code health
 
