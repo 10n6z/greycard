@@ -466,6 +466,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       by up to 4.5 8-bit steps, and on Portra 400, VISION3 50D, and
       Velvia 50 the mean swings about once a stop. Find whether the port
       or the profiles cause the swing, then keep the mean (PR 995)
+- [ ] How much the RGB point curve's contrast moves saturation, as a
+      control beside the curve, from color left alone to today's per
+      channel; kin to the luminance curve (discussion 1062)
+- [ ] While the curve's dropper is over the picture, a mark on the curve
+      shows where that tone sits, before the click (discussion 1062)
 
 ### Library, sidecars, culling, and search
 
