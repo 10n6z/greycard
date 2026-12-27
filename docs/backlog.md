@@ -2534,7 +2534,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       shared by a checkout's runs, so a test that writes there would
       leak, and its path's length still moves the window's layout
 - [ ] The tests' ad-hoc `temp_dir()` uses are not converted to the
-      `Scratch` drop guard (`rawler_backend.rs`, `lcp.rs`, and others)
+      `Scratch` drop guard (`rawler_backend.rs` and others)
 - [ ] The i915 error dump from issue 434 (Comet Lake, a 60 MP frame)
       shows the card hung inside one compute dispatch of ours, the
       context 30 s into its GPU time: one long dispatch, as §922
