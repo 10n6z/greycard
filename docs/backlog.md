@@ -969,6 +969,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       Patcher freezes the whole Mac at a raw's first develop on the
       card, with no error in the log; --cpu-ops avoids it. The patched
       driver or the memory, not known (issue 1037)
+- [ ] A test that exports a small CFA DNG and a 16-bit TIFF of the
+      test's own writing through greycard export, over the whole range
+      of each Light slider, and holds the 16-bit results to kept ones on
+      Linux (PR 1096)
 
 ### The interface
 
