@@ -459,7 +459,7 @@ Requests nobody has agreed to yet. A line here is not a promise.
       paper, with groups or labels of the user's own, and a preview of
       a stock on hover in its menu (asked 2026-12-21).
 - [ ] A film reference white balance beside As shot, so the film's own
-      daylight balance sets the white (issue 255)
+      daylight balance sets the white (issues 255 and 1078)
 - [ ] One scratch clicked and traced along its line, before finding them
       all; dust found in density ahead of the Negative stage, small
       spots healed there (research, 2026-12-23)
@@ -950,6 +950,13 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A GPU lost again under --cpu-ops starts greycard once more drawing
       in software, the rung a refused device already has (§781), rather
       than saving and quitting (issue 951)
+- [ ] A switch in Settings to develop on the CPU, as --cpu-ops does for
+      one run, for a graphics card that freezes or misbehaves (issue
+      1037)
+- [ ] A Radeon Pro 455 (2 GB) on macOS 15 through OpenCore Legacy
+      Patcher freezes the whole Mac at a raw's first develop on the
+      card, with no error in the log; --cpu-ops avoids it. The patched
+      driver or the memory, not known (issue 1037)
 
 ### The interface
 
