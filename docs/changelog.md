@@ -31,6 +31,7 @@ design note behind it.
 - Hold Alt while dragging a tone slider or Dehaze to see what clips, per channel, or drag the RGB histogram to adjust tones. Thanks to @alanqchen (PR 960, [§1069](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1069-what-clips-shown-in-the-pictures-place.md))!
 - A refined luminance mask no longer follows the Exposure slider while the Light section is switched off, in the window and in exports.
 - Fill frame, a new mask shape, covers the whole picture in one press. Thanks to @jakepfaffenroth (PR 950, [§1074](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1074-a-fill-frame-shape.md))!
+- Stepping to a frame that uses AI Denoise is quicker: the next frame's denoise runs ahead while the card is idle ([§1076](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1076-the-next-frame-is-denoised-ahead.md)).
 
 ### Library
 

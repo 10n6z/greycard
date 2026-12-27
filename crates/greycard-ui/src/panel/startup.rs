@@ -1193,6 +1193,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         &app,
         crate::gpu_lost::offer(cli.cpu_ops, cli.after_device_loss, cli.gpu_retried),
     );
+    if crate::gpu_lost::no_run_ahead_after(cli.after_device_loss, cli.gpu_retried) {
+        greycard_ai::runtime::HELD.put_ahead_off("the card was lost before this start");
+    }
 
     // Frames drawn, said in the log on a timer from launch: a report
     // of a GPU or memory kept busy by an idle window names the cause.

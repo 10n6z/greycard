@@ -17,6 +17,9 @@ use greycard_core::picture::{Picture, decode_picture_path, is_picture_path};
 use greycard_core::raw::{Shot, ShotSummary};
 use greycard_library::thumbs::{Tag, Thumb, Thumbs};
 
+mod ahead;
+#[cfg(test)]
+mod ahead_tests;
 mod base;
 mod decode;
 mod depth;
@@ -1161,6 +1164,18 @@ struct Queue {
     /// (`Ai::unet_by_test`).
     #[cfg(test)]
     unet_by_test: Option<(usize, u64)>,
+    /// A test's denoiser in the open frame's models, its tiling, and the
+    /// disk cache its answers go in.
+    #[cfg(test)]
+    denoiser_by_test: Option<(
+        crate::ai::DenoiserByTest,
+        greycard_ai::denoise::Tiling,
+        greycard_ai::DenoiseCache,
+    )>,
+    /// Which of the worker's other models a test has it hold: those of a
+    /// person looked for, of a set, and of the masks of frames not open.
+    #[cfg(test)]
+    others_by_test: Option<[bool; 3]>,
     /// Each of the open frame's fills begun, by name, and the side it
     /// ran at, for a test.
     #[cfg(test)]
@@ -1181,6 +1196,9 @@ struct Queue {
     /// frame's masks are read from and made with, as a test has them.
     #[cfg(test)]
     models_by_test: Option<greycard_ai::Store>,
+    /// The learned denoiser a prefetch asks, in place of the worker's.
+    #[cfg(test)]
+    denoises_by_test: Option<Box<dyn DenoisesByTest>>,
     /// The next open holds once its file is read, before what it read
     /// is said: it tells the first, then waits on the second.
     #[cfg(test)]
@@ -1193,6 +1211,14 @@ struct Queue {
     /// picture comes in as it runs.
     #[cfg(test)]
     settle_fails_by_test: Option<Job>,
+}
+
+/// A test's learned denoiser for the neighbors
+/// ([`ahead::Denoises`]), told whether a run is allowed before each
+/// prefetch.
+#[cfg(test)]
+trait DenoisesByTest: ahead::Denoises + Send {
+    fn may_run(&mut self, run: bool);
 }
 
 /// Where a test has an open panic: in the read of its file, once it

@@ -1064,3 +1064,41 @@ fn an_aside_is_the_edits_own_develop_to_the_byte() {
         rig.end();
     }
 }
+
+/// The network runs ahead only once the open frame's whole sharpen is
+/// made: not while it waits for the Original to go, however long the
+/// window is quiet.
+#[test]
+fn no_network_runs_ahead_before_the_settle() {
+    use super::ahead_tests::{Network, learned_edit, neighbor, raws, until};
+    use std::sync::atomic::Ordering;
+    let Some(rig) = Rig::new(Some(FIT), "Cam", false) else {
+        skipped("the settle and the network ahead");
+        return;
+    };
+    let (dir, p) = raws("settle-ahead", &["st-ah-B.dng"]);
+    let (net, seen) = Network::new(false);
+    rig.worker.denoises_by_test(Box::new(net));
+    rig.worker.queue.0.lock().unwrap().develop_on_fill_ask = Some(Job::DevelopAside {
+        edit: twenty(),
+        generation: 3,
+        turn: 0,
+        of: None,
+    });
+    rig.worker.send(develop(&clarity(0.4), 2));
+    assert_eq!(rig.next().developed().map(|d| d.0), Some(2));
+    assert_eq!(rig.next().developed().map(|d| d.0), Some(3));
+    rig.worker.neighbors(
+        1,
+        Heading::steady(Side::Next),
+        vec![neighbor(&p[0], learned_edit(), Side::Next, 1)],
+    );
+    rig.quiet();
+    assert_eq!(seen.begun.load(Ordering::SeqCst), 0, "the settle waits");
+    rig.worker.send(develop(&twenty(), 4));
+    until("run after the settle", || {
+        seen.begun.load(Ordering::SeqCst) == 1
+    });
+    rig.end();
+    crate::testing::remove_dir_retry(&dir);
+}

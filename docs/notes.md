@@ -1087,3 +1087,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1073. An unchanged folder costs a listing](notes/1073-an-unchanged-folder-costs-a-listing.md) (2026-12-26)
 - [§1074. A Fill frame shape](notes/1074-a-fill-frame-shape.md) (2026-12-24)
 - [§1075. A develop refuses a hard link to its source](notes/1075-a-develop-refuses-a-hard-link-to-its-source.md) (2026-12-26)
+- [§1076. The next frame is denoised ahead](notes/1076-the-next-frame-is-denoised-ahead.md) (2026-12-26)

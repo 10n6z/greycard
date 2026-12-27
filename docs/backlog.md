@@ -847,14 +847,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       is not to take it on (issue 927, 2026-12-24)
 - [ ] A Vulkan pipeline cache kept on disk, for drivers that keep none
       of their own (research, 2026-12-22)
-- [ ] The next frames prepared ahead when their edits use the learned
-      denoiser and its result is in the disk cache: today every such
-      frame is skipped. On a miss the model is not run, and the decode
-      is kept (issue 970)
-- [ ] The learned denoiser run ahead for the next frame while the open
-      one is looked at, on a miss: on a 4 GB card a 24 MP frame's first
-      open takes about 30 s (512 tiles), and a second Discord report of
-      slow steps through a batch was this (0.14.1, GTX 1650 SUPER)
 
 ### Platforms, packaging, and code health
 
@@ -2667,6 +2659,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       as for a CR3 or RAF
 - [ ] Segments on a frame with headroom still copies the whole frame for
       the CA fit when nothing is clipped (`without_headroom`, PR 1053)
+- [ ] A denoise run ahead handed to the open that wants it, where today
+      the open restarts it: a slow card can lose 30 s of work at second
+      29 (§1076)
+- [ ] A run ahead whose model load fell back to the CPU leaves that copy
+      for the user's next denoise (`ai/card.rs`, §1076 review); and no
+      test yet covers a run ahead with masks pending, fills due, or full
+      quiet at the start
 
 ### Platforms, packaging, and code health
 
