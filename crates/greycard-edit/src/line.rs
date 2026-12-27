@@ -215,16 +215,19 @@ impl Written {
         (under % 4 != self.shown_for && edit.placed()) || edit.needs_frame()
     }
 
-    /// Whether two states are written the same.
+    /// Whether two states are written the same, a Quick Brush's
+    /// settings with them, which an edit's own comparison leaves out.
     fn same(&self, shown: &Edit, other: &Self, other_shown: &Edit) -> bool {
         let (a, b) = (self.parts(shown), other.parts(other_shown));
-        a.0 % 4 == b.0 % 4 && {
-            if a.1.placed_under == b.1.placed_under {
-                a.1 == b.1
-            } else {
-                self.edit(shown) == other.edit(other_shown)
+        a.0 % 4 == b.0 % 4
+            && {
+                if a.1.placed_under == b.1.placed_under {
+                    a.1 == b.1
+                } else {
+                    self.edit(shown) == other.edit(other_shown)
+                }
             }
-        }
+            && a.1.same_brush_settings(b.1)
     }
 
     /// The shown copy `shown` given the sources `sources` keeps for its
@@ -3648,7 +3651,8 @@ impl Line {
 /// Whether `a` and `b` differ, as their fields are written, in fields
 /// that are true or false and nothing else: a field one has and the
 /// other leaves out at its default counts when it is one of those.
-/// The process each was made under is no difference.
+/// The process each was made under is no difference, nor are a Quick
+/// Brush's settings.
 fn switches_only(a: &Edit, b: &Edit) -> bool {
     use serde_json::Value;
     fn same_but_switches(a: Option<&Value>, b: Option<&Value>) -> bool {
@@ -3668,7 +3672,10 @@ fn switches_only(a: &Edit, b: &Edit) -> bool {
             _ => false,
         }
     }
-    let (Ok(mut a), Ok(mut b)) = (serde_json::to_value(a), serde_json::to_value(b)) else {
+    let (Ok(mut a), Ok(mut b)) = (
+        serde_json::to_value(&*a.with_bare_brushes()),
+        serde_json::to_value(&*b.with_bare_brushes()),
+    ) else {
         return false;
     };
     for v in [&mut a, &mut b] {

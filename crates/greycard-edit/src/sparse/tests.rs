@@ -470,6 +470,7 @@ fn ids_made_at_schema_10_are_made_alike_by_every_build() {
         );
         let back: Edit = serde_json::from_str(text).unwrap();
         assert_eq!(back, *edit, "{name}: reads back as written");
+        assert!(back.same_brush_settings(edit), "{name}: its brushes");
     }
 }
 

@@ -159,7 +159,7 @@ fn an_export_is_noted_on_its_state_after_the_settings_moved() {
     let mut s = Sidecar::default();
     s.record(painted(1, 0.05));
     let exported = s.current().clone();
-    s.keep_brush_settings(&painted(1, 0.2));
+    assert!(s.keep_brush_settings(&painted(1, 0.2)));
     let record = Exported {
         file: "/out/a.jpg".into(),
         at: 1,
@@ -222,4 +222,34 @@ fn an_unknown_brush_s_id_is_written_back_as_it_was() {
         serde_json::json!({"id": "custom/Søft glow 7", "opacity": 0.4})
     );
     assert_eq!(json, s.to_json());
+}
+
+/// Two sidecars are equal when their files are, settings and all: what
+/// decides a write must see a size that moved alone.
+#[test]
+fn sidecars_with_other_settings_are_not_equal() {
+    let mut a = Sidecar::default();
+    a.record(painted(1, 0.05));
+    let mut b = a.clone();
+    assert!(b.keep_brush_settings(&painted(1, 0.2)));
+    assert_eq!(a.current(), b.current(), "the same picture");
+    assert_ne!(a, b);
+}
+
+/// A mask switched off and on is no step, a size set between or not.
+#[test]
+fn a_switch_flipped_back_after_a_size_is_no_step() {
+    let mut s = Sidecar::default();
+    s.record(painted(1, 0.05));
+    let states = s.states();
+    let mut live = s.current().clone();
+    live.adjustments[0].enabled = false;
+    assert!(s.line_mut(None).unwrap().record_rested(live.clone(), &[]));
+    live.adjustments[0].quick_brush.as_mut().unwrap().radius = 0.2;
+    assert!(s.keep_brush_settings(&live));
+    live.adjustments[0].enabled = true;
+    s.line_mut(None).unwrap().record_rested(live, &[]);
+    assert_eq!(s.states(), states);
+    assert!(s.current().adjustments[0].enabled);
+    assert_eq!(brush(s.current()).radius, 0.2);
 }
