@@ -1093,3 +1093,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1079. Quick Brushes](notes/1079-quick-brushes.md) (2026-12-26)
 - [§1080. The models' weights off system memory](notes/1080-the-models-weights-off-system-memory.md) (2026-12-26)
 - [§1081. Short pieces while a Detail slider is held](notes/1081-short-pieces-while-a-detail-slider-is-held.md) (2026-12-26)
+- [§1082. An export's Make and Model as the camera wrote them](notes/1082-an-exports-make-and-model-as-the-camera-wrote-them.md) (2026-12-26)

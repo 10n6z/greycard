@@ -816,11 +816,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       goes, beside each original staying the default; choosing an Output
       folder then keeps the Subfolder (issue 1013; with the folder kept
       per preset, discussion 774)
-- [ ] An export's EXIF Make and Model as the camera wrote them ("RICOH
-      IMAGING COMPANY, LTD.", "PENTAX KP"), not the decoder's tidied
-      names, for every maker's raws; the library, lens matching, and
-      file names keep the tidied ones; a linear DNG's checked apart,
-      since it is read back by them (issue 1060)
 
 ### Speed and memory
 
@@ -2457,6 +2452,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       a JPEG, PNG, or TIFF opened by hand passes no such check (§1053)
 - [ ] Tell jixel its LICENSE omits the JPEG XL Project's copyright (a
       public post, the owner's to make)
+- [ ] One body shows as two cameras in the library's Camera filter, its
+      raws under the tidied name and its JPEGs, TIFFs, and exports under
+      the camera's own: tidy a picture's camera name at the index as a
+      raw's is (`decode::cleaned_camera`), with a reread of the rows
+      there (§1082)
+- [ ] For the 0.15 line, §1082's engine test needs rewriting like the
+      lens test beside it (no JPEG XL there, and the writer's older
+      names): the pick applies clean and the test does not compile
 
 ### Speed and memory
 

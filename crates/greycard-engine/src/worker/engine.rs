@@ -1459,6 +1459,9 @@ pub(super) fn run(
                                     settings: set.settings.clone(),
                                     source: opened_path.clone(),
                                     metadata: metadata.clone(),
+                                    camera: input
+                                        .as_ref()
+                                        .and_then(|i| i.identity().2.camera.clone()),
                                     time_shift: frame.time_shift,
                                     said: (*frame.said).clone(),
                                 },

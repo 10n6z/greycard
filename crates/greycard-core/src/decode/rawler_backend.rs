@@ -19,8 +19,8 @@ use super::Decoder;
 use super::buffers::{Filled, Permit, Taken};
 use crate::error::{Error, Result};
 use crate::raw::{
-    BlackDeltas, Calibration, CfaColor, CfaPattern, DngTags, LevelPattern, Levels, Mosaic,
-    Orientation, RawFrame, Rect, Samples, SensorLayout, Shot,
+    BlackDeltas, Calibration, CameraTags, CfaColor, CfaPattern, DngTags, LevelPattern, Levels,
+    Mosaic, Orientation, RawFrame, Rect, Samples, SensorLayout, Shot,
 };
 
 /// rawler's decoder of `source`, once its directories are judged to
@@ -1750,7 +1750,10 @@ fn decode_source(source: &RawSource) -> Result<(RawFrame, RawMetadata)> {
     {
         frame.orientation = o;
     }
-    frame.shot = shot_of(&metadata);
+    frame.shot = Shot {
+        camera: frame.shot.camera.take(),
+        ..shot_of(&metadata)
+    };
     // A DNG with no crop develops whole, and its mask's frame is of
     // that whole; any other raw's frame is kept only for its crop.
     let dng = decoder.format_hint() == ::rawler::decoders::FormatHint::DNG;
@@ -2220,6 +2223,9 @@ pub(crate) fn shot_of(metadata: &RawMetadata) -> Shot {
     }
     let exif = &metadata.exif;
     Shot {
+        // The metadata's names are the tidied ones; the decode has the
+        // file's ([`frame_from_rawler`]).
+        camera: None,
         lens_make: text(&exif.lens_make)
             .or_else(|| metadata.lens.as_ref().map(|l| l.lens_make.clone())),
         lens_model: text(&exif.lens_model)
@@ -2536,6 +2542,8 @@ pub fn frame_from_rawler(image: RawImage) -> Result<RawFrame> {
     };
 
     let RawImage {
+        make,
+        model,
         clean_make,
         clean_model,
         width,
@@ -2580,7 +2588,10 @@ pub fn frame_from_rawler(image: RawImage) -> Result<RawFrame> {
         calibrations,
         crop,
         orientation,
-        shot: Default::default(),
+        shot: Shot {
+            camera: CameraTags::new(&make, &model),
+            ..Default::default()
+        },
         dng: DngTags::default(),
     };
     frame.validate()?;
@@ -9679,7 +9690,7 @@ fn probe_unguarded(path: &Path) -> Result<Probe> {
     probe_source(&mapped(path)?)
 }
 
-fn probe_source(source: &RawSource) -> Result<Probe> {
+pub(crate) fn probe_source(source: &RawSource) -> Result<Probe> {
     let decoder = decoder_of(source).map_err(decoder_error)?;
     let metadata = metadata_of(decoder.as_ref(), source, &RawDecodeParams::default())
         .map_err(decoder_error)?;
