@@ -2298,6 +2298,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] New folder's name check and the making of the folder run on the
       window's thread and can stall on a slow share: move them to the
       worker (PR 931)
+- [ ] A Lightroom catalog imported again makes a second copy of a
+      collection since moved or renamed: it is matched by set and name
+      (a read of PR 1064)
+- [ ] Two windows on one library: a collection's set or name changed in
+      one is written back by the other's next save, which joins only the
+      frames (a read of PR 1064)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -2936,6 +2942,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The FXC guard reports a component write by an index passed in as
       an argument, even when the caller passes its loop's counter: it
       does not follow arguments (PR 1052)
+- [ ] The test `a_relative_folder_is_asked_as_an_absolute_one` fails in
+      a checkout whose path has a space: its mount table needs the space
+      escaped (a read of PR 1063)
 
 ### The interface
 
