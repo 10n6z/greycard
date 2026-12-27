@@ -110,6 +110,7 @@ globs = [
     "LICENSE",
     "about.toml",
     "deny.toml",
+    ".cargo/audit.toml",
     ".github/**",
     "hooks/**",
     "packaging/**",

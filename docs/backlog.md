@@ -2998,6 +2998,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       xtrans_blend.rs, and film_frame.rs use the shared helper
       wgsl_layout::assert_laid_out, once PR 1073 is merged (PRs 1084 and
       1085)
+- [ ] Take the zbus exception (RUSTSEC-2026-0724) out of deny.toml and
+      .cargo/audit.toml; waits on Slint and accesskit moving to zbus 6
 
 ### The interface
 
