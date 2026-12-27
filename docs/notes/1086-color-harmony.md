@@ -1,4 +1,4 @@
-# Color harmony for the grading wheels
+# §1086. Color harmony for the grading wheels (2026-12-27)
 
 COLOR GRADING gets a Harmony menu. A rule (Monochromatic, Analogous,
 Complementary, Split complementary, Triad) sets the hues of the other

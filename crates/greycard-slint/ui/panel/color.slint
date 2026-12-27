@@ -844,9 +844,9 @@ export component GradingSection inherits Section {
         link: root.grade-links[root.grade-big];
         // Spoken by a screen reader: the color grading wheel shown large
         accessible-label: !self.link.linked ? @tr("Enlarged wheel")
-            // The color grading wheel shown large, the one its harmony is set from
+            // The enlarged grading wheel, the one its harmony is set from
             : self.link.anchor ? @tr("Enlarged wheel, linked, the anchor")
-            // The color grading wheel shown large, {} its hue from the harmony's anchor, as +150°
+            // The enlarged grading wheel; {} is its hue from the anchor, as +150°
             : @tr("Enlarged wheel, linked at {}", self.link.offset);
         pressed(x, y, shift, control) => { root.grade-press(root.grade-big, x, y, shift, control); }
         moved(x, y, shift, control) => { root.grade-move(root.grade-big, x, y, shift, control); }
@@ -882,9 +882,9 @@ export component GradingSection inherits Section {
                 link: link;
                 // Spoken by a screen reader: the color grading wheel for {}
                 accessible-label: !link.linked ? @tr("{} wheel", name)
-                    // The color grading wheel for {}, the one its harmony is set from
+                    // The grading wheel for {}, the one its harmony is set from
                     : link.anchor ? @tr("{} wheel, linked, the anchor", name)
-                    // The color grading wheel for {0}, {1} its hue from the harmony's anchor, as +150°
+                    // The grading wheel for {0}; {1} is its hue from the anchor, as +150°
                     : @tr("{0} wheel, linked at {1}", name, link.offset);
                 pressed(x, y, shift, control) => { root.grade-press(i, x, y, shift, control); }
                 moved(x, y, shift, control) => { root.grade-move(i, x, y, shift, control); }
@@ -999,9 +999,9 @@ export component GradingSection inherits Section {
             height: harmony-menu.height;
             enabled: root.grading-enabled;
             icon: @image-url("../icons/arrow-left-right.svg");
-            // Color grading: the button beside Harmony; {} the wheel to link in place of the one linked now
+            // Beside Harmony; {} is the wheel to link in place of the linked one
             words: root.grade-harmony.free >= 0 ? @tr("Pair {} instead", root.names[root.grade-harmony.free])
-                // Color grading: the button beside Harmony; {0} and {1} two wheels that trade hues
+                // Beside Harmony; {0} and {1} are two wheels that trade hues
                 : @tr("Swap {0} and {1}", root.names[root.grade-harmony.first], root.names[root.grade-harmony.second]);
             clicked => { root.grade-swap(); }
         }

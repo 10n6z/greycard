@@ -1953,6 +1953,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The backslash's Original paler than History's Original row on a
       GFX 100S raw, in 0.14.1 and 0.15.0, with no preset or XMP:
       reproduce on the reporter's raw (issue 843)
+- [ ] The Film tab on a JPEG or TIFF shows NEGATIVE alone and does not
+      say that FILM needs a raw; it wants words (issue 1093)
 
 ### Library, sidecars, culling, and search
 
@@ -3006,6 +3008,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       picture (`picture_copies`, `picture_cost`) that its thumbnail no
       longer makes, so a huge float TIFF waits or is refused a little
       sooner than it needs to (PR 1075)
+- [ ] A translator's comment in a .slint file over about 76 characters
+      breaks scripts/translations.sh: the extractor wraps it without the
+      `#.` and msgcat stops; a check for it in CI's catalogs job, which
+      passed PR 842 with four such comments
 
 ### The interface
 
