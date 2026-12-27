@@ -1754,6 +1754,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The golden ids have no edit with a Quick Brush, so nothing pins
       how one is written or its state's id; add one at the next schema
       bump
+- [ ] Subject on an ARM64 CPU, leftovers (§1083): nothing has run on
+      ARM64, so a tester's Subject, Background, and People masks are the
+      proof (issue 1068); CI has no ARM64 test leg; the user guide and
+      README say AI features run on the CPU there with no word that it
+      is untried for each mask; the option goes when the runtime reaches
+      1.31, which fixes the fusion itself
 
 ### Develop tools and film
 
