@@ -88,6 +88,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Fit this camera's look says why it scans: it learns a look from
       your raws and their JPEGs, once, and the look is then in LOOK's
       list (issue 941)
+- [ ] Uniformity in Point color: the hue, saturation, and luminance in
+      the range each pulled toward the picked color by its own amount,
+      the skin's texture and shading kept, inside a Skin or Facial skin
+      mask too, as Capture One's skin tone tool (discussion 1100)
 
 ### Raw development: cameras, lenses, and image quality
 
