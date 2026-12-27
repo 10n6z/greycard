@@ -182,7 +182,8 @@ device points survive the export (§501, §505, §506).
 **The shelf** (`worker/shelf.rs`). When another frame is opened, the
 base of the frame left goes on the shelf, with its patched picture,
 its learned pair, and its raw's decode, and an open of that frame
-takes it back (§378, §956). The prefetch (`worker/prefetch.rs`) puts
+takes it back (§378, §956); a frame left with its denoiser off is
+shelved without the pair (§1084). The prefetch (`worker/prefetch.rs`) puts
 the bases of the frames around the open one there ahead of their
 opens (§379). Where such a frame's edit asks for the learned denoiser,
 and the denoiser, though installed, gives no answer ahead of the open
