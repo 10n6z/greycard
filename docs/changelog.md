@@ -143,6 +143,8 @@ design note behind it.
 - Renaming a file to a name another stack holds no longer puts one frame in two stacks.
 - Taking a virtual copy out of the open collection now lands on the next copy, not its original.
 - Stop now ends the reading of a Lightroom catalog, and a damaged catalog, XMP, or preset is refused sooner.
+- Two greycard windows saving their filters at once no longer write into one temporary file. Thanks to @BliksemNr1 (PR 1077)!
+- Making the thumbnail of a float TIFF no longer copies the whole picture first. Thanks to @BliksemNr1 (PR 1075)!
 
 ### Export
 

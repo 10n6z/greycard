@@ -1331,10 +1331,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A HEIF whose embedded preview will not decode, what is left (issue
       479): each tile decodes the whole picture, 2.5 s and 500 to 770 MB
       for a 33 MP frame, eight at once on a 16-thread machine; the next
-      fitting thumbnail tried before the picture; the float path's
-      second copy in the thumbnail (`to_rgb32f` on one already float)
-      dropped; a cap on whole-picture decodes at once; the size mismatch
-      reported to libheif with a sample
+      fitting thumbnail tried before the picture; a cap on whole-picture
+      decodes at once; the size mismatch reported to libheif with a
+      sample
 - [ ] A Sony `.HIF`'s range flag: libheif's `autocorrect_broken_input`
       names Sony files whose `colr` box and HEVC stream disagree on full
       or limited range, and we decode with it off; needs a sample to see
@@ -2431,10 +2430,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       Windows a held rename is retried for up to 1.8 s without proving
       our stale copy again; a link that appears at a free name at the
       last moment is written through; the last-resort rename, on a
-      volume with neither no-replace method, has a gap of two calls
-      and is not logged; nothing run on Windows or macOS, nor on
-      network, FUSE, or exFAT volumes; no test of the hard-link
-      fallback or the 100-try bound
+      volume with neither no-replace method, has a gap of two calls and
+      is not logged; nothing run on Windows or macOS, nor on network,
+      FUSE, or exFAT volumes; no test of the 100-try bound
 - [ ] `greycard export` under Overwrite if changed adds a copy at each
       run that keeps no record (`--no-sidecars`, or a setting in place
       of the frame's edit); a refusal needs its words agreed (§1024)
@@ -2872,8 +2870,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       a set queued in both runs twice; a merge needs a lasting id an
       entry and a claim on each while it runs
 - [ ] Fixed-name temporary files two editors could cross, in
-      `panel/filter_presets.rs`, `ai/rasters.rs`, and
-      `greycard-ai/src/cache.rs`; the export queue's is per process
+      `ai/rasters.rs` and `greycard-ai/src/cache.rs`; the export queue's
+      is per process
 - [ ] The settings file's other ways to be written over (a review,
       2026-12-21): one missing for a moment at the start reads as a
       first run; one that will not parse and cannot be moved aside;
@@ -3009,6 +3007,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       1085)
 - [ ] Take the zbus exception (RUSTSEC-2026-0724) out of deny.toml and
       .cargo/audit.toml; waits on Slint and accesskit moving to zbus 6
+- [ ] The decode gate still counts a second copy for an RGB float
+      picture (`picture_copies`, `picture_cost`) that its thumbnail no
+      longer makes, so a huge float TIFF waits or is refused a little
+      sooner than it needs to (PR 1075)
 
 ### The interface
 
