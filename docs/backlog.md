@@ -476,9 +476,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Light's Auto does nothing while Film is on, and says so only in
       the log: read the picture before the film, and aim its tone
       sliders by where they act (issue 1081)
-- [ ] A Heal over a soft gradient follows it: take the slope of the
-      surroundings off before the blur and put it back after; today one
-      side comes out too dark and the other too light (issue 1091)
 
 ### Library, sidecars, culling, and search
 
@@ -1957,6 +1954,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       still accepted with a wrong answer about as often as before, the
       hints are provisional words, and no real photo was tried
       (2026-12-27)
+- [ ] Heal (§1089): a much brighter band just past the rim can leave a
+      dark, tinted smear; limit the slope where the surroundings are not
+      a plane (36 of 2248 clean spots visibly worse, 253 better)
+      (2026-12-27)
+- [ ] Heal (§1089): a long stroke takes its light from its length, and
+      beside an edge comes out darker on that side; a sigma from the
+      stroke's width (2026-12-27)
 
 ### Library, sidecars, culling, and search
 

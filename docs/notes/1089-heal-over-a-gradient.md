@@ -1,4 +1,4 @@
-# A Heal over a gradient (2026-12-27)
+# §1089. A Heal over a gradient (2026-12-27)
 
 Issue 1091: a Heal in a sky or on a plain wall left a visible step.
 
@@ -87,6 +87,16 @@ A Heal has no GPU path, so there is none to keep in step.
 
 ## What is left
 
+- A much brighter band just past the rim can tilt the slope too far and
+  leave a dark, tinted smear where the blur alone was clean: each
+  channel tilts by itself and stays inside the surroundings' range, so
+  the hold does not catch it. Healing 2248 clean spots on three raws,
+  the review found the slope visibly better at 253 and visibly worse at
+  36. A limit on the slope where the surroundings are not a plane is
+  the next step.
+- A long stroke beside an edge, healed from clean sky, comes out darker
+  along the side near the edge than before (largest error 0.126 to
+  0.201 on a sky of 0.5).
 - A glow is still off by a third to a half of what it was: the slope is a
   plane, and a glow curves.
 - A long stroke's sigma follows its length, not its width (§847's
