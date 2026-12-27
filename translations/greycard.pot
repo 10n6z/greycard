@@ -3169,6 +3169,11 @@ msgstr ""
 msgid "Depth"
 msgstr ""
 
+#. Add a shape: a mask over all of the picture
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Fill frame"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/match-sheet.slint
 msgid "Fit this camera's look"
 msgstr ""

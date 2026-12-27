@@ -1,4 +1,4 @@
-# A Fill frame shape (2026-12-24)
+# §1074. A Fill frame shape (2026-12-24)
 
 A mask over all of the picture had to be brushed in, or made by
 inverting a shape too small to see. **Fill frame**, under **Add a

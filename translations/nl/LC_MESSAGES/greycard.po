@@ -3411,6 +3411,14 @@ msgstr "Alle kleding"
 msgid "Depth"
 msgstr "Diepte"
 
+# draft
+#. Add a shape: a mask over all of the picture
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "All frames"
+msgid "Fill frame"
+msgstr "Alle foto's"
+
 #: crates/greycard-slint/ui/panel/match-sheet.slint
 msgid "Fit this camera's look"
 msgstr "De look van deze camera aanpassen"

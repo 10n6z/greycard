@@ -3375,6 +3375,14 @@ msgstr "衣服全体"
 msgid "Depth"
 msgstr "奥行き"
 
+# draft
+#. Add a shape: a mask over all of the picture
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "All frames"
+msgid "Fill frame"
+msgstr "すべての写真"
+
 #: crates/greycard-slint/ui/panel/match-sheet.slint
 msgid "Fit this camera's look"
 msgstr "このカメラにルックをフィット"

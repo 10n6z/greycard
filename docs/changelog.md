@@ -30,6 +30,7 @@ design note behind it.
 - Camera Match no longer mixes Fujifilm frames shot at different white balance shifts, except on bodies whose raw already carries it. Thanks to @farewell-ladmin (PR 959, [§1063](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1063-fujifilm-white-balance-shift-is-of-the-look.md))!
 - Hold Alt while dragging a tone slider or Dehaze to see what clips, per channel, or drag the RGB histogram to adjust tones. Thanks to @alanqchen (PR 960, [§1069](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1069-what-clips-shown-in-the-pictures-place.md))!
 - A refined luminance mask no longer follows the Exposure slider while the Light section is switched off, in the window and in exports.
+- Fill frame, a new mask shape, covers the whole picture in one press. Thanks to @jakepfaffenroth (PR 950, [§1074](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1074-a-fill-frame-shape.md))!
 
 ### Library
 
@@ -139,6 +140,7 @@ design note behind it.
 - A command-line export fails a moved photo whose edit is still at the old place, instead of exporting it without the edit.
 - Edit in now says when an app that takes a TIFF will not start. Thanks to @Bokehlicious (PR 992, [§1064](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1064-a-tiff-app-that-will-not-start-is-said.md))!
 - A version with a long name no longer fails to export when its file's name is long too. Thanks to @Bokehlicious (PR 999, [§1072](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1072-a-long-version-name-still-exports.md))!
+- `greycard develop` refuses to write over a hard link to the file it develops, on Linux and macOS. Thanks to @Bokehlicious (PR 1036, [§1075](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1075-a-develop-refuses-a-hard-link-to-its-source.md))!
 
 ## 0.15.0, 2026-12-22
 

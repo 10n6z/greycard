@@ -3362,6 +3362,14 @@ msgstr "所有衣服"
 msgid "Depth"
 msgstr "深度"
 
+# draft
+#. Add a shape: a mask over all of the picture
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "All frames"
+msgid "Fill frame"
+msgstr "所有相片"
+
 #: crates/greycard-slint/ui/panel/match-sheet.slint
 msgid "Fit this camera's look"
 msgstr "擬合本相機的風格"

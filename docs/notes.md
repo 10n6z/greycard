@@ -1085,3 +1085,5 @@ in its section; the roadmap and the changelog only point at it.
 - [§1071. An icon's tip clear of the pointer at any UI scale](notes/1071-an-icons-tip-at-any-ui-scale.md) (2026-12-26)
 - [§1072. A long version name still exports](notes/1072-a-long-version-name-still-exports.md) (2026-12-26)
 - [§1073. An unchanged folder costs a listing](notes/1073-an-unchanged-folder-costs-a-listing.md) (2026-12-26)
+- [§1074. A Fill frame shape](notes/1074-a-fill-frame-shape.md) (2026-12-24)
+- [§1075. A develop refuses a hard link to its source](notes/1075-a-develop-refuses-a-hard-link-to-its-source.md) (2026-12-26)

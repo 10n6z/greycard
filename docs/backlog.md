@@ -1732,11 +1732,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       buffer memory the CPU can see on AMD and Intel cards, and without
       Resizable BAR only 256 MiB of VRAM is, so about 4.6 GB of weights
       go to system memory and 24 UNet calls take 80 s against 10.4. With
-      that one Dawn feature withheld, as on NVIDIA, 10.3 s. Not seen on
-      a real Radeon yet. Withhold the feature where we link the runtime,
+      that one Dawn feature withheld, as on NVIDIA, 10.3 s. Confirmed on
+      the reporter's card: with Resizable BAR on, the visible memory
+      went from 256 MiB to all 12 GB and a Best fill from over two
+      minutes to 43 s. Withhold the feature where we link the runtime,
       being prototyped; report it upstream; until then Resizable BAR on
-      in the BIOS should cure it. Also read AMD's memory from sysfs and
-      log each call's time
+      in the BIOS cures it, and the reporter offers to try the fix with
+      it off. Also read AMD's memory from sysfs and log each call's time
 - [ ] New mask pressed while "finding the people..." is still working
       drops that part and leaves the message up (a review, 2026-12-26)
 
@@ -2385,8 +2387,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       damaged sidecar
 - [ ] A frame with an unreadable `.xmp` holding a Lightroom develop
       not yet taken exports undeveloped (as before this work)
-- [ ] `develop` does not see a hard link to its source: the check PR
-      907 added compares paths
+- [ ] `develop` does not see a hard link to its source on Windows: there
+      the check still compares paths only (§1075 covers Linux and macOS)
 - [ ] `greycard export --filter`: an unreadable filter's error names
       `--filter`, and the refused term is quoted (§884)
 - [ ] A retouched export with no mark still goes with its raw where its

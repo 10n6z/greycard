@@ -1,4 +1,4 @@
-# A develop refuses a hard link to its source
+# §1075. A develop refuses a hard link to its source (2026-12-26)
 
 2026-12-26, issue 1019, which §1031 left out. `greycard develop` compared
 an output with the file being developed by their canonical paths. A hard
