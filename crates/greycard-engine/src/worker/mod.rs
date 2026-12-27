@@ -13,7 +13,7 @@ use greycard_core::develop::local_contrast::LocalContrastStats;
 use greycard_core::develop::sharpen::SharpenStats;
 use greycard_core::develop::{DemosaicMethod, DevelopSettings, Prepared, develop};
 use greycard_core::image::WorkingImage;
-use greycard_core::picture::{Picture, decode_picture_path, is_picture_path};
+use greycard_core::picture::{Opened, Picture, decode_picture_path_for, is_picture_path};
 use greycard_core::raw::{Shot, ShotSummary};
 use greycard_library::thumbs::{Tag, Thumb, Thumbs};
 

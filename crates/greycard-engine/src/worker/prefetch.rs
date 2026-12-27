@@ -1201,7 +1201,9 @@ pub(super) fn prefetch_with(
         .and_then(|ends| shelf.decoded(&n.path, &key.stat, ends));
     let (input, metadata) = match decoded {
         Some(kept) => (kept.input, kept.metadata),
-        None => match timed(&mut stages_ran, "decode", || super::decode::open(&n.path)) {
+        None => match timed(&mut stages_ran, "decode", || {
+            super::decode::open_for(&n.path, Opened::Background)
+        }) {
             Ok((input, metadata)) => (input, Arc::new(metadata)),
             Err(e) => return skipped(format!("its decode failed: {e:#}")),
         },

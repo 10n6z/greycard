@@ -32,7 +32,7 @@ use ::rawler::exif::Exif;
 use ::rawler::formats::tiff::reader::TiffReader;
 use ::rawler::formats::tiff::{GenericTiffReader, IFD};
 use ::rawler::tags::TiffCommonTag;
-use image::{DynamicImage, ImageDecoder};
+use image::{DynamicImage, ExtendedColorType, ImageDecoder};
 use rawcolor::{Cat, Chromaticity, Mat3, RgbSpace, Vec3};
 use rayon::prelude::*;
 
@@ -795,8 +795,9 @@ fn png_exif(buf: &[u8]) -> Scan {
 /// 8-bit JPEG decodes to 1.5 GB, and the worst case, a 32-bit float
 /// RGBA TIFF, to 8 GB, held twice while it is read (16 GB), and then
 /// 6 GB as the working space's floats. The memory policy above this
-/// crate never refuses a frame the user opens (§755), so this is the
-/// only bound such a file meets.
+/// crate never refuses a frame the user opens (§755); what a picture
+/// under the cap may take of the machine's memory is
+/// [`Asked`]'s to judge.
 pub const MAX_PICTURE_PIXELS: u64 = 500_000_000;
 
 /// Refused when a picture of `w` by `h` is past [`MAX_PICTURE_PIXELS`].
@@ -808,6 +809,160 @@ fn within_cap(w: u32, h: u32) -> Result<()> {
         )));
     }
     Ok(())
+}
+
+/// The share of the machine's memory reading a picture may take, the
+/// picture counted: a half. The background's budget is a quarter, which
+/// on a 16 GB machine is under what an ordinary JPEG XL of 150 MP is
+/// counted at.
+const SHARE: u64 = 2;
+
+/// Who asked for a picture's pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Opened {
+    /// The user, for this file: a frame opened, exported, or named on
+    /// the command line. Under [`BY_HAND_PAST_MEMORY`].
+    ByHand,
+    /// Our own reads: thumbnails, previews, a neighbor made ahead, a
+    /// sort's or a mask's look at a file. Refused past the memory one
+    /// may take, whatever the policy.
+    Background,
+}
+
+/// What becomes of a picture past the memory one may take.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PastMemory {
+    Refuse,
+    /// Read all the same, the log told.
+    Open,
+}
+
+/// The policy for a picture the user opens ([`Opened::ByHand`]) that is
+/// counted past the memory one may take. This is the one place it is
+/// set.
+pub const BY_HAND_PAST_MEMORY: PastMemory = PastMemory::Refuse;
+
+/// A read to be judged against the memory it may take.
+struct Asked {
+    kind: &'static str,
+    size: (u32, u32),
+    /// The most bytes the read is counted to hold at once.
+    count: u64,
+    opened: Opened,
+}
+
+impl Asked {
+    /// Refused when the count is more than its [`SHARE`] of the
+    /// machine's memory, before any of it is set aside, unless the
+    /// policy lets it through.
+    fn judged(&self) -> Result<()> {
+        self.judged_under(crate::decode::physical_memory(), BY_HAND_PAST_MEMORY)
+    }
+
+    /// [`Self::judged`] on a machine of `ram` bytes, under the policy
+    /// `by_hand`.
+    fn judged_under(&self, ram: u64, by_hand: PastMemory) -> Result<()> {
+        if self.count <= ram / SHARE {
+            return Ok(());
+        }
+        let (w, h) = self.size;
+        let refused = self.opened == Opened::Background || by_hand == PastMemory::Refuse;
+        log::warn!(
+            "a {} of {w} by {h} pixels counted at {} MiB, past half of the machine's {} MiB: {}",
+            self.kind,
+            self.count >> 20,
+            ram >> 20,
+            if refused {
+                "not read"
+            } else {
+                "read all the same"
+            }
+        );
+        if !refused {
+            return Ok(());
+        }
+        // Short enough for a status line with what is put before it; the
+        // log has what it needs.
+        Err(Error::Decode(format!(
+            "{w} by {h} pixels is too large for {:.1} GB of memory",
+            ram as f64 / (1u64 << 30) as f64,
+        )))
+    }
+}
+
+/// The most bytes taking a decoded picture into the working space holds
+/// at once, `color` its samples: a picture not in RGB beside its copy in
+/// RGB, that copy beside the working space's three floats a pixel, and
+/// for a `turned` one those floats twice.
+fn working_bytes((w, h): (u32, u32), color: image::ColorType, turned: bool) -> u64 {
+    let held = u64::from(color.bytes_per_pixel());
+    let rgb = 3 * held / u64::from(color.channel_count().max(1));
+    let copied = if color.channel_count() == 3 {
+        0
+    } else {
+        held + rgb
+    };
+    let most = copied
+        .max(rgb + FLOATS)
+        .max(if turned { 2 * FLOATS } else { 0 });
+    u64::from(w) * u64::from(h) * most
+}
+
+/// The working space's bytes a pixel.
+const FLOATS: u64 = 12;
+
+/// What a HEIF is read for, by which its reader has it judged.
+#[derive(Debug, Clone, Copy)]
+struct HeifRead {
+    opened: Opened,
+    /// The bytes of the file held in memory through the read.
+    file: u64,
+    /// Whether its samples go into the working space; else they are
+    /// handed over as they are, for a small picture.
+    floats: bool,
+    /// Whether its floats are turned upright after, which holds them
+    /// twice: where the system's decoder leaves them as stored.
+    turned: bool,
+}
+
+impl HeifRead {
+    /// What the system's decoder holds whatever the size, its threads'
+    /// frames and tables: up to 40 MB measured with libheif.
+    const DECODER: u64 = 64 << 20;
+
+    /// A read of our own for the samples, the file not held.
+    const SAMPLES: Self = Self {
+        opened: Opened::Background,
+        file: 0,
+        floats: false,
+        turned: false,
+    };
+
+    /// Refused when the image is past the memory one may take: `decoding`
+    /// bytes a pixel until its samples are ours, and then `ours` for
+    /// those, `linear` when they are floats.
+    fn judged(self, (w, h): (u32, u32), decoding: u64, ours: u64, linear: bool) -> Result<()> {
+        let a_pixel = self.a_pixel(decoding, ours, linear);
+        Asked {
+            kind: "HEIF",
+            size: (w, h),
+            count: (u64::from(w) * u64::from(h) * a_pixel)
+                .saturating_add(Self::DECODER)
+                .saturating_add(self.file),
+            opened: self.opened,
+        }
+        .judged()
+    }
+
+    /// The bytes a pixel [`Self::judged`] counts.
+    fn a_pixel(self, decoding: u64, ours: u64, linear: bool) -> u64 {
+        // For a small picture they are copied to RGB at their depth and
+        // to 8 bits at the most (`ToSrgb::rgb8`).
+        let beside = if self.floats { FLOATS } else { ours + 3 };
+        let twice = linear || (self.floats && self.turned);
+        let made = if twice { 2 * FLOATS } else { 0 };
+        decoding.max(ours + beside).max(made)
+    }
 }
 
 /// The most a TIFF's compression can expand its strips, as a ratio of
@@ -959,8 +1114,24 @@ fn decode_limits(total_bytes: u64) -> image::Limits {
 /// The decoder for a JPEG, PNG, TIFF, or JPEG XL `reader`, its limits set for
 /// the picture it holds: any but a JPEG XL, which has limits of its own
 /// ([`jxl`]), as [`held_decoder`]. Every reader of a picture's pixels
-/// comes here, so a picture that opens in one place opens in all.
-pub fn picture_decoder<'a, R>(mut reader: image::ImageReader<R>) -> Result<PictureDecoder<'a>>
+/// comes here, so a picture that opens in one place opens in all. The
+/// read is one of our own ([`Opened::Background`]), refused when what
+/// the decoder holds is past the memory one may take; a caller that
+/// copies the picture has that judged too ([`PictureDecoder::beside`]).
+pub fn picture_decoder<'a, R>(reader: image::ImageReader<R>) -> Result<PictureDecoder<'a>>
+where
+    R: std::io::BufRead + std::io::Seek + 'a,
+{
+    let decoder = picture_decoder_for(reader, Opened::Background)?;
+    decoder.asked(decoder.decoding).judged()?;
+    Ok(decoder)
+}
+
+/// [`picture_decoder`] for who asked, its memory not judged yet.
+fn picture_decoder_for<'a, R>(
+    mut reader: image::ImageReader<R>,
+    opened: Opened,
+) -> Result<PictureDecoder<'a>>
 where
     R: std::io::BufRead + std::io::Seek + 'a,
 {
@@ -981,6 +1152,9 @@ where
             .map_err(decode_error)?;
         let working = decoder.working();
         return Ok(PictureDecoder {
+            kind: "JPEG XL",
+            opened,
+            decoding: decoder.total_bytes() + working,
             inner: Box::new(decoder),
             working,
         });
@@ -989,30 +1163,45 @@ where
     if let Some(format) = format {
         reader.set_format(format);
     }
+    let (decoder, own) = held_decoder(reader)?;
+    let kind = match format {
+        Some(image::ImageFormat::Tiff) => "TIFF",
+        Some(image::ImageFormat::Png) => "PNG",
+        Some(image::ImageFormat::Jpeg) => "JPEG",
+        _ => "picture",
+    };
     Ok(PictureDecoder {
-        inner: Box::new(held_decoder(reader)?),
+        kind,
+        opened,
+        decoding: decoder.total_bytes().saturating_add(own),
+        inner: Box::new(decoder),
         working: 0,
     })
 }
 
 /// [`sized_decoder`], refused when the file cannot hold what its header
 /// claims: a TIFF ([`tiff_holds`]), a PNG ([`png_holds`]), or a JPEG
-/// ([`jpeg_holds`]).
-fn held_decoder<'a, R>(reader: image::ImageReader<R>) -> Result<impl ImageDecoder + 'a>
+/// ([`jpeg_holds`]). With it, the bytes it holds of its own beside the
+/// picture where those go by the picture or the file: a TIFF's samples
+/// as stored, and a JPEG's file and, of a progressive one, its
+/// coefficients. A PNG's rows are few.
+fn held_decoder<'a, R>(reader: image::ImageReader<R>) -> Result<(impl ImageDecoder + 'a, u64)>
 where
     R: std::io::BufRead + std::io::Seek + 'a,
 {
     use image::ImageFormat;
     use std::io::SeekFrom;
     let Some(format) = reader.format() else {
-        return sized_decoder(reader);
+        return Ok((sized_decoder(reader)?, 0));
     };
     let mut inner = reader.into_inner();
     let len = inner.seek(SeekFrom::End(0))?;
     inner.seek(SeekFrom::Start(0))?;
+    let mut coefficients = 0;
     match format {
         ImageFormat::Tiff => tiff_holds(&mut inner)?,
         ImageFormat::Png => png_holds(&mut inner)?,
+        ImageFormat::Jpeg => coefficients = jpeg_coefficients(&mut inner)?,
         _ => {}
     }
     inner.seek(SeekFrom::Start(0))?;
@@ -1021,12 +1210,98 @@ where
         let (w, h) = decoder.dimensions();
         jpeg_holds(w, h, len)?;
     }
-    Ok(decoder)
+    let picture = decoder.total_bytes();
+    let own = match (format, decoder.original_color_type()) {
+        (ImageFormat::Tiff, ExtendedColorType::Cmyk8 | ExtendedColorType::Cmyk16) => {
+            picture / 3 * 4
+        }
+        (ImageFormat::Tiff, _) => picture,
+        (ImageFormat::Jpeg, _) => len.saturating_add(coefficients),
+        _ => 0,
+    };
+    Ok((decoder, own))
+}
+
+/// The bytes a progressive JPEG's coefficients take while it is decoded,
+/// two a sample of each component at its own size in whole blocks; 0 for
+/// a baseline one, decoded a row of blocks at a time, and for a head
+/// with no frame, which the decoder refuses. The markers are found as
+/// the decoder finds them, bytes between segments passed over, and every
+/// one but the scan's taken to have a length.
+fn jpeg_coefficients<R: std::io::BufRead + std::io::Seek>(r: &mut R) -> Result<u64> {
+    fn byte(r: &mut impl std::io::BufRead) -> std::io::Result<Option<u8>> {
+        let b = r.fill_buf()?.first().copied();
+        r.consume(b.is_some().into());
+        Ok(b)
+    }
+    r.seek(std::io::SeekFrom::Start(2))?;
+    let mut last = 0;
+    loop {
+        let Some(mut m) = byte(r)? else { return Ok(0) };
+        if last == 0xFF {
+            // Fill bytes; a marker follows an 0xFF, not a 0.
+            while m == 0xFF || m == 0 {
+                last = m;
+                let Some(next) = byte(r)? else { return Ok(0) };
+                m = next;
+            }
+        }
+        if last == 0xFF {
+            // As much as a frame of four components, the most there are.
+            const FRAME: u64 = 8 + 3 * 4;
+            match m {
+                0xC2 => {
+                    let mut frame = Vec::new();
+                    std::io::Read::read_to_end(
+                        &mut std::io::Read::take(&mut *r, FRAME),
+                        &mut frame,
+                    )?;
+                    return Ok(frame_coefficients(&frame));
+                }
+                0xDA | 0xD9 | 0xC0 | 0xC1 | 0xC3 => return Ok(0),
+                _ => {
+                    let (Some(hi), Some(lo)) = (byte(r)?, byte(r)?) else {
+                        return Ok(0);
+                    };
+                    let len = i64::from(u16::from_be_bytes([hi, lo]));
+                    if len < 2 {
+                        return Ok(0);
+                    }
+                    r.seek_relative(len - 2)?;
+                }
+            }
+        }
+        last = m;
+    }
+}
+
+/// [`jpeg_coefficients`] of a progressive frame's segment, from its
+/// length on.
+fn frame_coefficients(frame: &[u8]) -> u64 {
+    let &[_, _, _, h1, h2, w1, w2, n, ref parts @ ..] = frame else {
+        return 0;
+    };
+    let side = |a, b| u64::from(u16::from_be_bytes([a, b]));
+    let (w, h) = (side(w1, w2), side(h1, h2));
+    let parts: Vec<_> = parts
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .take(n.into())
+        .map(|c| (u64::from(c[1] >> 4), u64::from(c[1] & 15)))
+        .collect();
+    let most = |f: fn(&(u64, u64)) -> u64| parts.iter().map(f).max().unwrap_or(1);
+    let (hmax, vmax) = (most(|c| c.0).max(1), most(|c| c.1).max(1));
+    let units = w.div_ceil(8 * hmax) * h.div_ceil(8 * vmax);
+    parts.iter().map(|c| units * c.0 * c.1 * 64 * 2).sum()
 }
 
 /// A picture file's decoder ([`picture_decoder`]), its header read.
 pub struct PictureDecoder<'a> {
     inner: Box<dyn ImageDecoder + 'a>,
+    kind: &'static str,
+    opened: Opened,
+    decoding: u64,
     working: u64,
 }
 
@@ -1035,6 +1310,34 @@ impl PictureDecoder<'_> {
     /// the pixel: a JPEG XL's; 0 for the rest, whose buffers are small.
     pub fn working(&self) -> u64 {
         self.working
+    }
+
+    /// The bytes the decode holds at its most: the picture and what the
+    /// decoder has beside it until it is done.
+    pub fn decoding(&self) -> u64 {
+        self.decoding
+    }
+
+    /// Refused when the picture and `copies` bytes its reader makes of it
+    /// are past the memory one may take.
+    pub fn beside(&self, copies: u64) -> Result<()> {
+        self.asked(self.total_bytes().saturating_add(copies))
+            .judged()
+    }
+
+    /// [`Self::beside`] a copy in 8-bit RGB.
+    pub fn beside_rgb8(&self) -> Result<()> {
+        let (w, h) = self.dimensions();
+        self.beside(u64::from(w) * u64::from(h) * 3)
+    }
+
+    fn asked(&self, count: u64) -> Asked {
+        Asked {
+            kind: self.kind,
+            size: self.dimensions(),
+            count,
+            opened: self.opened,
+        }
     }
 }
 
@@ -1106,19 +1409,37 @@ where
 }
 
 /// Read a JPEG, PNG, TIFF, or JPEG XL (or, where one is read, a HEIF)
-/// into the working space.
+/// into the working space, as a read of our own
+/// ([`Opened::Background`]).
 pub fn decode_picture_path(path: &Path) -> Result<Picture> {
-    let bytes = std::fs::read(path)?;
-    decode_picture(&bytes)
+    decode_picture_path_for(path, Opened::Background)
+}
+
+/// [`decode_picture_path`] for who asked.
+pub fn decode_picture_path_for(path: &Path, opened: Opened) -> Result<Picture> {
+    decode_picture_from(std::fs::read(path)?.into(), opened)
 }
 
 /// Read a JPEG, PNG, TIFF, or JPEG XL (or, where one is read, a HEIF)
-/// held in memory into the working space.
+/// held in memory into the working space, as a read of our own.
 pub fn decode_picture(bytes: &[u8]) -> Result<Picture> {
+    decode_picture_from(bytes.into(), Opened::Background)
+}
+
+/// [`decode_picture`], the file let go once its samples are out of it
+/// where it is ours to let go.
+fn decode_picture_from(file: std::borrow::Cow<'_, [u8]>, opened: Opened) -> Result<Picture> {
+    let bytes = &file[..];
     #[cfg(target_os = "macos")]
     if is_heif(bytes) {
         heif_gate(bytes)?;
-        let heif = imageio::decode(bytes).inspect_err(|e| log::warn!("a HEIF: {e}"))?;
+        let read = HeifRead {
+            opened,
+            file: bytes.len() as u64,
+            floats: true,
+            turned: false,
+        };
+        let heif = imageio::decode(bytes, read).inspect_err(|e| log::warn!("a HEIF: {e}"))?;
         let tags = imageio_map::tags_of(&heif.properties);
         let mut picture = picture_of(heif.samples, heif.icc.as_deref(), Some(tags))?;
         if let Some(from) = heif.converted_from {
@@ -1129,7 +1450,13 @@ pub fn decode_picture(bytes: &[u8]) -> Result<Picture> {
     #[cfg(not(target_os = "macos"))]
     if is_heif(bytes) && heif_readable() {
         heif_gate(bytes)?;
-        let heif = libheif::decode(bytes).inspect_err(|e| log::warn!("a HEIF: {e}"))?;
+        let read = HeifRead {
+            opened,
+            file: bytes.len() as u64,
+            floats: true,
+            turned: false,
+        };
+        let heif = libheif::decode(bytes, read).inspect_err(|e| log::warn!("a HEIF: {e}"))?;
         // libheif has turned the samples upright already.
         let tags = heif.header.tags();
         let mut picture = picture_of(heif.samples, heif.icc.as_deref(), Some(tags))?;
@@ -1142,7 +1469,7 @@ pub fn decode_picture(bytes: &[u8]) -> Result<Picture> {
         .with_guessed_format()
         .map_err(|e| Error::Decode(e.to_string()))?;
     let format = reader.format();
-    let mut decoder = picture_decoder(reader)?;
+    let mut decoder = picture_decoder_for(reader, opened)?;
     let icc = match decoder.icc_profile() {
         Ok(Some(icc)) => Some(icc),
         // The image crate reads a TIFF's tag into no more than the
@@ -1157,16 +1484,27 @@ pub fn decode_picture(bytes: &[u8]) -> Result<Picture> {
     };
     // The EXIF: a JPEG's or PNG's chunk is a bare TIFF structure; a
     // TIFF's directories are the file's own.
-    let exif_bytes = match format {
-        Some(image::ImageFormat::Tiff) => Some(bytes.to_vec()),
-        _ => decoder.exif_metadata().ok().flatten(),
+    let mut tags = match format {
+        Some(image::ImageFormat::Tiff) => read_tags(bytes),
+        _ => (decoder.exif_metadata().ok().flatten()).and_then(|e| read_tags(&e)),
     };
-    let decoded = DynamicImage::from_decoder(decoder).map_err(decode_error)?;
-    let mut tags = exif_bytes.as_deref().and_then(read_tags);
     if let Some(tags) = tags.as_mut().filter(|_| jxl::is_jxl(bytes)) {
         // Its decoder has turned it upright, as [`stance_path`] says.
         tags.orientation = Orientation::Normal;
     }
+    let turned = tags
+        .as_ref()
+        .is_some_and(|t| t.orientation != Orientation::Normal);
+    let len = bytes.len() as u64;
+    let after = match file {
+        std::borrow::Cow::Borrowed(_) => len,
+        std::borrow::Cow::Owned(_) => 0,
+    };
+    let working = working_bytes(decoder.dimensions(), decoder.color_type(), turned);
+    let count = (len.saturating_add(decoder.decoding)).max(after.saturating_add(working));
+    decoder.asked(count).judged()?;
+    let decoded = DynamicImage::from_decoder(decoder).map_err(decode_error)?;
+    drop(file);
     picture_of(decoded, icc.as_deref(), tags)
 }
 
@@ -1195,8 +1533,15 @@ pub fn heif_samples_path(
         let bytes = std::fs::read(path)?;
         if is_heif(&bytes) {
             heif_gate(&bytes)?;
-            let heif = imageio::decode_at(&bytes, long_edge)
-                .inspect_err(|e| log::warn!("{}: {e}", path.display()))?;
+            let heif = imageio::decode_at(
+                &bytes,
+                long_edge,
+                HeifRead {
+                    file: bytes.len() as u64,
+                    ..HeifRead::SAMPLES
+                },
+            )
+            .inspect_err(|e| log::warn!("{}: {e}", path.display()))?;
             let (orientation, _) = imageio_map::stance_of(&heif.properties);
             return Ok((heif.samples, heif.icc, orientation));
         }
@@ -1228,6 +1573,8 @@ pub fn heif_samples_path(
         image::ImageReader::new(std::io::Cursor::new(&bytes)).with_guessed_format()?,
     )?;
     let icc = decoder.icc_profile().ok().flatten();
+    let held = decoder.decoding.saturating_add(bytes.len() as u64);
+    decoder.asked(held).judged()?;
     let decoded = DynamicImage::from_decoder(decoder).map_err(decode_error)?;
     Ok((decoded, icc, orientation))
 }
@@ -1676,12 +2023,14 @@ fn to_working(decoded: DynamicImage, t: &Transform) -> Result<(WorkingImage, u8)
     let matrixed = |rgb: [f32; 3]| -> [f32; 3] {
         [0, 1, 2].map(|i| m[i][0] * rgb[0] + m[i][1] * rgb[1] + m[i][2] * rgb[2])
     };
-    let mut out = WorkingImage::new(w, h);
     // Each depth taken by value: a buffer already of three channels is
-    // read where it is, not copied first.
+    // read where it is, not copied first. The floats are set aside once
+    // a copy's source is gone.
+    let mut out;
     let bits = if is_float(&decoded) {
         // Floats are linear already; the curve is a name only.
         let px = decoded.into_rgb32f();
+        out = WorkingImage::new(w, h);
         out.data
             .par_chunks_mut(3)
             .zip(px.as_raw().par_chunks(3))
@@ -1692,6 +2041,7 @@ fn to_working(decoded: DynamicImage, t: &Transform) -> Result<(WorkingImage, u8)
         32
     } else if is_sixteen(&decoded) {
         let px = decoded.into_rgb16();
+        out = WorkingImage::new(w, h);
         let luts: [Vec<f32>; 3] = [t.trc[0].lut(16), t.trc[1].lut(16), t.trc[2].lut(16)];
         out.data
             .par_chunks_mut(3)
@@ -1707,6 +2057,7 @@ fn to_working(decoded: DynamicImage, t: &Transform) -> Result<(WorkingImage, u8)
         16
     } else {
         let px = decoded.into_rgb8();
+        out = WorkingImage::new(w, h);
         let luts: [Vec<f32>; 3] = [t.trc[0].lut(8), t.trc[1].lut(8), t.trc[2].lut(8)];
         out.data
             .par_chunks_mut(3)
@@ -2666,6 +3017,150 @@ mod tests {
         let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
         z.write_all(&vec![0; bytes]).unwrap();
         z.finish().unwrap()
+    }
+
+    /// The policy, at each of its settings: past half of the machine's
+    /// memory a read of our own is always refused, and a picture opened
+    /// by hand as the policy says; at half, both are read. The refusal
+    /// says the picture's size and what the machine has, in a status
+    /// line's length.
+    #[test]
+    fn a_picture_past_its_memory_follows_the_policy_by_hand_alone() {
+        use Opened::{Background, ByHand};
+        use PastMemory::{Open, Refuse};
+        const GB: u64 = 1 << 30;
+        let judged = |opened, by_hand, count| {
+            let asked = Asked {
+                kind: "TIFF",
+                size: (24000, 17000),
+                count,
+                opened,
+            };
+            asked
+                .judged_under(8 * GB, by_hand)
+                .map_err(|e| e.to_string())
+        };
+        for opened in [ByHand, Background] {
+            for by_hand in [Refuse, Open] {
+                assert_eq!(judged(opened, by_hand, 4 * GB), Ok(()));
+                let past = judged(opened, by_hand, 4 * GB + 1);
+                if (opened, by_hand) == (ByHand, Open) {
+                    assert_eq!(past, Ok(()));
+                } else {
+                    let said = "decode failed: 24000 by 17000 pixels is too large for \
+                                8.0 GB of memory";
+                    assert_eq!(past, Err(said.to_string()));
+                    assert!("failed: ".len() + said.len() <= 100);
+                }
+            }
+        }
+        assert_eq!(BY_HAND_PAST_MEMORY, Refuse);
+    }
+
+    /// A progressive JPEG's coefficients are counted by its components'
+    /// own sizes in whole blocks; a baseline one has none.
+    #[test]
+    fn a_jpegs_coefficients_are_counted_when_it_is_progressive() {
+        let frame = |marker: u8, parts: &[u8]| {
+            let mut f = vec![0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 1, 2, 0xFF, 0xFF, marker];
+            f.extend([
+                0,
+                8 + 3 * parts.len() as u8,
+                8,
+                0,
+                17,
+                0,
+                33,
+                parts.len() as u8,
+            ]);
+            for (i, &p) in parts.iter().enumerate() {
+                f.extend([i as u8, p, 0]);
+            }
+            jpeg_coefficients(&mut std::io::Cursor::new(f)).unwrap()
+        };
+        // 33 by 17: 5 by 3 blocks, or 3 by 2 units of 2 by 2.
+        assert_eq!(frame(0xC2, &[0x11; 3]), 15 * 3 * 128);
+        assert_eq!(frame(0xC2, &[0x22, 0x11, 0x11]), 6 * 6 * 128);
+        assert_eq!(frame(0xC2, &[0x11]), 15 * 128);
+        // Four, as a CMYK one has, its last at full size.
+        assert_eq!(frame(0xC2, &[0x11; 4]), 15 * 4 * 128);
+        assert_eq!(frame(0xC2, &[0x22, 0x11, 0x11, 0x22]), 6 * 10 * 128);
+        assert_eq!(frame(0xC0, &[0x11; 3]), 0);
+        assert_eq!(frame(0xC2, &[]), 0);
+    }
+
+    /// A progressive JPEG's frame is found where the decoder finds it:
+    /// past bytes between segments, past a segment whose marker says
+    /// nothing, and past a long run of fill bytes, read through and not
+    /// sought one by one.
+    #[test]
+    fn a_jpegs_coefficients_are_found_past_what_the_decoder_skips() {
+        /// A file that counts its seeks.
+        struct Sought(std::io::Cursor<Vec<u8>>, usize);
+        impl std::io::Read for Sought {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                self.0.read(buf)
+            }
+        }
+        impl std::io::Seek for Sought {
+            fn seek(&mut self, to: std::io::SeekFrom) -> std::io::Result<u64> {
+                self.1 += 1;
+                self.0.seek(to)
+            }
+        }
+        // 16 by 16, three components of full size, each block's one bit
+        // saying no change.
+        let mut whole = vec![0xFF, 0xD8, 0xFF, 0xDB, 0, 67, 0];
+        whole.extend([1; 64]);
+        whole.extend([0xFF, 0xC2, 0, 17, 8, 0, 16, 0, 16, 3]);
+        whole.extend([1, 0x11, 0, 2, 0x11, 0, 3, 0x11, 0]);
+        whole.extend([0xFF, 0xC4, 0, 20, 0, 1]);
+        whole.extend([0; 16]);
+        whole.extend([0xFF, 0xDA, 0, 12, 3, 1, 0, 2, 0, 3, 0, 0, 0, 0]);
+        whole.extend([0, 0, 0xFF, 0xD9]);
+        let plain = jpeg_coefficients(&mut std::io::Cursor::new(&whole)).unwrap();
+        assert_eq!(plain, 4 * 3 * 128);
+        for between in [
+            vec![1, 2, 3, 4, 5],
+            vec![0xFF, 0x00, 0x07],
+            vec![0xFF, 0xD0, 0, 4, 9, 9],
+            vec![0xFF, 0x02, 0, 4, 9, 9],
+            vec![0xFF; 1 << 20],
+        ] {
+            // After the first segment: the format is told by the head.
+            let mut bytes = whole[..71].to_vec();
+            bytes.extend(&between);
+            bytes.extend(&whole[71..]);
+            let said = &between[..between.len().min(6)];
+            assert!(image::load_from_memory(&bytes).is_ok(), "{said:?}");
+            let mut file = std::io::BufReader::new(Sought(std::io::Cursor::new(bytes), 0));
+            assert_eq!(jpeg_coefficients(&mut file).unwrap(), plain, "{said:?}");
+            assert!(
+                file.get_ref().1 < 20,
+                "{said:?}: {} seeks",
+                file.get_ref().1
+            );
+        }
+    }
+
+    /// A HEIF's floats are counted twice when we turn them, and a small
+    /// picture's samples, which are not floats, are not.
+    #[test]
+    fn a_heif_we_turn_is_counted_with_its_floats_twice() {
+        let read = |floats, turned| HeifRead {
+            floats,
+            turned,
+            ..HeifRead::SAMPLES
+        };
+        // Four samples of 8 bits and of 16, as the Mac's are drawn.
+        for (ours, upright) in [(4, 16), (8, 20)] {
+            assert_eq!(read(true, false).a_pixel(2 * ours, ours, false), upright);
+            assert_eq!(read(true, true).a_pixel(2 * ours, ours, false), 24);
+            assert_eq!(
+                read(false, true).a_pixel(2 * ours, ours, false),
+                2 * ours + 3
+            );
+        }
     }
 
     /// A TIFF too short a file for the frame its header claims, at the

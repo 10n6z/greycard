@@ -32,6 +32,175 @@ fn decoder_of(source: &RawSource) -> ::rawler::Result<Box<dyn ::rawler::decoders
     ::rawler::get_decoder(source)
 }
 
+/// The most pixels a raw is let claim: 2^30, a gigapixel. The largest a
+/// camera or a merge writes is about half of it.
+const MAX_RAW_PIXELS: u64 = 1 << 30;
+
+/// rawler's `raw_image`, once the size the file claims is believed
+/// ([`raw_size_believed`]): rawler sets the whole image aside by its
+/// tags before it looks at a sample, dummy read or not, and a failed
+/// allocation ends the process where [`guarded`] cannot catch it. Every
+/// `raw_image` of ours comes through here.
+fn raw_image_of(
+    decoder: &dyn ::rawler::decoders::Decoder,
+    source: &RawSource,
+    params: &RawDecodeParams,
+    dummy: bool,
+) -> ::rawler::Result<RawImage> {
+    raw_size_believed(decoder, source, params, dummy)
+        .map_err(::rawler::RawlerError::decoder_failed)?;
+    decoder.raw_image(source, params, dummy)
+}
+
+/// Whether the size an RW2 or a DNG claims for its samples is one to
+/// set memory aside for, or why not: read from the directory and by the
+/// tags the decoder itself takes it from. One with no size is the
+/// decoder's to refuse; the other formats are let through.
+fn raw_size_believed(
+    decoder: &dyn ::rawler::decoders::Decoder,
+    source: &RawSource,
+    params: &RawDecodeParams,
+    dummy: bool,
+) -> std::result::Result<(), String> {
+    use ::rawler::decoders::{FormatHint, WellKnownIFD};
+    use ::rawler::tags::TiffCommonTag;
+    let hint = decoder.format_hint();
+    if !matches!(hint, FormatHint::RW2 | FormatHint::DNG) {
+        return Ok(());
+    }
+    let Ok(Some(raw)) = decoder.ifd(source, params, WellKnownIFD::Raw) else {
+        return Ok(());
+    };
+    if hint == FormatHint::DNG {
+        dng_raw_believed(&raw, source.buf().len() as u64)?;
+        // The masks are read with the samples and not without them.
+        return if dummy {
+            Ok(())
+        } else {
+            dng_masks_believed(source)
+        };
+    }
+    let (Some(w), Some(h)) = (
+        first_of(&raw, TiffCommonTag::PanaWidth),
+        first_of(&raw, TiffCommonTag::PanaLength),
+    ) else {
+        return Ok(());
+    };
+    within_raw_cap(w, h)
+}
+
+/// The most samples a DNG's raw image is let claim, three a pixel for
+/// half [`MAX_RAW_PIXELS`]: a linear one of 536 megapixels, past the
+/// 512 Lightroom merges up to.
+const MAX_RAW_SAMPLES: u64 = MAX_RAW_PIXELS / 2 * 3;
+
+/// Whether the raw image of a DNG `len` bytes long is one rawler may
+/// set memory aside for, or why not: no more than [`MAX_RAW_PIXELS`]
+/// and [`MAX_RAW_SAMPLES`] as its buffer holds them, and no more than
+/// the file can hold, at the most its compression expands: none for an
+/// uncompressed one, 1032 to 1 for Deflate, and 512 pixels a byte for a
+/// JPEG, whose compression 7 may be lossy too. JPEG XL and VC-5 have no
+/// such bound here; rawler holds the second to one of its own.
+fn dng_raw_believed(
+    raw: &::rawler::formats::tiff::IFD,
+    len: u64,
+) -> std::result::Result<(), String> {
+    use ::rawler::tags::TiffCommonTag;
+    let first = |tag| first_of(raw, tag);
+    let Some((held_w, held_h)) = buffer_size(raw) else {
+        return Ok(());
+    };
+    within_raw_cap(held_w, held_h)?;
+    let spp = first(TiffCommonTag::SamplesPerPixel).unwrap_or(1);
+    if (held_w * held_h).saturating_mul(spp) > MAX_RAW_SAMPLES {
+        return Err(format!(
+            "{spp} samples a pixel for {held_w} by {held_h} pixels: too many to hold"
+        ));
+    }
+    let pixels = first(TiffCommonTag::ImageWidth).unwrap_or(0)
+        * first(TiffCommonTag::ImageLength).unwrap_or(0);
+    let bytes = (pixels * spp).saturating_mul(first(TiffCommonTag::BitsPerSample).unwrap_or(1)) / 8;
+    let need = match first(TiffCommonTag::Compression).unwrap_or(1) {
+        1 => bytes,
+        8 => bytes / 1032,
+        7 | 0x884c => pixels / 512,
+        _ => 0,
+    };
+    if need > len.saturating_add(PAST_END_SLACK) {
+        log::warn!("a DNG of {len} bytes, whose raw image needs at least {need}");
+        return Err(RAF_HALF_COPIED.into());
+    }
+    Ok(())
+}
+
+/// Whether the masks rawler reads with a DNG's samples (transparency,
+/// `NewSubFileType` 4, and semantic, 65540) are together no more than
+/// [`MAX_RAW_PIXELS`], or why not. rawler takes one sample a pixel of
+/// each. The directories are read again as rawler read them, since it
+/// hands out no mask's; they are judged by then ([`decoder_of`]).
+fn dng_masks_believed(source: &RawSource) -> std::result::Result<(), String> {
+    use ::rawler::formats::tiff::reader::{GenericTiffReader, TiffReader};
+    use ::rawler::tags::TiffCommonTag;
+    let tiff =
+        GenericTiffReader::new(&mut source.reader(), 0, 0, None, &[]).map_err(|e| e.to_string())?;
+    let pixels = tiff
+        .find_ifds_with_tag(TiffCommonTag::Compression)
+        .into_iter()
+        .filter(|ifd| {
+            matches!(
+                first_of(ifd, TiffCommonTag::NewSubFileType),
+                Some(4 | 0x10004)
+            )
+        })
+        .filter_map(buffer_size)
+        .fold(0u64, |sum, (w, h)| sum.saturating_add(w.saturating_mul(h)));
+    if pixels > MAX_RAW_PIXELS {
+        return Err(format!(
+            "its masks are too large: over {} megapixels",
+            MAX_RAW_PIXELS / 1_000_000
+        ));
+    }
+    Ok(())
+}
+
+/// The width and height of the buffer rawler decodes an image into, its
+/// tiles counted whole; `None` when the tags do not say, which rawler
+/// refuses before it sets any aside.
+fn buffer_size(ifd: &::rawler::formats::tiff::IFD) -> Option<(u64, u64)> {
+    use ::rawler::tags::TiffCommonTag;
+    let first = |tag| first_of(ifd, tag);
+    let (w, h) = (
+        first(TiffCommonTag::ImageWidth)?,
+        first(TiffCommonTag::ImageLength)?,
+    );
+    if ifd.has_entry(TiffCommonTag::StripOffsets) {
+        return Some((w, h));
+    }
+    let whole = |side: u64, tile: u64| (tile > 0).then(|| side.div_ceil(tile).saturating_mul(tile));
+    Some((
+        whole(w, first(TiffCommonTag::TileWidth)?)?,
+        whole(h, first(TiffCommonTag::TileLength)?)?,
+    ))
+}
+
+/// A tag's first value, as rawler's decoders take it.
+fn first_of(ifd: &::rawler::formats::tiff::IFD, tag: ::rawler::tags::TiffCommonTag) -> Option<u64> {
+    ifd.get_entry(tag)
+        .filter(|e| e.value.count() > 0)
+        .map(|e| e.force_usize(0) as u64)
+}
+
+/// Why a raw of `w` by `h` pixels is past [`MAX_RAW_PIXELS`], when it is.
+fn within_raw_cap(w: u64, h: u64) -> std::result::Result<(), String> {
+    if w.saturating_mul(h) > MAX_RAW_PIXELS {
+        return Err(format!(
+            "a picture of {w} by {h} pixels is more than the {} megapixels one may have",
+            MAX_RAW_PIXELS / 1_000_000
+        ));
+    }
+    Ok(())
+}
+
 /// rawler's `Unsupported` prints all four of its fields whether or not
 /// they have anything in them, so a file that is no camera's raw comes
 /// out as `Error: No decoder found, model '', make: '', mode: ''`.
@@ -405,7 +574,8 @@ fn raf_shape(source: &RawSource) -> Result<Option<RafShape>> {
         return Ok(None);
     };
     decoder.check_supported().map_err(decoder_error)?;
-    let Ok(image) = decoder.raw_image(source, &RawDecodeParams::default(), true) else {
+    let Ok(image) = raw_image_of(decoder.as_ref(), source, &RawDecodeParams::default(), true)
+    else {
         return Ok(None);
     };
     Ok(Some(RafShape {
@@ -1251,9 +1421,8 @@ fn ifd_image_believed(
 /// DNG's is its root decoded when the root is a thumbnail, by
 /// [`ifd_image_believed`]; another format's is let through.
 ///
-/// Not judged: a Sinar STI's, its eighth directory decoded alike, and
-/// a raw's own samples (`raw_image`), which rawler sizes by their tags
-/// as well: rawler's to bound (owed upstream).
+/// Not judged: a Sinar STI's, its eighth directory decoded alike:
+/// rawler's to bound (owed upstream).
 fn thumbnail_believed(decoder: &dyn ::rawler::decoders::Decoder, source: &RawSource) -> bool {
     let Some(root) = dng_ifd(decoder, source, ::rawler::decoders::WellKnownIFD::Root) else {
         return true;
@@ -1667,9 +1836,8 @@ fn decode_source(source: &RawSource) -> Result<(RawFrame, RawMetadata)> {
     let up_front = refuse_a_half_copy(source.buf(), || raf_shape(source))?;
     let decoder = decoder_of(source).map_err(decoder_error)?;
     let params = RawDecodeParams::default();
-    let mut image = decoder
-        .raw_image(source, &params, false)
-        .map_err(decoder_error)?;
+    let mut image =
+        raw_image_of(decoder.as_ref(), source, &params, false).map_err(decoder_error)?;
     with_camera_balance(decoder.format_hint(), &mut image, source.buf());
     let metadata = metadata_of(decoder.as_ref(), source, &params).map_err(decoder_error)?;
     let active_area = image.active_area.map(|r| Rect {
@@ -4140,6 +4308,83 @@ mod tests {
             };
             let _ = judged_in(&dir, &an_rw2(&raw_bytes(TAIL), huge));
         }
+    }
+
+    /// An RW2 of a body rawler knows, in RawFormat 8, whose directory
+    /// says `width` by `height`: the directory and a few bytes of data.
+    fn an_rw2_of(width: u32, height: u32) -> Vec<u8> {
+        let (make_at, model_at, data) = (256u32, 272, 512);
+        let long = |tag: u16, value: u32| (tag, 4u16, 1u32, value);
+        let entries = [
+            long(0x0002, width),
+            long(0x0003, height),
+            long(0x000a, 14),
+            long(0x002d, 8),
+            (0x010f, 2, 10, make_at),
+            (0x0110, 2, 7, model_at),
+            long(0x0111, u32::MAX),
+            long(0x0117, 0),
+            long(0x0118, data),
+        ];
+        let mut f = b"IIU\0".to_vec();
+        f.extend_from_slice(&8u32.to_le_bytes());
+        f.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+        for (tag, kind, count, value) in entries {
+            f.extend_from_slice(&tag.to_le_bytes());
+            f.extend_from_slice(&kind.to_le_bytes());
+            f.extend_from_slice(&count.to_le_bytes());
+            f.extend_from_slice(&value.to_le_bytes());
+        }
+        f.resize(make_at as usize, 0);
+        f.extend_from_slice(b"Panasonic\0");
+        f.resize(model_at as usize, 0);
+        f.extend_from_slice(b"DC-GH7\0");
+        f.resize(data as usize, 0);
+        f.extend_from_slice(&raw_bytes(4096));
+        f
+    }
+
+    /// An RW2 is held to [`MAX_RAW_PIXELS`] before rawler is asked for
+    /// its image, for its samples or for a description of it; at the cap
+    /// and under it, it is rawler's to read or refuse. Every way into a
+    /// raw comes back with an answer.
+    #[test]
+    fn an_rw2_past_the_pixel_cap_is_refused_before_the_decoder() {
+        let past = |e: &str| e.contains("more than the 1073 megapixels");
+        let asked = |file: &[u8], dummy| {
+            let source = RawSource::new_from_slice(file);
+            let decoder = decoder_of(&source).unwrap();
+            raw_image_of(
+                decoder.as_ref(),
+                &source,
+                &RawDecodeParams::default(),
+                dummy,
+            )
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+        };
+        for dummy in [false, true] {
+            let over = asked(&an_rw2_of(1 << 15, (1 << 15) + 1), dummy);
+            assert!(over.as_ref().is_err_and(|e| past(e)), "{over:?}");
+            let at = asked(&an_rw2_of(1 << 15, 1 << 15), dummy);
+            assert!(!at.as_ref().is_err_and(|e| past(e)), "{at:?}");
+        }
+
+        let dir = Scratch::new("rw2-pixel-cap");
+        let path = dir.0.join("claims.RW2");
+        std::fs::write(&path, an_rw2_of(1 << 24, 1 << 24)).unwrap();
+        let refused = |r: Result<()>| match r {
+            Err(Error::Decode(e)) => assert!(past(&e), "{e}"),
+            r => panic!("{r:?}"),
+        };
+        refused(RawlerDecoder.decode_path(&path).map(|_| ()));
+        refused(white_path(&path).map(|_| ()));
+        refused(mosaic_path(&path).map(|_| ()));
+        let _ = index_read_path(&path);
+        let _ = probe_path(&path);
+        let _ = stance_path(&path);
+        let _ = probe_and_stance_counted(&path);
+        let _ = preview_path(&path);
     }
 
     /// A strip list longer than the walk reads gives no raw data, and
@@ -8009,6 +8254,192 @@ mod tests {
         }
     }
 
+    /// An image a hand-built DNG's directory describes: its
+    /// `NewSubFileType`, its size, samples a pixel, bits a sample, and
+    /// compression, and the size of its tiles, or none for one strip.
+    #[derive(Clone, Copy)]
+    struct Claimed {
+        kind: u32,
+        size: (u32, u32),
+        samples: u32,
+        bits: u32,
+        compression: u32,
+        tile: Option<(u32, u32)>,
+    }
+
+    /// An uncompressed 16-bit mosaic of `size` in one strip.
+    fn mosaic_claimed(size: (u32, u32)) -> Claimed {
+        Claimed {
+            kind: 0,
+            size,
+            samples: 1,
+            bits: 16,
+            compression: 1,
+            tile: None,
+        }
+    }
+
+    /// A DNG whose directories describe `images`, over the same `held`
+    /// bytes of data.
+    fn a_dng_claiming(images: &[Claimed], held: usize) -> Vec<u8> {
+        let text = |s: &str| s.bytes().map(u32::from).collect::<Vec<_>>();
+        let mut t = HandTiff::new();
+        let data = t.blob(&raw_bytes(held));
+        let subs = images
+            .iter()
+            .map(|i| {
+                let mut e: Vec<HandEntry> = vec![
+                    (0x00fe, 4, vec![i.kind]),
+                    (0x0100, 4, vec![i.size.0]),
+                    (0x0101, 4, vec![i.size.1]),
+                    (0x0102, 3, vec![i.bits]),
+                    (0x0103, 3, vec![i.compression]),
+                    (0x0106, 3, vec![if i.kind == 4 { 4 } else { 34892 }]),
+                    (0x0115, 3, vec![i.samples]),
+                ];
+                match i.tile {
+                    Some((w, h)) => e.extend([
+                        (0x0142, 4, vec![w]),
+                        (0x0143, 4, vec![h]),
+                        (0x0144, 4, vec![data]),
+                        (0x0145, 4, vec![held as u32]),
+                    ]),
+                    None => e.extend([
+                        (0x0111, 4, vec![data]),
+                        (0x0116, 4, vec![i.size.1]),
+                        (0x0117, 4, vec![held as u32]),
+                    ]),
+                }
+                t.ifd(&e, 0)
+            })
+            .collect();
+        let root = [
+            (0x00fe, 4, vec![1]),
+            (0x010f, 2, text("Hand\0")),
+            (0x0110, 2, text("Built\0")),
+            (0x014a, 4, subs),
+            (0xc612, 1, vec![1, 4, 0, 0]),
+            (0xc614, 2, text("Hand Built\0")),
+        ];
+        let ifd0 = t.ifd(&root, 0);
+        t.0[4..8].copy_from_slice(&ifd0.to_le_bytes());
+        t.0
+    }
+
+    /// Why a DNG's image is refused before rawler is asked for it, for
+    /// its samples and for a description alike; none when it is let
+    /// through.
+    fn refused_ahead(dng: &[u8]) -> [Option<String>; 2] {
+        let source = RawSource::new_from_slice(dng);
+        let decoder = decoder_of(&source).unwrap();
+        let params = RawDecodeParams::default();
+        [false, true].map(|d| raw_size_believed(decoder.as_ref(), &source, &params, d).err())
+    }
+
+    /// A DNG's raw image is held to a cap on its pixels and its samples,
+    /// its tiles counted whole, and to what its file can hold at the
+    /// most its compression expands, before rawler is asked for it.
+    #[test]
+    fn a_dngs_raw_image_is_held_to_its_caps_and_its_file() {
+        const JXL: u32 = 52546;
+        let of = |i: Claimed| refused_ahead(&a_dng_claiming(&[i], 4096));
+        let both = |i: Claimed, why: &str| {
+            for r in of(i) {
+                assert!(r.as_deref().is_some_and(|r| r.contains(why)), "{r:?}");
+            }
+        };
+        let through = |i: Claimed| assert_eq!(of(i), [None, None]);
+        // JPEG XL has no bound by the file: the caps alone.
+        let jxl = |size, samples| Claimed {
+            compression: JXL,
+            samples,
+            ..mosaic_claimed(size)
+        };
+        let side = 1 << 15;
+        through(jxl((side, side), 1));
+        both(jxl((side, side + 1), 1), "1073 megapixels");
+        both(jxl((u32::MAX, u32::MAX), 1), "1073 megapixels");
+        through(jxl((side, side / 2), 3));
+        both(jxl((side, side / 2 + 1), 3), "samples a pixel");
+        both(jxl((1024, 1024), u16::MAX.into()), "samples a pixel");
+        // A small picture in large tiles is as large as its tiles.
+        let tiled = |tile| Claimed {
+            tile: Some(tile),
+            ..jxl((64, 64), 1)
+        };
+        through(tiled((64, 64)));
+        both(tiled((side, side + 1)), "1073 megapixels");
+
+        // The file holds 4 KB and the slack is 64: 34 kilopixels.
+        let stored = |compression, size| Claimed {
+            compression,
+            ..mosaic_claimed(size)
+        };
+        let past = "names data past its end";
+        through(stored(1, (1 << 10, 34)));
+        both(stored(1, (1 << 10, 40)), past);
+        for (compression, a_byte) in [(8, 1032 / 2), (7, 512), (0x884c, 512)] {
+            through(stored(compression, (68 << 10, a_byte)));
+            both(stored(compression, (80 << 10, a_byte)), past);
+        }
+    }
+
+    /// The masks rawler reads with a DNG's samples are held to the cap
+    /// together, and not looked at where they are not read; another
+    /// image of the file, which rawler does not decode, is nothing to it.
+    #[test]
+    fn a_dngs_masks_are_held_to_the_cap_together() {
+        let raw = mosaic_claimed((32, 32));
+        let image = |kind, height| Claimed {
+            kind,
+            compression: 52546,
+            bits: 8,
+            ..mosaic_claimed((1 << 15, height))
+        };
+        let of = |images: &[Claimed]| refused_ahead(&a_dng_claiming(images, 4096));
+        let half = 1 << 14;
+        assert_eq!(
+            of(&[raw, image(4, half), image(0x10004, half)]),
+            [None, None]
+        );
+        let [samples, described] = of(&[raw, image(4, half), image(0x10004, half + 1)]);
+        assert!(
+            samples.is_some_and(|r| r.contains("its masks are too large: over 1073 megapixels"))
+        );
+        assert_eq!(described, None);
+        assert_eq!(of(&[raw, image(16, u32::MAX)]), [None, None]);
+    }
+
+    /// Every way into a DNG whose raw image is past the cap comes back
+    /// with an answer, and the decodes with why.
+    #[test]
+    fn a_dng_past_the_pixel_cap_is_refused_every_way_in() {
+        let dir = Scratch::new("dng-pixel-cap");
+        for compression in [1, 7, 8, 52546] {
+            let dng = a_dng_claiming(
+                &[Claimed {
+                    compression,
+                    ..mosaic_claimed((1 << 22, 1 << 22))
+                }],
+                4096,
+            );
+            let path = dir.0.join(format!("claims-{compression}.dng"));
+            std::fs::write(&path, &dng).unwrap();
+            let refused = |r: Result<()>| match r {
+                Err(Error::Decode(e)) => assert!(e.contains("1073 megapixels"), "{e}"),
+                r => panic!("{r:?}"),
+            };
+            refused(RawlerDecoder.decode_bytes(&dng).map(|_| ()));
+            refused(RawlerDecoder.decode_path(&path).map(|_| ()));
+            refused(white_path(&path).map(|_| ()));
+            let _ = index_read_path(&path);
+            let _ = probe_path(&path);
+            let _ = stance_path(&path);
+            let _ = probe_and_stance_counted(&path);
+            let _ = preview_path(&path);
+        }
+    }
+
     /// How a hand-built DNG's preview is stored.
     #[derive(Debug, Clone, Copy, PartialEq)]
     enum Stored {
@@ -9094,7 +9525,7 @@ fn stance_unguarded(path: &Path) -> Result<RawStance> {
         .unwrap_or_default();
     // A frame whose size cannot be had this cheaply is not worth
     // decoding for: the caller has other pictures of it to measure by.
-    let image = decoder.raw_image(&source, &params, true).ok();
+    let image = raw_image_of(decoder.as_ref(), &source, &params, true).ok();
     let size = image.as_ref().and_then(size_of);
     let mosaic = image.as_ref().and_then(mosaic_of);
     Ok((orientation, size, mosaic))
@@ -9182,8 +9613,7 @@ fn white_whole(path: &Path) -> Result<(CameraWhite, u64)> {
 /// gains that will not read.
 fn white_source(source: &RawSource) -> Result<(CameraWhite, bool)> {
     let decoder = decoder_of(source).map_err(decoder_error)?;
-    let mut image = decoder
-        .raw_image(source, &RawDecodeParams::default(), true)
+    let mut image = raw_image_of(decoder.as_ref(), source, &RawDecodeParams::default(), true)
         .map_err(decoder_error)?;
     with_camera_balance(decoder.format_hint(), &mut image, source.buf());
     let known = !balanced_by_camera(decoder.format_hint(), &image);
@@ -9469,8 +9899,7 @@ fn probe_and_mosaic_source(
         if is_dng(path) {
             dng_mosaic(source)
         } else {
-            decoder
-                .raw_image(source, &params, true)
+            raw_image_of(decoder.as_ref(), source, &params, true)
                 .map(|image| mosaic_of(&image))
                 .map_err(decoder_error)
         }
@@ -9823,8 +10252,7 @@ fn mosaic_source(source: &RawSource, path: &Path) -> Result<Option<Mosaic>> {
         return dng_mosaic(source);
     }
     let decoder = decoder_of(source).map_err(decoder_error)?;
-    let image = decoder
-        .raw_image(source, &RawDecodeParams::default(), true)
+    let image = raw_image_of(decoder.as_ref(), source, &RawDecodeParams::default(), true)
         .map_err(decoder_error)?;
     Ok(mosaic_of(&image))
 }
@@ -10337,7 +10765,7 @@ fn probe_and_stance_said(
     let metadata = metadata_of(decoder.as_ref(), source, &params).map_err(decoder_error)?;
     let probe = Probe::of_source(&metadata, source);
     let described = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        decoder.raw_image(source, &params, true)
+        raw_image_of(decoder.as_ref(), source, &params, true)
     }));
     let (image, why) = match described {
         Ok(Ok(image)) => (Some(image), None),

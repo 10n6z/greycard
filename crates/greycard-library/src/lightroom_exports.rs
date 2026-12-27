@@ -477,6 +477,7 @@ fn spread(path: &Path) -> Option<f32> {
         .with_guessed_format()
         .ok()?;
     let decoder = greycard_core::picture::picture_decoder(reader).ok()?;
+    decoder.beside_rgb8().ok()?;
     let rgb = image::DynamicImage::from_decoder(decoder).ok()?.to_rgb8();
     let (w, h) = rgb.dimensions();
     let step = (w.max(h) / 200).max(1) as usize;
