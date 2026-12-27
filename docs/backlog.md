@@ -91,6 +91,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Whether a white balance shift changes a black and white camera
       JPEG enough for a look of its own; today a shifted one gets its
       own group (PR 959)
+- [ ] Light's Auto on a TIFF, JPEG, PNG, or JPEG XL, greyed today on
+      anything but a raw; its aim would need tuning for a picture
+      already rendered (issue 421)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -1495,6 +1498,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       file: one reporter file's size, camera, and header tags would
       settle whether the count or a cut copy was the cause (pixls,
       2026-12-25)
+- [ ] The Nikon Z9's white level: rawler has 15520, Adobe 15892 (0.04
+      stops); a blown Z9 frame's highest sample settles it, and the fix
+      goes upstream (issue 148)
 
 ### Masks, fill, and models
 
