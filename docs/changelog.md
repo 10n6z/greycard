@@ -13,6 +13,7 @@ design note behind it.
 - A default preset, chosen in Settings, is what every unedited raw starts from, and edited frames never move with it ([§1046](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1046-the-default-preset.md)).
 - The filmstrip can show flexible-width tiles, fixed-width tiles, or edge-to-edge frames, and hide names, ratings, or badges (discussion 303). Thanks to @alanqchen (PR 916, [§1049](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1049-the-filmstrip-in-tiles-or-fitted.md))!
 - Photos still developing are labeled, the preview on screen says what it is, and Compare zooms to the focus point or a click. Thanks to @alanqchen (PR 864, [§1068](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1068-library-says-developing.md))!
+- On a Mac, the top bar sits in the window's title bar, leaving more height for the picture. Thanks to @nordqvist (PR 969, [§1078](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1078-the-top-bar-in-the-title-bar.md))!
 
 ### Develop
 

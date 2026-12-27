@@ -1,4 +1,4 @@
-# The top bar in the Mac's title bar
+# §1078. The top bar in the Mac's title bar (2026-12-26)
 
 On a Mac the window had a title bar with only its name in it, and the top
 bar under it: two rows where one does. They are now one row, with close,
