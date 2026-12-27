@@ -152,6 +152,7 @@ design note behind it.
 - Stop now ends the reading of a Lightroom catalog, and a damaged catalog, XMP, or preset is refused sooner.
 - Two greycard windows saving their filters at once no longer write into one temporary file. Thanks to @BliksemNr1 (PR 1077)!
 - Making the thumbnail of a float TIFF no longer copies the whole picture first. Thanks to @BliksemNr1 (PR 1075)!
+- Accented letters in an XMP written in UTF-16, Latin-1, or Windows-1252 are read as they are. Thanks to @Bokehlicious (PR 1069, [§1090](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1090-xmp-in-other-encodings.md))!
 
 ### Export
 

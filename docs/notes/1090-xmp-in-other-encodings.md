@@ -1,4 +1,4 @@
-# An XMP in another encoding
+# §1090. An XMP in another encoding (2026-12-27)
 
 XMP may be in UTF-8, UTF-16, or UTF-32, and some programs write Latin-1
 or Windows-1252, with or without saying so. Every read here took the

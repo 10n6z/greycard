@@ -1101,3 +1101,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1087. A history row names its control](notes/1087-a-history-row-names-its-control.md) (2026-12-27)
 - [§1088. Four lines in any order](notes/1088-four-lines-in-any-order.md) (2026-12-27)
 - [§1089. A Heal over a gradient](notes/1089-heal-over-a-gradient.md) (2026-12-27)
+- [§1090. An XMP in another encoding](notes/1090-xmp-in-other-encodings.md) (2026-12-27)

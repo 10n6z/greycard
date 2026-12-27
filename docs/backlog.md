@@ -2160,8 +2160,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] An XMP orientation that mirrors the photo is written over by our
       save, unlogged: leave the property when it cannot be compared,
       or log it
-- [ ] An XMP that is not UTF-8 is never written into, but a read of it
-      still loses its accented letters in our title and keywords
 - [ ] A turn another program made on the open photo shows only when
       the photo is next opened
 - [ ] An older build that rewrites a `.gcd` while another program's
