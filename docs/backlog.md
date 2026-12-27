@@ -88,10 +88,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Fit this camera's look says why it scans: it learns a look from
       your raws and their JPEGs, once, and the look is then in LOOK's
       list (issue 941)
-- [ ] A camera profile matched by the camera's own EXIF name too, so
-      Adobe's 'Panasonic DC-G9M2' fits a DC-G9 II; check the GH5 II, GX7
-      II and III, FZ1000 II, and Nikon Z50 II and Z5 II (discussion
-      1087)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -1307,6 +1303,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       compositor describes each output, so ask it: no protocol or an
       sRGB output means we convert, anything else means we send sRGB
       (second-window review, 2026-12-27; tried on a private Mutter only)
+- [ ] A profile by the camera's own name, leftovers (discussion 1087):
+      no real DCP opened, so Adobe's EXIF spelling rests on the
+      reporter's word; the decoder's aliases join bodies that are not
+      one camera (X2D 100C and CFV 100C, D800 and D800E, P1000 and
+      P1100, P25 and P25+, P45 and P45+), so one's profile fits the
+      other with no warning; an alias is offered without the short make,
+      so sync can leave a fitting profile out; the table's guard test
+      tries two of the four spellings; GX7 II and GX80/GX85 stay apart
 
 ### Raw development: cameras, lenses, and image quality
 
