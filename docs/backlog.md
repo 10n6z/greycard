@@ -2357,6 +2357,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       limits says "too large to read" though it is most likely damaged,
       and the test `a_catalog_that_will_not_read_is_said_on_the_sheet`
       passes without the translated mapping (2026-12-27)
+- [ ] The sidecar join's checks never ask that tombstones take only the
+      states they name: a join broken on purpose to drop one more state
+      passed them all; the trial assertion is in the 2026-12-27 fuzz
+      review (2026-12-27)
 
 ### Merge: HDR, panorama, and focus stacks
 
