@@ -354,7 +354,7 @@ pub(crate) fn slider_released(st: &mut State, app: &App, worker: &Worker) {
     if last_print_due(st) {
         if move_waits(st) {
             let by = st.develop.held_reduced.by;
-            send_develop_by(st, app, worker, by);
+            send_develop_as(st, app, worker, Sending::Held(by));
         }
     } else if move_waits(st) || full_owed(st) {
         send_develop(st, app, worker);
@@ -1013,33 +1013,45 @@ fn develop_at_rest(
 /// Develop `st.edit` now, at a new generation, in place of any develop
 /// waiting on the rest.
 fn send_develop(st: &mut State, app: &App, worker: &Worker) {
-    send_develop_by(st, app, worker, None);
+    send_develop_as(st, app, worker, Sending::Whole);
 }
 
-/// [`send_develop`], reduced `by` a factor for a held slider, the
-/// develop in full owed after it.
-fn send_develop_by(st: &mut State, app: &App, worker: &Worker, by: Option<u32>) {
+/// How a develop is sent.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Sending {
+    /// The edit's own, waited for.
+    Whole,
+    /// Along the drag of a held slider, in short submissions so that its
+    /// handle is drawn between them (`worker::Job::DevelopHeld`):
+    /// reduced by a factor, the develop in full owed after it, or in
+    /// full.
+    Held(Option<u32>),
+}
+
+/// [`send_develop`], sent `how`.
+fn send_develop_as(st: &mut State, app: &App, worker: &Worker, how: Sending) {
     if !develops_here(st) {
         return;
     }
     st.develop.debounce.stop();
     st.develop.generation += 1;
     st.develop.live = Some((st.develop.generation, false));
-    st.develop.held_reduced.owed = by.map(|_| st.develop.generation);
+    st.develop.held_reduced.owed =
+        matches!(how, Sending::Held(Some(_))).then_some(st.develop.generation);
     app.set_status(tr!("developing...").into());
     app.set_busy(true);
     let edit = edit_to_develop(app, &st.develop.edit);
     let generation = st.develop.generation;
     let (turn, of) = (current_turn(st), develop_of(st));
-    worker.send(match by {
-        Some(factor) => Job::DevelopHeld {
+    worker.send(match how {
+        Sending::Held(factor) => Job::DevelopHeld {
             edit,
             generation,
             turn,
             of,
             factor,
         },
-        None => Job::Develop {
+        Sending::Whole => Job::Develop {
             edit,
             generation,
             turn,
@@ -1148,7 +1160,7 @@ fn develop_held(st: &mut State, app: &App, worker: &Worker, was: &Edit) -> bool 
         // A rest begun before the press sends nothing beside it.
         st.develop.debounce.stop();
     } else {
-        send_develop_by(st, app, worker, by);
+        send_develop_as(st, app, worker, Sending::Held(by));
     }
     true
 }
@@ -1210,10 +1222,15 @@ pub(crate) fn develop_answered(st: &mut State, app: &App) {
         return;
     }
     let last = waited && st.develop.edit.film.acts();
-    let by = (st.develop.held_reduced.by)
-        .filter(|_| (held && !paused || last) && st.develop.zoom == 0.0);
+    let moving = held && !paused;
+    let by = (st.develop.held_reduced.by).filter(|_| (moving || last) && st.develop.zoom == 0.0);
+    let how = if moving || by.is_some() {
+        Sending::Held(by)
+    } else {
+        Sending::Whole
+    };
     if let Some(worker) = WORKER.with(|w| w.borrow().clone()) {
-        send_develop_by(st, app, &worker, by);
+        send_develop_as(st, app, &worker, how);
     }
 }
 

@@ -1053,6 +1053,8 @@ pub(super) fn run(
             ),
             job => (job, None),
         };
+        // Its slider is held, whether or not it is made reduced.
+        let (under_slider, held_by) = (held_by.is_some(), held_by.flatten());
         // Whether the last of a drag's prints is what this one is to show.
         let mut print_up = false;
         if held_by.is_none()
@@ -2261,7 +2263,8 @@ pub(super) fn run(
                         f,
                         lenses.as_deref(),
                         gpu.is_some(),
-                    );
+                    )
+                    .under_slider(under_slider);
                     ai.lend_others(unified::lend_others([
                         &mut masks_ai,
                         &mut people_ai,
@@ -3452,8 +3455,8 @@ impl crate::walk::Hold for Settling<'_> {
 
     /// Nobody waits on the settle, and the window's frames (a pan over
     /// the first round's picture) share its queue.
-    fn budget(&self) -> std::time::Duration {
-        greycard_gpu::BACKGROUND_BUDGET
+    fn budget(&self) -> greycard_gpu::Budget {
+        greycard_gpu::Budget::BACKGROUND
     }
 }
 

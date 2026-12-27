@@ -26,6 +26,8 @@ mod depth;
 #[cfg(test)]
 mod depth_tests;
 mod develop;
+#[cfg(test)]
+mod drag_tests;
 mod edges;
 #[cfg(test)]
 mod edges_tests;
@@ -191,20 +193,24 @@ pub enum Job {
         /// None for one the worker makes itself.
         of: Option<DevelopOf>,
     },
-    /// A develop of the open frame for the screen alone, while Texture,
-    /// Clarity, Structure, or Dehaze is held at fit: reduced by `factor`
+    /// A develop of the open frame while a slider is held, its long
+    /// submissions cut short for the window's frames behind them
+    /// ([`crate::walk::Hold::budget`]).
+    ///
+    /// With a `factor`, for the screen alone, while Texture, Clarity,
+    /// Structure, or Dehaze is held at fit: reduced by it
     /// ([`crate::stages::held_factor`]) from what the frame keeps, with
     /// no capture sharpen, and answered with [`Developed::Reduced`].
     /// The window sends the develop itself after it. Where the frame
     /// keeps nothing to start from, or there is no device, it is
-    /// that develop, answered as one.
+    /// that develop, answered as one, as it is with no factor.
     DevelopHeld {
         edit: Edit,
         generation: u64,
         turn: u8,
         /// As a develop's.
         of: Option<DevelopOf>,
-        factor: u32,
+        factor: Option<u32>,
     },
     /// Another edit of the open frame developed beside its own, as a
     /// before and after shows it: answered as a develop of
