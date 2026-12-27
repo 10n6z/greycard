@@ -77,11 +77,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A soft shoulder when Exposure is raised on a JPEG, PNG, or TIFF,
       which clips at white today (§152); an unedited file stays as it is
       (discussion 926)
-- [ ] A Fujifilm recipe's DR200 and DR400 frames, DR Auto's too, in
-      the same group as its DR100 ones, with no DR in the name: DR100
-      first, lifted ones filling a group under 20; D-Range Priority
-      stays apart; checked on GFX 50R frames first, on top of PR 959
-      (issue 947)
 - [ ] More Fujifilm bodies measured for a white balance shift in the
       raw's gains, fmontagut's X-Pro2 and X-Pro1 first (PR 959)
 - [ ] Whether a white balance shift changes a black and white camera

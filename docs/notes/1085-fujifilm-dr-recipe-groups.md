@@ -1,4 +1,4 @@
-# Fujifilm DR200 and DR400 recipes in Camera Match
+# §1085. Fujifilm DR200 and DR400 recipes in Camera Match (2026-12-27)
 
 §901 gave Fujifilm custom recipes with 20 or more frames their own
 Camera Match group, restricted to DR100 frames so lifted curves would
