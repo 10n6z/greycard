@@ -2991,6 +2991,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The test `a_relative_folder_is_asked_as_an_absolute_one` fails in
       a checkout whose path has a space: its mount table needs the space
       escaped (a read of PR 1063)
+- [ ] The uniform layout tests in ca.rs, lens.rs, amaze.rs, xtrans.rs,
+      xtrans_blend.rs, and film_frame.rs use the shared helper
+      wgsl_layout::assert_laid_out, once PR 1073 is merged (PRs 1084 and
+      1085)
 
 ### The interface
 
