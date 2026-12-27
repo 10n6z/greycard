@@ -719,7 +719,6 @@ edit.rs: pub adjustments: Vec<Adjustment>,
 edit.rs: pub quick_brush: Option<crate::brush::QuickBrush>,
 geometry.rs: #[serde(tag = \"kind\", rename_all = \"snake_case\")] pub enum Aspect
 geometry.rs: enum Aspect: struct variant Ratio
-geometry.rs: enum Guides: struct variant Four
 geometry.rs: pub crop: Option<Crop>,
 geometry.rs: pub facing: Option<Facing>,
 geometry.rs: pub kept: Vec<GuideStroke>,
