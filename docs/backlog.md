@@ -1280,6 +1280,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       goes up, and whose fitted look comes out more saturated than NX
       Studio by the reporter's word: measure both on that raw (issue
       941)
+- [ ] On GNOME with a monitor in HDR or native-color mode the compositor
+      converts the window's colors as well, so our display table
+      converts a second time and the picture is wrong, today, in the one
+      window we have; the color-management protocol says how the
+      compositor describes each output, so ask it: no protocol or an
+      sRGB output means we convert, anything else means we send sRGB
+      (second-window review, 2026-12-27; tried on a private Mutter only)
 
 ### Raw development: cameras, lenses, and image quality
 
