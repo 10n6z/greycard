@@ -1088,3 +1088,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1074. A Fill frame shape](notes/1074-a-fill-frame-shape.md) (2026-12-24)
 - [§1075. A develop refuses a hard link to its source](notes/1075-a-develop-refuses-a-hard-link-to-its-source.md) (2026-12-26)
 - [§1076. The next frame is denoised ahead](notes/1076-the-next-frame-is-denoised-ahead.md) (2026-12-26)
+- [§1077. A folder made from the tree](notes/1077-a-folder-made-from-the-tree.md) (2026-12-26)

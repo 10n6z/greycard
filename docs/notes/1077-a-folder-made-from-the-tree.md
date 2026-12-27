@@ -1,4 +1,4 @@
-# A folder made from the tree
+# §1077. A folder made from the tree (2026-12-26)
 
 A folder's row in FOLDERS has a menu on a right-click (Cmd+click
 too, with that setting on), the one that offers Make local

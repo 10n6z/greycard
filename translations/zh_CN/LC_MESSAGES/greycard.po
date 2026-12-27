@@ -873,6 +873,12 @@ msgstr "没有匹配的应用。"
 msgid "No matching archives."
 msgstr "没有匹配的归档。"
 
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Open folder"
+msgid "New folder"
+msgstr "打开文件夹"
+
 # draft
 #. Readout menu: show only the luminance line, or all four again
 #: crates/greycard-slint/ui/app.slint
@@ -2510,6 +2516,13 @@ msgstr "包含子文件夹"
 #: crates/greycard-slint/ui/panel/folders.slint
 msgid "Make local previews..."
 msgstr "生成本地预览..."
+
+#. A folder's menu in the FOLDERS tree: make a folder inside it
+#: crates/greycard-slint/ui/panel/folders.slint
+#, fuzzy
+#| msgid "Open folder..."
+msgid "New folder..."
+msgstr "打开文件夹..."
 
 # draft
 #. Frame menu: pin a readout at the point right-clicked
@@ -12209,6 +12222,34 @@ msgid ""
 "nothing directly in {name}: turn on With subfolders to see the frames under "
 "it"
 msgstr "{name} 中没有直接包含的照片：开启“包含子文件夹”可查看其下的照片"
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "That name cannot be used for a folder."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "A folder's name cannot have a slash."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "A folder's name cannot have a colon."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+#, fuzzy
+#| msgid "{name} is there already"
+msgid "\"{name}\" is there already."
+msgstr "{name} 已存在"
+
+#: crates/greycard-ui/src/tree/make.rs
+#, fuzzy
+#| msgid "the rejects folder cannot be read: {e}"
+msgid "The folder was not made: {e}"
+msgstr "无法读取排除文件夹：{e}"
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "{} made"
+msgstr ""
 
 # draft
 #: crates/greycard-ui/src/update.rs

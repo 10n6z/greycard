@@ -41,6 +41,7 @@ design note behind it.
 - METADATA shows the author and the copyright the camera wrote into a file. Thanks to @Bokehlicious (PR 921, [§1051](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1051-the-files-author-and-copyright-in-metadata.md))!
 - Open JPEG XL files as pictures, with their color, orientation, and metadata, and filter for them with `kind:jxl` ([§1053](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1053-jpeg-xl-opened-and-exported.md)).
 - Settings can forget missing frames: it says how many and since when, and keeps those on offline drives. Thanks to @Bokehlicious (PR 888, [§1067](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1067-forget-missing-frames-from-settings.md))!
+- A right-click on a folder in FOLDERS offers New folder..., which makes a folder inside it. Thanks to @chaminaud (PR 931, [§1077](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1077-a-folder-made-from-the-tree.md))!
 
 ### Export
 

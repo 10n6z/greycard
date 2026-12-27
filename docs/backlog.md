@@ -2283,7 +2283,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       window)
 - [ ] New folder's name check and the making of the folder run on the
       window's thread and can stall on a slow share: move them to the
-      worker, after the merge (PR 931)
+      worker (PR 931)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -2672,8 +2672,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] On one Windows PC `dxcompiler.dll` sat beside the editor and
       FXC still compiled the shaders; nothing in the log says which
       compiler loaded or why DXC did not (issue 600)
-- [ ] The FXC guard accepts a component write whose index is not
-      its counted loop's own counter (§904)
 - [ ] A display shader that fails to compile ends the run in a
       panic: the viewport's pipeline is made outside an error
       scope. A clean stop with a message wants words (§904)
