@@ -1099,3 +1099,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1085. Fujifilm DR200 and DR400 recipes in Camera Match](notes/1085-fujifilm-dr-recipe-groups.md) (2026-12-27)
 - [§1086. Color harmony for the grading wheels](notes/1086-color-harmony.md) (2026-12-27)
 - [§1087. A history row names its control](notes/1087-a-history-row-names-its-control.md) (2026-12-27)
+- [§1088. Four lines in any order](notes/1088-four-lines-in-any-order.md) (2026-12-27)

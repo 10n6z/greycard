@@ -4709,6 +4709,19 @@ msgid "All people"
 msgstr "すべての人物"
 
 #: crates/greycard-slint/ui/panel/viewport.slint
+#, fuzzy
+#| msgid "Drag along two lines that should stand upright"
+msgid ""
+"Drag along two lines that should stand upright and two that should lie flat"
+msgstr "垂直にしたい2本の線に沿ってドラッグしてください"
+
+#: crates/greycard-slint/ui/panel/viewport.slint
+#, fuzzy
+#| msgid "Now the second line"
+msgid "Now the next line"
+msgstr "次に2本目の線"
+
+#: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Now the second line"
 msgstr "次に2本目の線"
 
@@ -7859,9 +7872,13 @@ msgstr "ガイドには異なる2本の線が必要です"
 # draft
 #. The Four lines guide, past what Angle or Shear can do.
 #: crates/greycard-ui/src/panel/crop.rs
+#, fuzzy
+#| msgid ""
+#| "these lines need more rotation or shear than there is; draw the two "
+#| "upright ones first"
 msgid ""
-"these lines need more rotation or shear than there is; draw the two upright "
-"ones first"
+"these lines need more rotation or shear than there is; draw two upright ones "
+"and two level"
 msgstr ""
 "これらの線には、可能な範囲を超える回転または傾斜が必要です。先に垂直の2本を引"
 "いてください"

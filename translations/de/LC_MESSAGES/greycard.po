@@ -4622,6 +4622,19 @@ msgid "All people"
 msgstr "Alle Personen"
 
 #: crates/greycard-slint/ui/panel/viewport.slint
+#, fuzzy
+#| msgid "Drag along two lines that should stand upright"
+msgid ""
+"Drag along two lines that should stand upright and two that should lie flat"
+msgstr "An zwei Linien entlangziehen, die senkrecht stehen sollen"
+
+#: crates/greycard-slint/ui/panel/viewport.slint
+#, fuzzy
+#| msgid "Now the second line"
+msgid "Now the next line"
+msgstr "Jetzt die zweite Linie"
+
+#: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Now the second line"
 msgstr "Jetzt die zweite Linie"
 
@@ -7820,9 +7833,13 @@ msgstr "die Hilfslinie braucht zwei verschiedene Linien"
 # draft
 #. The Four lines guide, past what Angle or Shear can do.
 #: crates/greycard-ui/src/panel/crop.rs
+#, fuzzy
+#| msgid ""
+#| "these lines need more rotation or shear than there is; draw the two "
+#| "upright ones first"
 msgid ""
-"these lines need more rotation or shear than there is; draw the two upright "
-"ones first"
+"these lines need more rotation or shear than there is; draw two upright ones "
+"and two level"
 msgstr ""
 "diese Linien brauchen mehr Drehung oder Scherung, als möglich ist; zuerst "
 "die beiden senkrechten zeichnen"

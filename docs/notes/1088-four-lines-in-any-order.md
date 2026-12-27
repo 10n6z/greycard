@@ -1,4 +1,4 @@
-# Four lines in any order
+# §1088. Four lines in any order (2026-12-27)
 
 Issue 630. §944 fixed the order of the four-line guide: two uprights,
 then two levels. Drawn round a window's frame, side, head, side, sill,

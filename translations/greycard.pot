@@ -4387,6 +4387,15 @@ msgid "All people"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/viewport.slint
+msgid ""
+"Drag along two lines that should stand upright and two that should lie flat"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/viewport.slint
+msgid "Now the next line"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Now the second line"
 msgstr ""
 
@@ -7338,8 +7347,8 @@ msgstr ""
 #. The Four lines guide, past what Angle or Shear can do.
 #: crates/greycard-ui/src/panel/crop.rs
 msgid ""
-"these lines need more rotation or shear than there is; draw the two upright "
-"ones first"
+"these lines need more rotation or shear than there is; draw two upright ones "
+"and two level"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/cull.rs

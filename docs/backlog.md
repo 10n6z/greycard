@@ -479,8 +479,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A Heal over a soft gradient follows it: take the slope of the
       surroundings off before the blur and put it back after; today one
       side comes out too dark and the other too light (issue 1091)
-- [ ] Four lines drawn in any order: try each way to pair them and keep
-      the one that needs the least turn and shear (issue 630)
 
 ### Library, sidecars, culling, and search
 
@@ -1951,6 +1949,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       reproduce on the reporter's raw (issue 843)
 - [ ] The Film tab on a JPEG or TIFF shows NEGATIVE alone and does not
       say that FILM needs a raw; it wants words (issue 1093)
+- [ ] Four lines (§1088): levels drawn on two facades of a corner are
+      still accepted with a wrong answer about as often as before, the
+      hints are provisional words, and no real photo was tried
+      (2026-12-27)
 
 ### Library, sidecars, culling, and search
 

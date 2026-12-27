@@ -4704,6 +4704,19 @@ msgid "All people"
 msgstr "모든 사람"
 
 #: crates/greycard-slint/ui/panel/viewport.slint
+#, fuzzy
+#| msgid "Drag along two lines that should stand upright"
+msgid ""
+"Drag along two lines that should stand upright and two that should lie flat"
+msgstr "수직이어야 할 두 선을 따라 드래그하십시오"
+
+#: crates/greycard-slint/ui/panel/viewport.slint
+#, fuzzy
+#| msgid "Now the second line"
+msgid "Now the next line"
+msgstr "이제 두 번째 선"
+
+#: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Now the second line"
 msgstr "이제 두 번째 선"
 
@@ -7845,9 +7858,13 @@ msgstr "안내선에는 서로 다른 선 두 개가 필요합니다"
 # draft
 #. The Four lines guide, past what Angle or Shear can do.
 #: crates/greycard-ui/src/panel/crop.rs
+#, fuzzy
+#| msgid ""
+#| "these lines need more rotation or shear than there is; draw the two "
+#| "upright ones first"
 msgid ""
-"these lines need more rotation or shear than there is; draw the two upright "
-"ones first"
+"these lines need more rotation or shear than there is; draw two upright ones "
+"and two level"
 msgstr ""
 "이 선들에는 가능한 범위보다 더 큰 회전이나 기울이기가 필요합니다. 수직선 두 "
 "개를 먼저 그리십시오"
