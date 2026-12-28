@@ -727,6 +727,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       going through the filter bar first (discussion 862)
 - [ ] A smart collection built in a menu from rows of tests, joined by
       and, or, and not, as Lightroom's is (discussion 862)
+- [ ] Several folders picked at once in FOLDERS, Ctrl or Cmd+click to
+      add one and Shift+click for a run, their frames shown together;
+      the actions that take the open folder (import, new folder, the
+      watcher) need a rule for several (issue 903)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -847,6 +851,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
       English (issue 935)
 - [ ] A 16-bit TIFF export is 8% larger than its raw samples; Deflate in
       place of LZW would save about 22% (research, 2026-12-24)
+- [ ] A tag added in Immich, written only to `digiKam:TagsList`, read
+      back as a keyword despite §973's last-writer rule (discussion 292)
 
 ### Speed and memory
 
@@ -1229,6 +1235,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Fold all in a right-click menu on a section's title, folding every
       section of the tab; after PRs 776 and 856, which work on the same
       sections (issue 913)
+- [ ] A right-click on a slider puts the cursor in its number, as
+      darktable's does; on a two-handle slider, the nearer handle's
+      number (issue 914)
 
 ## Leftovers
 
