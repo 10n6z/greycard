@@ -574,9 +574,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The IPTC fields kept per frame in the sidecar and written into
       exports, GPS with them (issue 106, 2026-11-09; the author and
       the copyright for every export are §652 and §658). The fields
-      asked for and not yet in (the caption and the location are):
-      headline, usage terms, copyright URL, creator, and the
-      creator's address, email, and web address; and by a second
+      asked for and not yet in (the caption and the location are, and
+      the creator, rights, usage terms, and contact since §1096):
+      headline and the creator's address; and by a second
       tester the model's name and age, and the model and property
       releases (2026-11-15). Open: the whole IPTC Photo Metadata
       Standard, or a chosen set
