@@ -337,6 +337,15 @@ What we mean to build, in no order within a theme.
 
 ### Develop tools and film
 
+- [ ] With Film on, the six tone sliders act on the scene, before the film
+      (issue 1004, agreed there): Contrast, Shadows, Midtones, Highlights,
+      Whites, and Blacks do the same job with Film on or off, global and
+      in a mask, and §1013's print readings go. The Film section gains a
+      slider for going past paper white, and perhaps one for going below
+      the film's black, since the paper's limits are the film's property;
+      Curves stay on the print. The cost is that every one of the six then
+      waits on the film's print, so it comes with whatever makes that
+      print quicker. After PR 1011, which is its first part.
 - [ ] Grain rebuilt to be the best there is (the owner, 2026-11-29,
       who saw light and dark dots, not crystals, at a high Amount and
       Size). Measured against flat-field scans of four stocks: ours
