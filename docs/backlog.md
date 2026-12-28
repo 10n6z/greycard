@@ -731,6 +731,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
       add one and Shift+click for a run, their frames shown together;
       the actions that take the open folder (import, new folder, the
       watcher) need a rule for several (issue 903)
+- [ ] - [ ] One lens under several spellings in the Lens filter (the
+      owner,       2026-12-28): a lens is listed by its EXIF name as
+      each file       spells it, so a camera's raw, its JPEG, a DNG or
+      an export another       program wrote, and an older firmware each
+      add a row. Group rows       whose names differ only in case,
+      spacing, or a leading maker's       name; never merge on a guess
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -1337,6 +1343,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       other with no warning; an alias is offered without the short make,
       so sync can leave a fitting profile out; the table's guard test
       tries two of the four spellings; GX7 II and GX80/GX85 stay apart
+- [ ] - [ ] On Linux the grid and the filmstrip draw thumbnails without
+      the       monitor's conversion, so on a wide-gamut screen the same
+      camera       JPEG looks darker and stronger there than in the
+      Loupe (found       2026-12-28); and an embedded JPEG's own color
+      space is never read
 
 ### Raw development: cameras, lenses, and image quality
 
