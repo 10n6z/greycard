@@ -33,6 +33,8 @@ thread_local! {
     /// The roots' counts sent off the window's thread, waiting for the
     /// test to run and land them.
     pub(super) static COUNTS_SENT: RefCell<Vec<counts::Read>> = const { RefCell::new(Vec::new()) };
+    /// The views' counts sent off the window's thread, not yet run.
+    pub(super) static LISTED_SENT: RefCell<Vec<listed::Count>> = const { RefCell::new(Vec::new()) };
     /// The watchers asked for, waiting for the test to build and
     /// take them.
     pub(super) static BUILDS: RefCell<Vec<Plan>> = const { RefCell::new(Vec::new()) };

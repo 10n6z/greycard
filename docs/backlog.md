@@ -2806,9 +2806,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A device lost after a develop is taken and before it is planned
       leaves the denoiser's pair resting until the next develop; memory
       only, no wrong picture (§1084)
-- [ ] The window draws about 96 frames a second for as long as a root is
-      indexed, likely the turning ring: find out, and slow it (Discord,
-      2026-12-27)
+- [ ] A mask row's throbber and the "Developing" bars still draw at
+      every refresh while they show; normally seconds, but a model on
+      the CPU can take minutes: put them on the jobs' clock (§1099)
+- [ ] The stepped ring and bars (§1099) were not seen on a real screen
+      or measured on a battery, a spinning disk, Windows, or macOS
 - [ ] A list's read says folders "did not answer" when it ran out of its
       6 s before asking them: tell the two apart in the log (Discord,
       2026-12-27)

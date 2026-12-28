@@ -12,7 +12,7 @@ import { Theme, ScrollBars, LabelColumn, MenuFit, Motion } from "theme.slint";
 // the Rust side's tests.
 export { SectionDrag, FrameDrag } from "kit/globals.slint";
 export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
-import { Tips, EdgeStrip, PanelButton, Banner, Meter, Segmented, Typing, SliderKeys, SliderHold, AltView, BrushFeather, ButtonKeys, Folds, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
+import { Tips, EdgeStrip, JobsClock, PanelButton, Banner, Meter, Segmented, Typing, SliderKeys, SliderHold, AltView, BrushFeather, ButtonKeys, Folds, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, SliderHold, AltView, ValueDrag, ButtonKeys, Names, Lists, MaskModels } from "controls.slint";
 import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, RgbReadout, WheelPoint, WheelGuide, WheelLink, GradeHarmony, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, FrameTexts, FrameMarks, QueueRow, Panes, TabPanes, WorkspaceLayout, SidebarEntry, JobRow, GeotagRow } from "structs.slint";
@@ -3570,6 +3570,14 @@ export component App inherits Window {
     in property <int> jobs-running;
     in property <bool> jobs-failed;
     in property <float> jobs-share: -1;
+    /// Something of the jobs' turns or slides, for work that cannot say
+    /// how far it has got: their clock runs.
+    in property <bool> jobs-turning;
+    Timer {
+        interval: 100ms;
+        running: (root.jobs-turning || root.import-running) && !root.minimized;
+        triggered => { JobsClock.step = mod(JobsClock.step + 1, 84); }
+    }
     in property <string> jobs-label;
     in property <string> jobs-label-more;
     in property <bool> jobs-any;
@@ -6991,6 +6999,8 @@ export component App inherits Window {
                     // Hide the status bar's busy meter when the Developing pill is shown.
                     plate-busy: (root.busy && !root.cull-developed) || root.import-running
                         || (root.beside-on && root.beside-busy) || root.masks-finding;
+                    // An import runs for minutes: its bar goes by the jobs' clock.
+                    plate-stepped: root.import-running;
                     retouch-mode <=> root.retouch-mode;
                     patch-size <=> root.patch-size;
                     patch-feather <=> root.patch-feather;
@@ -9634,6 +9644,7 @@ export component App inherits Window {
             fill: root.jobs-running > 0 ? clamp(root.jobs-share, 0, 1) : 1;
             ink: root.jobs-running > 0 ? Theme.accent : Theme.warn-red;
             sliding: root.jobs-running > 0 && root.jobs-share < 0;
+            stepped: true;
             slide-share: 0.4;
             // Jobs: the top handle's jobs bar, and how many are running
             accessible-role: progress-indicator;

@@ -67,6 +67,7 @@ mod checks;
 mod counts;
 mod kept_up;
 mod landing;
+mod listed;
 mod look;
 mod pane;
 #[cfg(test)]
@@ -114,18 +115,6 @@ fn rows_listed(
     match (only, under) {
         (true, [folder]) => lib.rows_in_canonical(folder, order),
         _ => lib.rows_under_canonical(under, order),
-    }
-}
-
-/// How many frames a view of the index lists, for the status line,
-/// counted by the index's own ranges.
-fn count_listed(lib: &greycard_library::Library, under: &[PathBuf], only: bool) -> usize {
-    match (only, under) {
-        (true, [folder]) => lib.count_in_canonical(folder).unwrap_or(0),
-        (_, [one]) => lib.count_under_canonical(one).unwrap_or(0),
-        _ => lib
-            .counts_under_canonical(under)
-            .map_or(0, |counts| counts.iter().sum()),
     }
 }
 
@@ -993,11 +982,11 @@ fn land_sent_in(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, reversed: bo
         if reversed {
             looks.reverse();
         }
-        // The folder trees and the roots' counts a landing asked for,
+        // The folder trees, the roots' counts, and the views' asked for,
         // read and landed with it; not counted, since they are not reads
         // of the list.
         let trees = crate::tree::land_sent(state, app);
-        let counts = counts::land_counts_sent(state, app);
+        let counts = counts::land_counts_sent(state, app) + listed::land_counts_sent(state, app);
         if looks.is_empty() && trees == 0 && counts == 0 {
             return landed;
         }

@@ -1110,3 +1110,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1096. A frame's creator and rights](notes/1096-creator-and-rights.md) (2026-12-28)
 - [§1097. Working the parametric curve on its graph](notes/1097-working-the-parametric-curve-on-its-graph.md) (2026-12-28)
 - [§1098. A long list opened and read again](notes/1098-a-long-list-in-pieces.md) (2026-12-28)
+- [§1099. A ring that steps, and a view counted off the window](notes/1099-a-ring-that-steps.md) (2026-12-28)
