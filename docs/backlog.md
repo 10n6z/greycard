@@ -356,6 +356,15 @@ Requests nobody has agreed to yet. A line here is not a promise.
       8-bit sRGB, Lab), with the sample size settable, the pointer's
       readout too, as RawTherapee's lockable color picker has them
       (issues 277, 353)
+- [ ] On a pinned RGB readout (§994), how many stops the spot sits from
+      18% grey, and its R−G and B−G, with a loupe while it is placed;
+      the sample size is the line above on the readouts' unit (an email,
+      2026-12-24)
+- [ ] A grey card set in one click: the white balance that makes the
+      spot neutral and the Exposure that brings it to middle grey, as
+      one step in the history; whether that is 118 in an sRGB file or
+      where the display curve shows middle grey, about 148, is to be
+      chosen (an email, 2026-12-24)
 - [ ] A scale beside the perspective sliders to bring back what was
       pushed out, as darktable has, and the empty corners of a crop
       past the edge kept transparent for a pixel editor (§844;
