@@ -551,7 +551,8 @@ What we mean to build, in no order within a theme.
       as it lands, with a preset if chosen, and a raw half written
       waits; the watch works today, the follow does not. Then our own
       PTP layer in Rust, with a transport for each system and no C
-      library; a prototype for Canon is unlanded and has met no camera
+      library; the library and a probe are in for Canon (§1095), tried
+      on one R6 Mark II, and the editor does not use them yet
 - [ ] A root on a bare mount point dimmed in the window: its look
       has no connection to the library's recorded mount points
       (§771, issue 231)
