@@ -103,6 +103,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] White balance's Tint shown and typed as -50 to +50, Duv times
       1000, in the panel, the masks, and the history; saved edits keep
       Duv (issue 1121, 2026-12-28)
+- [ ] A color chart found in the photo by itself, outlined with corners
+      to drag, and the correction carried to other photos of the same
+      light; after the profile from a chart shot (issue 1141)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -300,6 +303,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The mask types as equal tiles, icon over label, in three groups
       (Draw, Detect, Range) with Fill frame below; maybe labels hidden
       by a setting; after PR 1105 (issue 1119, 2026-12-28)
+- [ ] Facial skin, then Eyes and Eyebrows, looked for on each face up
+      close as Iris and Lips are, so a group photo's faces leave out
+      eyes, brows, and lips (issue 1143)
 
 ### Develop tools and film
 
@@ -764,6 +770,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] New version and New version from the original stay dimmed in the
       Grid after the Loupe, until a trip to Develop: the culling flag
       outlives the Loupe (issue 1132, 2026-12-28)
+- [ ] The Import menu's To as one list, the roots and then Choose...,
+      and a chosen folder that is in no root said so, with an offer to
+      add it (issue 898)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -921,6 +930,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       is not to take it on (issue 927, 2026-12-24)
 - [ ] A Vulkan pipeline cache kept on disk, for drivers that keep none
       of their own (research, 2026-12-22)
+- [ ] A wider copy of the develop's loops (AVX-512, SVE2) only with a
+      timing that shows it pays (PR 1145)
+- [ ] The develop's `accumulate` and `tap` looked at for ARM (NEON),
+      where only AVX2 has a copy of its own (PR 1145)
 
 ### Platforms, packaging, and code health
 
@@ -1275,6 +1288,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A right-click on a slider puts the cursor in its number, as
       darktable's does; on a two-handle slider, the nearer handle's
       number (issue 914)
+- [ ] The progress rings drawn without numbers in a string, which breaks
+      in every interface language with decimal commas: jobs.slint and
+      mask.slint, by MoveTo and ArcTo (issue 1147)
 
 ## Leftovers
 
