@@ -1275,8 +1275,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A right-click on a slider puts the cursor in its number, as
       darktable's does; on a two-handle slider, the nearer handle's
       number (issue 914)
-- [ ] A small dot on a section's header once it has been edited
-      (discussion 1124, 2026-12-28)
 
 ## Leftovers
 
