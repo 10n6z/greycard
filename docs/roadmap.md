@@ -618,6 +618,10 @@ What we mean to build, in no order within a theme.
       which fields land (keywords above all) and whether it writes back
       into the sidecar; an Immich in a container over a copied shoot
       (§195)
+- [ ] Edit in with a set of frames, for an outside focus stacker
+      (Helicon Focus, Shine Stacker), and its result back beside them
+      as a merge's DNG is; also for a panorama tool or a keywording
+      script (asked by a tester, issue 1056)
 - [ ] Edit in on the picture itself, for a TIFF, PSD, JPEG, or PNG:
       a second entry an app, chosen at each send and never a
       setting, that hands over the file and no copy, so layers stay

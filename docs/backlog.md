@@ -748,9 +748,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       in the Export menu or over the picture (discussion 606)
 - [ ] A resolution field in the export menu, for those who want
       another figure than the 300 every export says (issue 555)
-- [ ] Edit in with a set of frames, for an outside focus stacker
-      (Helicon Focus, Shine Stacker), and its result back beside them
-      as a merge's DNG is (asked by a tester; a small audience)
 - [ ] Export to a table (LUT) ICC profile the user loads; a matrix
       profile is in (discussion 193)
   - ProPhoto as a working space: no (§84). It stays an output space and
