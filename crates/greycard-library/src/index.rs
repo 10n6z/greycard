@@ -12842,7 +12842,7 @@ pub(crate) mod tests {
             std::fs::rename(f("b/3"), f("b/4")).unwrap();
             std::fs::create_dir_all(f("aa")).unwrap();
             write_frame(&f("aa/0.tif"), &R6, 903);
-            std::fs::remove_dir_all(f("d")).unwrap();
+            greycard_core::testing::remove_dir_retry(&f("d"));
             let plain = dir.join("plain.sqlite");
             std::fs::copy(&db, &plain).unwrap();
 
