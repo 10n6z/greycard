@@ -17,6 +17,11 @@ pub const MARK_OFF: &str = "Off";
 pub const MARK_TEXT: &str = "Text";
 pub const MARK_IMAGE: &str = "Image";
 
+/// Where the files go, by the names the settings keep: beside each
+/// frame's own file, or in the one folder the Output folder row shows.
+pub const BESIDE: &str = "Beside each original";
+pub const IN_FOLDER: &str = "In the Output folder";
+
 /// Everything the export sheet asks, by the names it shows. The field
 /// names in the file are the ones the settings have always used for
 /// the sheet, `export_` and all, so a settings file from before
@@ -43,10 +48,15 @@ pub struct Sheet {
     /// Increment, Overwrite or Skip.
     #[serde(rename = "export_on_exists")]
     pub on_exists: String,
-    /// A folder under each frame's own to export into; empty for the
-    /// one folder the sheet's Folder row shows.
+    /// A folder to export into inside where `place` says; empty for
+    /// right there.
     #[serde(rename = "export_subfolder")]
     pub subfolder: String,
+    /// Where the files go: [`BESIDE`] or [`IN_FOLDER`]. Empty in a
+    /// sheet from before it was kept, which is read as that sheet was
+    /// written ([`Sheet::takes_folder`]).
+    #[serde(rename = "export_place", default)]
+    pub place: String,
     /// The pattern each file is named by: `{name}`, `{num}`, `{seq}`,
     /// `{date}`, `{yyyy}`, `{mm}`, `{dd}`, `{hours}`, `{mins}`, `{secs}`,
     /// `{ms}`, `{camera}`, and `{title}` among literal text.
@@ -101,6 +111,7 @@ impl Default for Sheet {
             sharpen: Sharpen::default().name().into(),
             on_exists: OnExists::default().name().into(),
             subfolder: String::new(),
+            place: BESIDE.into(),
             name: NAME.into(),
             metadata: Metadata::default().name().into(),
             mark: MARK_OFF.into(),
@@ -161,9 +172,30 @@ impl Sheet {
         OnExists::from_name(&self.on_exists).unwrap_or_default()
     }
 
-    /// The folder under each frame's own that an export goes into,
-    /// none when the sheet writes to its one folder. Only names
-    /// going down are taken (`export`, `export/web`): a path that is
+    /// Whether the files go to the one folder chosen; when not, each
+    /// goes beside its own original. A sheet from before the choice was
+    /// kept went beside each original with a subfolder, and to the
+    /// folder with none, and still does.
+    pub fn takes_folder(&self) -> bool {
+        match self.place.as_str() {
+            IN_FOLDER => true,
+            "" => self.subfolder.trim().is_empty(),
+            _ => false,
+        }
+    }
+
+    /// `place` as one of the two it can be.
+    pub fn place(&self) -> &'static str {
+        if self.takes_folder() {
+            IN_FOLDER
+        } else {
+            BESIDE
+        }
+    }
+
+    /// The folder an export goes into under each frame's own, or under
+    /// the one chosen ([`Sheet::takes_folder`]); none when nothing is
+    /// typed. Only names going down are taken (`export`, `export/web`): a path that is
     /// whole or climbs out would land the frames of a set wherever it
     /// pointed rather than beside each. Name's tokens are refused: a
     /// Subfolder is a literal folder name.
@@ -271,6 +303,7 @@ impl Sheet {
             s.custom.clear();
         }
         s.custom = s.custom.trim().to_string();
+        s.place = s.place().into();
         s.subfolder = s.subfolder.trim().to_string();
         s.name = s.name.trim().to_string();
         if s.name.is_empty() {
@@ -802,6 +835,12 @@ mod tests {
             subfolder: " export ".into(),
             ..a.clone()
         }));
+        for s in [&a, &sub] {
+            assert!(!s.same(&Sheet {
+                place: IN_FOLDER.into(),
+                ..s.clone()
+            }));
+        }
     }
 
     #[test]
@@ -837,6 +876,30 @@ mod tests {
         // A settings file from before the field reads as none.
         let old: Sheet = serde_json::from_str(r#"{"export_format":"PNG"}"#).unwrap();
         assert_eq!(old.subfolder(), Ok(None));
+        assert!(old.takes_folder());
+    }
+
+    #[test]
+    fn a_sheet_from_before_its_place_was_kept_goes_where_it_went() {
+        let read = |json: &str| serde_json::from_str::<Sheet>(json).unwrap();
+        // With a subfolder, beside each original; with none, the folder.
+        let sub = read(r#"{"export_subfolder":"web"}"#);
+        assert_eq!(sub.place(), BESIDE);
+        let plain = read(r#"{"export_format":"PNG"}"#);
+        assert_eq!(plain.place(), IN_FOLDER);
+        assert_eq!(Sheet::default().place(), BESIDE, "a new one is beside");
+        // The place said is the same sheet, and is what is kept.
+        for old in [&sub, &plain] {
+            let said = Sheet {
+                place: old.place().into(),
+                ..old.clone()
+            };
+            assert!(said.same(old));
+            assert_eq!(read(&serde_json::to_string(&said).unwrap()), said);
+        }
+        // A place from another version is beside each original.
+        let other = read(r#"{"export_place":"Elsewhere"}"#);
+        assert_eq!(other.place(), BESIDE);
     }
 
     #[test]

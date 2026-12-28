@@ -2007,6 +2007,7 @@ mod tests {
             sharpen: "High".into(),
             on_exists: "Skip".into(),
             subfolder: "export".into(),
+            place: crate::sheet::IN_FOLDER.into(),
             name: "{date}_{seq:101}".into(),
             metadata: "None".into(),
             mark: "Image".into(),
