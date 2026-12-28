@@ -2994,9 +2994,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] cargo-about from a pinned prebuilt binary where one exists, in
       place of a build from source behind a cache (§660)
 - [ ] The rest of the close on a Mac's Quit, which ends the process
-      from the event loop: the title's send, an import's stop, the
-      worker's stop, and the index's close moved into the loop's
-      exiting hook (§449)
+      from the event loop: the title's send, an import's stop, and
+      `open_note::quit` moved into the loop's exiting hook; and an idle
+      Quit ended at once as on Windows, which also closes the index and
+      leaves no shader thread in Metal (§449; the worker's stop is in
+      since 2026-12-28, not yet run on a Mac)
 - [ ] The engine's `headless::` GPU tests hang now and then when run
       in parallel, on master too; they pass one at a time
       (`--test-threads=1`), which is how the agents run them
@@ -3163,13 +3165,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] `a_label_moves_whole_or_not_at_all` fails on two contributors'
       Macs and passes on CI's (PRs 1064, 1105); a similar macOS text
       failure is reported on PR 908 (2026-12-28)
-- [ ] `greycard export` leaves by the C library's exit unless ONNX
-      Runtime was loaded, and ignores what the worker's stop returns:
-      a worker still busy after 5 s would be torn down under it; end
-      by `runtime::end` there (a review, 2026-12-28)
-
-### The interface
-
 - [ ] Space's hand in Crop: not tried in the real window or with each
       system's key repeat; a zoom key rebound to a shifted symbol can
       miss its release when Shift is let go first

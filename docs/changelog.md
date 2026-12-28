@@ -76,6 +76,7 @@ design note behind it.
 
 ### Interface
 
+- Quitting from the menu on a Mac stops the work in hand first, so it should no longer risk a crash there.
 - With a decimal comma, a slider's value field opens on the whole value, where it dropped the decimals.
 - The jobs ring in the top bar draws its progress in German and other languages with a decimal comma.
 - Folding or unfolding a stack by its badge no longer scrolls the grid or the filmstrip away to the selected frame ([§592](https://github.com/jessolmstead/greycard/blob/master/docs/notes/592-the-strip-holds-still-under-a-delete.md)).
