@@ -481,6 +481,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       channel; kin to the luminance curve (discussion 1062)
 - [ ] While the curve's dropper is over the picture, a mark on the curve
       shows where that tone sits, before the click (discussion 1062)
+- [ ] Flip over a selection: film scanned emulsion side out comes in
+      mirrored a roll at a time, and today Flip is one frame at a time,
+      since a sync never carries it (Reddit, 2026-12-28)
 
 ### Library, sidecars, culling, and search
 
