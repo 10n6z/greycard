@@ -94,9 +94,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
       barely changes and Acros + R does (GFX 50R), so a shifted one
       keeps its own group; the Ye and G filters and Monochrome are
       untested (PR 959)
-- [ ] - [ ] The list of groups in Fit this camera's look takes the
+- [ ] The list of groups in Fit this camera's look takes the
       height the       window has spare, not 200 px, with the buttons
       always in view       (issue 1111)
+- [ ] - [ ] Camera Landscape on a Canon 60D gives a blue fringe that no
+      other profile does and Defringe does not change; measure on the
+      reporter's raw (issue 1072, 2026-12-28)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -504,6 +507,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       counterclockwise, so a color sits about where the vectorscope
       shows it; the drawing and the drag only, saved hues stay (issue
       1109)
+- [ ] - [ ] The brush Size sliders (Heal, Clone, and the mask brushes)
+      logarithmic, so small sizes get more of the travel (issue 54,
+      2026-12-28)
 
 ### Library, sidecars, culling, and search
 
@@ -749,6 +755,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
       comes before 10;       one comparison for the index and the lists
       in memory, which the       roots' name order can share (issue
       1110)
+- [ ] - [ ] Thumbnails for video clips, made by greycard itself, after
+      the plain tile (discussion 924, 2026-12-28)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -871,6 +879,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
       place of LZW would save about 22% (research, 2026-12-24)
 - [ ] A tag added in Immich, written only to `digiKam:TagsList`, read
       back as a keyword despite §973's last-writer rule (discussion 292)
+- [ ] - [ ] An option to keep the export menu open after Add to queue
+      (PR 908, 2026-12-28)
 
 ### Speed and memory
 
@@ -1360,6 +1370,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       camera       JPEG looks darker and stronger there than in the
       Loupe (found       2026-12-28); and an embedded JPEG's own color
       space is never read
+- [ ] - [ ] Fit this camera's look, for a folder with no JPEGs beside
+      its       raws: the index path counts subfolders' frames when it
+      splits       recipes (PR 1102's review)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -2438,6 +2451,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       wrong; no deadline over a whole call; Ctrl-C and       an unplug
       put nothing back; macOS's camera service and Windows's
       driver still stand between the probe and a camera
+- [ ] - [ ] Export's position rule falls back to a shared `IMG.xmp`
+      where       the window and the index do not (PR 1116's review)
 
 ### Merge: HDR, panorama, and focus stacks
 
