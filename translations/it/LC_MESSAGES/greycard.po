@@ -12225,6 +12225,24 @@ msgid "color mixer"
 msgstr "miscelatore colore"
 
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+#| msgid "click something neutral; Esc to finish"
+msgid "Film is off while picking; click something neutral; Esc to finish"
+msgstr "clic su qualcosa di neutro; Esc per finire"
+
+#: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+#| msgid ""
+#| "defringe is off while picking; zoom to 1:1 and click a fringe; Esc to "
+#| "finish"
+msgid ""
+"defringe and Film are off while picking; zoom to 1:1 and click a fringe; Esc "
+"to finish"
+msgstr ""
+"rimuovi frange è disattivato durante il prelievo; zoom a 1:1 e clic su una "
+"frangia; Esc per finire"
+
+#: crates/greycard-ui/src/panel/viewport.rs
 msgid "click something neutral; Esc to finish"
 msgstr "clic su qualcosa di neutro; Esc per finire"
 

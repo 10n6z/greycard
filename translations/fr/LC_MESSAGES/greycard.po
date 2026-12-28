@@ -12301,6 +12301,26 @@ msgstr "mélangeur de couleurs"
 
 # draft
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+#| msgid "click something neutral; Esc to finish"
+msgid "Film is off while picking; click something neutral; Esc to finish"
+msgstr "cliquez sur une zone neutre ; Esc pour terminer"
+
+# draft
+#: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+#| msgid ""
+#| "defringe is off while picking; zoom to 1:1 and click a fringe; Esc to "
+#| "finish"
+msgid ""
+"defringe and Film are off while picking; zoom to 1:1 and click a fringe; Esc "
+"to finish"
+msgstr ""
+"la correction des franges est désactivée pendant le prélèvement ; zoomez à "
+"1:1 et cliquez sur une frange ; Esc pour terminer"
+
+# draft
+#: crates/greycard-ui/src/panel/viewport.rs
 msgid "click something neutral; Esc to finish"
 msgstr "cliquez sur une zone neutre ; Esc pour terminer"
 

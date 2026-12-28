@@ -11844,6 +11844,24 @@ msgid "color mixer"
 msgstr "색상 혼합"
 
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+#| msgid "click something neutral; Esc to finish"
+msgid "Film is off while picking; click something neutral; Esc to finish"
+msgstr "중립색 부분을 클릭, Esc로 끝내기"
+
+#: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+#| msgid ""
+#| "defringe is off while picking; zoom to 1:1 and click a fringe; Esc to "
+#| "finish"
+msgid ""
+"defringe and Film are off while picking; zoom to 1:1 and click a fringe; Esc "
+"to finish"
+msgstr ""
+"선택하는 동안 언저리 제거가 꺼집니다. 1:1로 확대하고 언저리를 클릭, Esc로 끝"
+"내기"
+
+#: crates/greycard-ui/src/panel/viewport.rs
 msgid "click something neutral; Esc to finish"
 msgstr "중립색 부분을 클릭, Esc로 끝내기"
 

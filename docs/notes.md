@@ -1114,3 +1114,7 @@ in its section; the roadmap and the changelog only point at it.
 - [§1100. Tethering Nikon and Sony](notes/1100-tether-nikon-sony.md) (2026-12-28)
 - [§1101. The Fields menu in METADATA](notes/1101-the-fields-menu-in-metadata.md) (2026-12-28)
 - [§1102. One pass into the working space](notes/1102-one-pass-into-the-working-space.md) (2026-12-28)
+- [§1103. jixel 0.6.1 writes a lossy JPEG XL faster](notes/1103-jixel-0-6-1-writes-a-lossy-jpeg-xl-faster.md) (2026-12-28)
+- [§1104. One reader for the XMP beside a frame](notes/1104-one-reader-for-the-xmp-beside-a-frame.md) (2026-12-28)
+- [§1105. The gamut op's edge by a secant on the CPU](notes/1105-the-gamut-edge-by-a-secant.md) (2026-12-28)
+- [§1106. White balance read under a film](notes/1106-white-balance-under-a-film.md) (2026-12-28)

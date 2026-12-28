@@ -2046,9 +2046,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       sky, can blow out there (8 of 914 clean strokes visibly worse);
       small repairs cost about twice the time; two older tests use the
       test-only `low` and no longer check the whole Heal (2026-12-27)
-- [ ] Auto white balance with Film on reads the print as if it were the
-      scene, with the raw's gains and matrix (`auto_white`, §1093)
-      (2026-12-27)
 - [ ] Light's Auto with no film almost never sets Blacks: with no fully
       dark pixel it reads the -16 floor and the answer rounds to zero
       (`auto_light_on`) (2026-12-27)
