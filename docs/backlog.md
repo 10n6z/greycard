@@ -1874,8 +1874,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       matched at each develop and not written back (§911)
 - [ ] The film's keys: a key salted in the instant between the
       start's read answering and the flag's set misses the re-read
-      until the reducer re-keys it; and `Store::use_for_tests` has
-      no caller (§917)
+      until the reducer re-keys it (§917)
 - [ ] The film on the GPU, what §928 left: the unfolded path for
       an encoded output with glare or the unsharp mask (declined to
       the CPU today), and the tables held by the model's parts in the
@@ -3109,7 +3108,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       escaped (a read of PR 1063)
 - [ ] The uniform layout tests in ca.rs, lens.rs, amaze.rs, xtrans.rs,
       xtrans_blend.rs, and film_frame.rs use the shared helper
-      wgsl_layout::assert_laid_out, once PR 1073 is merged (PRs 1084 and
+      wgsl_layout::assert_laid_out, which PR 1073 brought (PRs 1084 and
       1085)
 - [ ] Take the zbus exception (RUSTSEC-2026-0724) out of deny.toml and
       .cargo/audit.toml; waits on Slint and accesskit moving to zbus 6
