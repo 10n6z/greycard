@@ -94,6 +94,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       barely changes and Acros + R does (GFX 50R), so a shifted one
       keeps its own group; the Ye and G filters and Monochrome are
       untested (PR 959)
+- [ ] - [ ] The list of groups in Fit this camera's look takes the
+      height the       window has spare, not 200 px, with the buttons
+      always in view       (issue 1111)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -497,6 +500,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       since a sync never carries it (Reddit, 2026-12-28)
 - [ ] Film on JPEGs, TIFFs, and other non-raw pictures, as spektrafilm's
       video plugins allow (issue 1093)
+- [ ] - [ ] The Color Grading and Tint wheels turned about 80 degrees
+      counterclockwise, so a color sits about where the vectorscope
+      shows it; the drawing and the drag only, saved hues stay (issue
+      1109)
 
 ### Library, sidecars, culling, and search
 
@@ -737,6 +744,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       an export another       program wrote, and an older firmware each
       add a row. Group rows       whose names differ only in case,
       spacing, or a leading maker's       name; never merge on a guess
+- [ ] - [ ] Names sorted with runs of digits read as numbers and
+      capitals       ignored, in every order's ties too, so frame 2
+      comes before 10;       one comparison for the index and the lists
+      in memory, which the       roots' name order can share (issue
+      1110)
 
 ### Merge: HDR, panorama, and focus stacks
 
