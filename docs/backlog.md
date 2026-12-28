@@ -1956,13 +1956,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       still accepted with a wrong answer about as often as before, the
       hints are provisional words, and no real photo was tried
       (2026-12-27)
-- [ ] Heal (§1089): a much brighter band just past the rim can leave a
-      dark, tinted smear; limit the slope where the surroundings are not
-      a plane (36 of 2248 clean spots visibly worse, 253 better)
+- [ ] Heal (§1094): a long stroke drawn tight to its blemish takes on
+      its color inside the soft edge; leave the inner half of the soft
+      edge out of the blur's weight, as the rim does (not tried)
       (2026-12-27)
-- [ ] Heal (§1089): a long stroke takes its light from its length, and
-      beside an edge comes out darker on that side; a sigma from the
-      stroke's width (2026-12-27)
+- [ ] Heal (§1094): a stroke over something very bright, foliage against
+      sky, can blow out there (8 of 914 clean strokes visibly worse);
+      small repairs cost about twice the time; two older tests use the
+      test-only `low` and no longer check the whole Heal (2026-12-27)
 
 ### Library, sidecars, culling, and search
 

@@ -1105,3 +1105,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1091. The roots' counts off the window's thread](notes/1091-root-counts-off-the-window.md) (2026-12-27)
 - [§1092. An index pass says how far it is and keeps its place](notes/1092-index-pass-progress-and-place.md) (2026-12-27)
 - [§1093. Light's Auto under a film](notes/1093-auto-under-a-film.md) (2026-12-27)
+- [§1094. A Heal's slope, held to the rim](notes/1094-heal-slope-held.md) (2026-12-27)

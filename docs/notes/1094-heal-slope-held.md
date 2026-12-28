@@ -1,4 +1,4 @@
-# A Heal's slope, held to the rim (2026-12-27)
+# §1094. A Heal's slope, held to the rim (2026-12-27)
 
 §1089 carries a Heal's light across along the slope of what surrounds
 it. Its review healed clean spots on real raws and found it visibly
