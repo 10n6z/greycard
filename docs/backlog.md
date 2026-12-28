@@ -2369,6 +2369,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       the walk reaches the new folder within 10 minutes of finding the
       old one gone, so on a walk of hours a stack may not follow its
       folder: let a rename's halves wait for the walk's end (2026-12-27)
+- [ ] A walk begun at a saved place (§1092): which of several identical
+      copies takes a moved file's row and stack can differ from a walk
+      from the root, and a share that does not answer at launch starts
+      from its root (2026-12-27)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -2774,11 +2778,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       only, no wrong picture (§1084)
 - [ ] Opening or merging a list of 300,000 frames holds the window for a
       minute: lay it out in pieces (Discord, 2026-12-27)
-- [ ] A root's row in Jobs fills its bar on a re-walk, by the files the
-      index already holds for it; no words needed (Discord, 2026-12-27)
-- [ ] An index pass cut short by a quit goes on from its folder at the
-      next launch; today it starts over, 4 hours on a USB disk (Discord,
-      2026-12-27)
 - [ ] The window draws about 96 frames a second for as long as a root is
       indexed, likely the turning ring: find out, and slow it (Discord,
       2026-12-27)
@@ -2792,6 +2791,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       0.76 s at 400,000 files, for the "reading N frames" line; and a
       count's read that fails is not tried again until the next pass
       (§1091, 2026-12-27)
+- [ ] A re-walk still makes about five disk calls a file and reads every
+      XMP whole: answer "is there a sidecar" from the folder's listing
+      we already have, and skip an XMP whose size and time match (the
+      second needs them stored) (§1092, 2026-12-27)
 
 ### Platforms, packaging, and code health
 

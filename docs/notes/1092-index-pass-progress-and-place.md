@@ -1,4 +1,4 @@
-# An index pass says how far it is and keeps its place (2026-12-27)
+# §1092. An index pass says how far it is and keeps its place (2026-12-27)
 
 A library of some hundred thousand frames on a slow disk is checked for
 hours at every launch. The jobs list showed a sliding bar the whole
