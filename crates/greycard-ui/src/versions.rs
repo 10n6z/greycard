@@ -452,7 +452,16 @@ pub(crate) fn refit_compare(st: &mut State, app: &App, compared: Option<(Compare
     }
 }
 
-/// [`settle`] at the next turn of the event loop, from a place that
+/// [`settle`] for a change nobody at the window made: the strip and the
+/// grid stay where they stood.
+fn settle_still(st: &mut State, app: &App, worker: &Worker) {
+    let stood = crate::panel::browser::views_stood(st, app);
+    if settle(st, app, worker) {
+        crate::panel::browser::hold_views(st, app, stood, None);
+    }
+}
+
+/// [`settle_still`] at the next turn of the event loop, from a place that
 /// holds cell numbers it goes on using (a read landing under a request,
 /// a row from the index): the list is not renumbered under it.
 pub(crate) fn settle_later(app: &App) {
@@ -478,7 +487,7 @@ thread_local! {
 pub(crate) fn settle_pending(st: &mut State, app: &App, worker: &Worker) -> usize {
     let asked = SETTLES_ASKED.with(|n| n.replace(0));
     if asked > 0 {
-        settle(st, app, worker);
+        settle_still(st, app, worker);
     }
     asked
 }
@@ -495,7 +504,7 @@ fn settle_at_next_turn(app: &App) {
             return;
         };
         let mut st = state.borrow_mut();
-        settle(&mut st, &app, &worker);
+        settle_still(&mut st, &app, &worker);
     });
 }
 

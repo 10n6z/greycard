@@ -73,6 +73,7 @@ design note behind it.
 
 ### Interface
 
+- Folding or unfolding a stack by its badge no longer scrolls the grid or the filmstrip away to the selected frame ([§592](https://github.com/jessolmstead/greycard/blob/master/docs/notes/592-the-strip-holds-still-under-a-delete.md)).
 - The window no longer redraws at the screen's full rate for as long as a folder is being indexed or a card imported ([§1099](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1099-a-ring-that-steps.md)).
 - Every translation now covers the whole window; text no native speaker has read yet is marked as a draft in its catalog for review.
 - On Windows, moving the window between monitors at different scales no longer makes it grow until the editor ends ([§1030](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1030-a-window-moved-between-two-scales.md)).

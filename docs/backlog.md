@@ -3285,3 +3285,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Last used forgets a kept Portrait when a ratio is picked on a
       frame that already stands that way, so the next wide frame opens
       wide; only the switch should change it (PR 900)
+- [ ] - [ ] A delete landing in the same instant as a newly opened list
+      may keep the old list's scroll: `drop_files` lacks the new-list
+      guard the stacks' hold has (§592, read 2026-12-28, not tried)

@@ -2073,6 +2073,91 @@ pub(crate) fn reshape(app: &App) {
     app.invoke_scroll_by(to - scroll);
 }
 
+/// Whether the strip and the grid each show browser row `row` whole, at
+/// the scroll they have, held to the rows' length.
+fn views_show(st: &State, app: &App, row: i32) -> (bool, bool) {
+    let strip = !app.get_strip_hidden() && {
+        let (laid, view) = (cells::strip_layout(app), app.get_strip_view());
+        let from = app.get_strip_scroll().min(laid.max_scroll(view));
+        laid.place(row)
+            .is_some_and(|(left, width)| left >= from && left + width <= from + view)
+    };
+    let grid = app.get_grid_open() && {
+        let cell = app.get_tile_cell();
+        let cols = grid::columns(app.get_grid_w(), cell);
+        let count = app.get_thumbs().row_count() as i32;
+        let heads = grid_breaks(st, app);
+        let laid = cells::layout(app, cell, cols, count, &heads, grid_shape(app));
+        // The lightbox has no folder tiles over its own.
+        let top = if app.get_lightbox() {
+            0.0
+        } else {
+            grid::tiles_top(app.get_grid_tiles().row_count() as i32, cell, cols)
+        };
+        let height = app.get_grid_h();
+        let from = app.get_grid_scroll().min(laid.max_scroll(height, top));
+        laid.shows(from, height, row, top)
+    };
+    (strip, grid)
+}
+
+/// How the strip and the grid stood before the list changed under them,
+/// for [`hold_views`] after it.
+#[derive(Clone, Copy)]
+pub(crate) struct Stood {
+    /// Whether the window had laid out the rows it was last given, and
+    /// whether those were held: a new list not laid out yet has no place
+    /// to hold.
+    laid: bool,
+    held: bool,
+    /// Whether the strip and the grid showed the selected frame whole.
+    showed: (bool, bool),
+}
+
+/// How the strip and the grid stand now: asked before a change of the
+/// list that chooses no frame.
+pub(crate) fn views_stood(st: &State, app: &App) -> Stood {
+    Stood {
+        laid: app.get_rows_laid(),
+        held: app.get_rows_held(),
+        showed: views_show(st, app, app.get_selected()),
+    }
+}
+
+/// The rows just put are the old list changed in place, and no frame was
+/// chosen by it: the strip and the grid stay where they stood, and one
+/// that showed the selected frame moves the least that still does.
+/// `clicked`, for a stack's badge, is the view it is in, which shows the
+/// row beside it, when there is one, and not the selected frame.
+pub(crate) fn hold_views(
+    st: &State,
+    app: &App,
+    stood: Stood,
+    clicked: Option<(cells::View, Option<usize>)>,
+) {
+    app.set_rows_held(stood.laid || stood.held);
+    if !stood.laid {
+        return;
+    }
+    let selected = app.get_selected();
+    let goes = |view: cells::View, showed: bool| {
+        let row = match clicked {
+            Some((at, row)) if at == view => row.map_or(-1, |r| r as i32),
+            _ if showed => selected,
+            _ => -1,
+        };
+        let (strip, grid) = views_show(st, app, row);
+        let shown = match view {
+            cells::View::Strip => strip,
+            cells::View::Grid => grid,
+        };
+        if shown { -1 } else { row }
+    };
+    app.set_strip_goes(goes(cells::View::Strip, stood.showed.0));
+    app.set_grid_goes(goes(cells::View::Grid, stood.showed.1));
+    app.set_still_row(selected);
+}
+
 /// Where the grid's headings stand, by row: none in the lightbox, which
 /// lays the frames out as they come.
 pub(crate) fn grid_breaks(st: &State, app: &App) -> Vec<i32> {
