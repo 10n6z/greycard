@@ -79,6 +79,7 @@ design note behind it.
 - A failed job's reason is shown whole in the jobs list, on up to six lines, where it was cut off after one.
 - The log file can now be read only by its own user.
 - A fill refused for lack of memory, a fill cut short, and a damaged or oversized Lightroom catalog now each say so plainly.
+- Long hover texts now wrap onto two or three lines instead of being cut off at the window's edge.
 
 ### Develop
 

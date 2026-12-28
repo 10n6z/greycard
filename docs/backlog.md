@@ -3209,9 +3209,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       issue 1061)
 - [ ] No test holds the jobs list's scroll bar clear of the × buttons (a
       review, issue 1061)
-- [ ] A hover text is one line cut off at the window's width: Past the
-      edge's is cut under about 780 px, and a translation 30% longer
-      needs about 1000 px; wrap it (2026-12-27)
 - [ ] Loupe keeps the window drawing about 60 frames a second with
       nothing changing, by reading on master and seen in a log as 590
       frames in 10 s with none drawing the viewport: find what asks, and
