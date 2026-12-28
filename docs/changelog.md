@@ -163,6 +163,7 @@ design note behind it.
 - The window no longer freezes after each index pass on a large library with many folders added to it ([§1091](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1091-root-counts-off-the-window.md)).
 - A folder's row in the jobs list now fills its bar while the library checks it again ([§1092](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1092-index-pass-progress-and-place.md)).
 - A library check cut short by a quit now begins at the folder it had reached, then covers the rest ([§1092](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1092-index-pass-progress-and-place.md)).
+- Opening a library of hundreds of thousands of photos on a slow disk no longer freezes the window for a minute or more ([§1098](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1098-a-long-list-in-pieces.md)).
 
 ### Export
 

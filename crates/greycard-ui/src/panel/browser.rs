@@ -517,14 +517,51 @@ pub(crate) fn kinds_with(path: &Path, companions: &[PathBuf]) -> String {
     kinds.join(" + ")
 }
 
+/// A file's names as its tiles say them: kept a file, so a list made
+/// again hands each on and makes none.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct Title {
+    name: slint::SharedString,
+    stem: slint::SharedString,
+    kind: slint::SharedString,
+}
+
+impl Title {
+    pub(crate) fn of(path: &Path) -> Self {
+        let (stem, kind) = stem_and_kind(path);
+        Title {
+            name: file_name(path).into(),
+            stem: stem.into(),
+            kind: kind.into(),
+        }
+    }
+
+    /// Whether this is what [`Title::of`] makes of `path`, as far as can
+    /// be told at once: a name that is not text is made each time.
+    fn is_of(&self, path: &Path) -> bool {
+        (path.file_name()).is_some_and(|n| n.as_encoded_bytes() == self.name.as_bytes())
+    }
+}
+
+/// Every file's names in `Views::titles`, those missing or another
+/// file's made.
+fn see_titles(st: &mut State) {
+    let titles = &mut st.views.titles;
+    titles.resize_with(st.files.len(), Title::default);
+    for (title, path) in titles.iter_mut().zip(&st.files) {
+        if !title.is_of(path) {
+            *title = Title::of(path);
+        }
+    }
+}
+
 /// A browser row for a file: its name, the badges its meta asks for,
 /// and no picture until the worker has made one.
-pub(crate) fn thumb_for(path: &Path, meta: &Meta, marks: (bool, bool)) -> Thumb {
-    let (stem, kind) = stem_and_kind(path);
+pub(crate) fn thumb_for(title: &Title, meta: &Meta, marks: (bool, bool)) -> Thumb {
     Thumb {
-        name: file_name(path).into(),
-        stem: stem.into(),
-        kind: kind.into(),
+        name: title.name.clone(),
+        stem: title.stem.clone(),
+        kind: title.kind.clone(),
         image: slint::Image::default(),
         big: slint::Image::default(),
         queue_done: false,
@@ -699,18 +736,28 @@ pub(crate) fn show_badges(st: &State, app: &App, c: usize) {
 /// yet or a picture file showing itself).
 pub(crate) fn picture_marks(st: &State, c: usize) -> (bool, bool, i32) {
     use crate::edited_pictures::Picture;
-    let Some(frame) = st.key_of(c) else {
+    let Some(path) = st.path_at(c) else {
         return (false, false, 0);
     };
-    let picture = st.views.pictures.get(&frame).copied().unwrap_or_default();
-    let saved = st.views.saved_since.contains(&frame);
+    // The frame named only when something is kept by a frame's name: a
+    // list made afresh asks this of every cell.
+    let (picture, saved) = if st.views.pictures.is_empty() && st.views.saved_since.is_empty() {
+        (Picture::default(), false)
+    } else {
+        st.key_of(c).map_or((Picture::default(), false), |frame| {
+            (
+                st.views.pictures.get(&frame).copied().unwrap_or_default(),
+                st.views.saved_since.contains(&frame),
+            )
+        })
+    };
     let behind = saved || picture == Picture::Behind;
     let unmade = !saved && picture == Picture::Unmade;
     let shows = if st.views.thumb_base.get(c).is_none_or(Option::is_none) {
         0
     } else if picture == Picture::Edit {
         2
-    } else if greycard_core::picture::is_picture_path(&frame.path) {
+    } else if greycard_core::picture::is_picture_path(path) {
         0
     } else {
         1
@@ -812,7 +859,7 @@ pub(crate) fn set_meta(
     let files = st.files_of(cells);
     let was_shown: Vec<bool> = cells.iter().map(|&c| row_of(st, c).is_some()).collect();
     let before = tags_before(st, &files);
-    let (settled, moved) = greycard_edit::meta_into(&mut st.sidecars, &files, change);
+    let (settled, moved) = greycard_edit::meta_into(st.sidecars.as_mut_slice(), &files, change);
     record_tags(st, before, &moved);
     let next = tags_shown(st, app, cells, &was_shown, &moved);
     match settled {
@@ -844,7 +891,7 @@ pub(crate) fn set_meta_each(
     let files = st.files_of(cells);
     let was_shown: Vec<bool> = cells.iter().map(|&c| row_of(st, c).is_some()).collect();
     let before = tags_before(st, &files);
-    let mut moved = greycard_edit::meta_each_into(&mut st.sidecars, &by_file);
+    let mut moved = greycard_edit::meta_each_into(st.sidecars.as_mut_slice(), &by_file);
     moved.sort_unstable();
     moved.dedup();
     record_tags(st, before, &moved);
@@ -1653,7 +1700,7 @@ pub(crate) fn row_of(st: &State, cell: usize) -> Option<usize> {
 pub(crate) fn filter_frames(st: &State) -> Vec<filter::Frame<'_>> {
     st.files
         .iter()
-        .zip(&st.sidecars)
+        .zip(st.sidecars.iter())
         .enumerate()
         .map(|(i, (path, s))| filter::Frame {
             path,
@@ -2178,6 +2225,8 @@ pub(crate) fn rebuild_browser(st: &mut State, app: &App) -> Option<usize> {
     // A closed stack's top wears its count, an open one's members their
     // places in it.
     let stacked = crate::stacks::marks(&crate::stacks::listed(st));
+    see_titles(st);
+    let st = &mut *st;
     let thumbs = st
         .views
         .shown
@@ -2188,6 +2237,9 @@ pub(crate) fn rebuild_browser(st: &mut State, app: &App) -> Option<usize> {
             let stack = stacked.get(&st.cells[c]);
             let (behind, unmade, shows) = picture_marks(st, c);
             let edit_marks = frame_edit_marks(st, c);
+            let title = &st.views.titles[file];
+            let with = (st.views.companions.get(&st.files[file]))
+                .filter(|_| st.cells[c].version.is_none());
             Thumb {
                 behind,
                 unmade,
@@ -2200,22 +2252,15 @@ pub(crate) fn rebuild_browser(st: &mut State, app: &App) -> Option<usize> {
                 // The cell's own frame, by its file's hash and its
                 // version.
                 collected: crate::panel::collections::collected(st, c),
-                paired: st.cells[c].version.is_none()
-                    && st.views.companions.contains_key(&st.files[file]),
-                kind: st
-                    .views
-                    .companions
-                    .get(&st.files[file])
-                    .filter(|_| st.cells[c].version.is_none())
-                    .map_or_else(
-                        || stem_and_kind(&st.files[file]).1,
-                        |with| kinds_with(&st.files[file], with),
-                    )
-                    .into(),
+                paired: with.is_some(),
+                kind: with.map_or_else(
+                    || title.kind.clone(),
+                    |with| kinds_with(&st.files[file], with).into(),
+                ),
                 version: st.version_name(c).unwrap_or_default().into(),
                 cropped: edit_marks.cropped,
                 denoised: edit_marks.denoised,
-                ..thumb_for(&st.files[file], &st.sidecars[file].meta, frame_marks(st, c))
+                ..thumb_for(title, &st.sidecars[file].meta, frame_marks(st, c))
             }
         })
         .collect();
@@ -2853,6 +2898,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 shown: _,
                 pictured: _,
                 index_ids: _,
+                // Told by the file's name, and made again when it is another.
+                titles: _,
                 index_passed: _,
                 index_generation: _,
                 index_of: _,

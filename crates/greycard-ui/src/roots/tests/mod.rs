@@ -13,8 +13,12 @@ use std::cell::RefCell;
 use std::time::Duration;
 
 mod counted;
+#[cfg(unix)]
+mod histories;
 mod lists;
 mod loading;
+#[cfg(unix)]
+mod long;
 mod pairs;
 mod pane;
 mod picks;
@@ -147,6 +151,7 @@ fn merge_read(
         read,
         seen,
         rows: None,
+        ..Brought::default()
     };
     merge(&mut state.borrow_mut(), app, worker, next, brought).0
 }

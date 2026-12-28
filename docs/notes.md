@@ -1109,3 +1109,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1095. Tethering over our own PTP](notes/1095-tether-ptp-in-rust.md) (2026-12-27)
 - [§1096. A frame's creator and rights](notes/1096-creator-and-rights.md) (2026-12-28)
 - [§1097. Working the parametric curve on its graph](notes/1097-working-the-parametric-curve-on-its-graph.md) (2026-12-28)
+- [§1098. A long list opened and read again](notes/1098-a-long-list-in-pieces.md) (2026-12-28)

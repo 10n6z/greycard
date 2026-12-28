@@ -545,6 +545,13 @@ pub fn camera_state(path: &Path) -> Option<Frame> {
     CAMERAS.lock().expect("cameras").known(path)
 }
 
+/// Whether [`note_camera`] of `row`, or [`forget_camera`] where the row
+/// has none read, would leave what is known of the file at `path` as it
+/// is.
+pub fn camera_is(path: &Path, row: Option<Frame>) -> bool {
+    !greycard_core::decode::may_have_camera_frame(path) || camera_state(path) == row
+}
+
 /// The camera frame of the file at `path` as its index row, read, holds
 /// it. True when that moved what was known of it, so the pictures cut
 /// to it are asked for again.

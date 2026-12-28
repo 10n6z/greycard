@@ -2783,8 +2783,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A device lost after a develop is taken and before it is planned
       leaves the denoiser's pair resting until the next develop; memory
       only, no wrong picture (§1084)
-- [ ] Opening or merging a list of 300,000 frames holds the window for a
-      minute: lay it out in pieces (Discord, 2026-12-27)
 - [ ] The window draws about 96 frames a second for as long as a root is
       indexed, likely the turning ring: find out, and slow it (Discord,
       2026-12-27)
@@ -2802,6 +2800,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       XMP whole: answer "is there a sidecar" from the folder's listing
       we already have, and skip an XMP whose size and time match (the
       second needs them stored) (§1092, 2026-12-27)
+- [ ] A long list (§1098): a re-read with changes still holds the window
+      about half a second at 300,000 frames, and a filter change goes
+      the same way; rows made only as they are shown would end it, and
+      touches every reader of the thumbs. The status line's count before
+      a roots view is read is 60 to 280 ms on the window's thread.
+      Nothing was timed on a real slow disk, and the compare's fallback
+      when no thread can be had has no test (2026-12-28)
 
 ### Platforms, packaging, and code health
 
