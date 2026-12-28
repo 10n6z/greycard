@@ -1887,8 +1887,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       forest with a 5% grey strip), and by 0.25 to 0.35 stops at three
       steps beside a wall of one hue; a frame that is one hue reads
       0.4 to 1.2 stops off in blue.
-- [ ] The Negative's tests (§991) take 19 s where they took 5: the two
-      crop tests convert whole frames and could run on smaller ones.
 - [ ] A converted scan (TIFF) can want more warmth than a picture's
       Temperature gives: the slider stops at +70 mired (12000 K) and a
       tester's sheet stayed blue there (Discord, 2026-12-22). A wider
