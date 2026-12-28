@@ -13,7 +13,9 @@ below the root, walked as their own, are left out of the count. A first
 walk's end is not known, so its bar slides as before. The walked marks
 were seeded once from rows alone, so a root whose first walk was never
 finished by then can sit full early, once. A number beside the bar
-needs words and waits for them.
+needs words and waits for them. The top bar's ring leaves these walks
+out while other work can say how far it is, so an export's ring is its
+own.
 
 **The place.** A root's walk writes the folder it has reached into the
 library's `meta` once a minute, and takes it out when it reaches its
@@ -31,11 +33,21 @@ marked missing only when a walk reaches its end in one session.
 
 The order is the one a walk from the root has, turned to begin at the
 place: at each folder above it, the subfolders that sort before it go
-to the bottom of the walk's stack. Everything after the order is
-untouched, so what a walk finds missing, moved, or renamed is found the
-same way. A test stops a walk at each folder of a tree in turn, changes
-files and folders while nothing runs, and compares the rows with those
-of a walk from the root.
+to the bottom of the walk's stack. The place is kept when the disk
+drops under a walk, for the walk that follows. Tests stop walks at each
+folder of a tree in turn, and at random in random trees, change files
+and folders while nothing runs, and compare the rows with those of a
+walk from the root.
+
+**What is left: folder renames on a long walk.** The two halves of a
+rename wait ten minutes for each other. The new folder is met when the
+walk reaches it, and the old one is found gone only at the walk's end.
+So a walk of over ten minutes recognizes a rename only if it meets the
+new folder in its last ten, and which folders those are now depends on
+where the walk began. A rename not recognized leaves the old rows
+missing and adds the new ones, which is right, but the folder's stacks
+do not follow it. The fault is older than the place; the cure is for
+the halves to wait for the end of the walk that found them.
 
 **What would make the check short** is skipping a folder whose own time
 has not changed (issue 389). It is not built. A folder's time does not

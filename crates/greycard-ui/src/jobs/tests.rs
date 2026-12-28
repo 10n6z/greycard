@@ -223,6 +223,39 @@ fn a_root_walked_again_fills_its_bar() {
     assert_eq!(row().progress, 1.0);
 }
 
+/// The ring is an export's own while one runs beside a root's walk, and
+/// the walk's again after it.
+#[test]
+fn a_roots_walk_is_left_out_of_the_ring_beside_other_work() {
+    let app = crate::testing::window(0);
+    let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+    let mut st = state.borrow_mut();
+    let root = PathBuf::from("/frames/2026");
+    index_root_begun(&mut st, &app, &root);
+    index_root_progress(&mut st, &app, &root, 1, 10);
+    assert_eq!(app.get_jobs_share(), 0.1);
+    // One that cannot say how far it is does not take the ring.
+    let merge = st
+        .work
+        .jobs
+        .start_work("Merge".into(), 0, Kind::Merge, false);
+    st.work.jobs.show(&app);
+    assert_eq!(app.get_jobs_share(), 0.1);
+    st.work.jobs.take_off(merge);
+    let (_, of) = export_of(4);
+    let export = st.work.jobs.start("Export 4 frames".into(), 4, of);
+    st.work.jobs.progress(export, 3, String::new());
+    st.work.jobs.show(&app);
+    assert_eq!(app.get_jobs_share(), 0.75);
+    // The open folder's pass is short, and counts.
+    index_folder_progress(&mut st, &app, 1, 4);
+    assert_eq!(app.get_jobs_share(), 0.5);
+    index_folder_done(&mut st, &app, None);
+    st.work.jobs.finish(export, false, String::new());
+    st.work.jobs.show(&app);
+    assert_eq!(app.get_jobs_share(), 0.1);
+}
+
 /// The open folder's pass is named by the folder it is over, once the
 /// window has said which.
 #[test]

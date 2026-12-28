@@ -397,13 +397,18 @@ impl Jobs {
 
     /// Average progress across active jobs with a known total, for the
     /// button's ring; none when no running job reports a total.
+    /// A root's walk takes hours and an export minutes, so walks count only
+    /// where nothing else has a total.
     pub(crate) fn share_done(&self) -> Option<f32> {
+        let known = |j: &&Job| !j.phase.finished() && j.total > 0;
+        let others = self.list.iter().filter(known).any(|j| !j.queued_pass());
         let mut sum = 0.0f32;
         let mut count = 0usize;
         for j in self
             .list
             .iter()
-            .filter(|j| !j.phase.finished() && j.total > 0)
+            .filter(known)
+            .filter(|j| !others || !j.queued_pass())
         {
             sum += j.done as f32 / j.total as f32;
             count += 1;

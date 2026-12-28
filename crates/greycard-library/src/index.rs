@@ -1628,6 +1628,19 @@ impl Library {
         }
     }
 
+    /// Forget the place of a walk of `root` that is done. One that cannot
+    /// be forgotten has the next walk begin there, and does not fail this
+    /// one.
+    fn forget_place(&mut self, root: &Path) {
+        let forgot = self
+            .conn_mut()
+            .prepare_cached("DELETE FROM meta WHERE name = ?")
+            .and_then(|mut s| s.execute(params![place_mark(root)]));
+        if let Err(e) = forgot {
+            log::error!("{}: the walk's place not forgotten: {e}", root.display());
+        }
+    }
+
     /// The files the index holds in `root` and under it, those under
     /// `left_out` not counted.
     fn files_held(&mut self, root: &Path, left_out: &[PathBuf]) -> Result<usize> {
@@ -1982,11 +1995,11 @@ impl Library {
         not_abandoned()?;
         follow_missing(self.conn_mut(), &pairs)?;
         walk.report.moved_folders.extend(pairs);
-        // Round to its end: the next walk begins at the root.
-        if walk.place.is_some() {
-            self.conn_mut()
-                .prepare_cached("DELETE FROM meta WHERE name = ?")?
-                .execute(params![place_mark(&root)])?;
+        // Round to its end: the next walk begins at the root. Not when the
+        // disk dropped under it, which has the root walked again: the place
+        // stands for that walk.
+        if walk.place.is_some() && !walk.report.disk_dropped && walk.report.may_pass.is_empty() {
+            self.forget_place(&root);
         }
         Ok(walk.report.clone())
     }
@@ -12871,6 +12884,296 @@ pub(crate) mod tests {
             assert_eq!(walk.place.unwrap().from, None);
             drop((lib, whole));
             greycard_core::testing::remove_dir_retry(&dir);
+        }
+    }
+
+    /// The place the next walk of `root` begins at.
+    fn next_place(lib: &mut Library, root: &Path) -> Option<PathBuf> {
+        let walk = lib.tree_walk(root).unwrap();
+        lib.keeping_place(walk).unwrap().place.unwrap().from
+    }
+
+    /// A walk whose disk drops under it runs out over folders it cannot
+    /// read; the root is walked again, from the place it had.
+    #[test]
+    fn a_walk_whose_disk_drops_keeps_its_place() {
+        let dir = scratch("place-dropped");
+        let shots = dir.join("shots");
+        for d in ["a", "b"] {
+            std::fs::create_dir_all(shots.join(d)).unwrap();
+            write_frame(&shots.join(d).join("0.tif"), &R5, 1);
+        }
+        let root = canonical(&shots).unwrap();
+        let mut lib = Library::open_in_memory().unwrap();
+        lib.index_tree(&root, &mut quiet()).unwrap();
+        lib.write_place(&root, &root.join("b"));
+        let walk = lib.tree_walk(&root).unwrap();
+        let mut walk = lib.keeping_place(walk).unwrap();
+        // At the first file, its mount point left bare.
+        let away = dir.join("away");
+        let mut dropped = false;
+        let report = lib
+            .walk_until(
+                &mut walk,
+                &mut |_| {
+                    if !std::mem::replace(&mut dropped, true) {
+                        greycard_core::testing::rename_retry(&root, &away);
+                        std::fs::create_dir(&root).unwrap();
+                    }
+                },
+                &|| false,
+            )
+            .unwrap();
+        assert!(report.disk_dropped, "{report:?}");
+        std::fs::remove_dir(&root).unwrap();
+        greycard_core::testing::rename_retry(&away, &root);
+        assert_eq!(next_place(&mut lib, &root), Some(root.join("b")));
+        // Back, and walked to its end: done with.
+        let walk = lib.tree_walk(&root).unwrap();
+        let mut walk = lib.keeping_place(walk).unwrap();
+        lib.walk_until(&mut walk, &mut quiet(), &|| false).unwrap();
+        assert_eq!(next_place(&mut lib, &root), None);
+        drop(lib);
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A place the library will not let go of does not fail the walk that
+    /// is done with it.
+    #[test]
+    fn a_place_that_cannot_be_forgotten_does_not_fail_its_walk() {
+        let dir = scratch("place-kept");
+        std::fs::create_dir_all(dir.join("a")).unwrap();
+        write_frame(&dir.join("a").join("0.tif"), &R5, 1);
+        let root = canonical(&dir).unwrap();
+        let mut lib = Library::open_in_memory().unwrap();
+        lib.write_place(&root, &root.join("a"));
+        lib.conn_mut()
+            .execute_batch(
+                "CREATE TEMP TRIGGER held BEFORE DELETE ON meta \
+                 WHEN old.name LIKE 'walk_place %' \
+                 BEGIN SELECT RAISE(FAIL, 'held'); END;",
+            )
+            .unwrap();
+        let walk = lib.tree_walk(&root).unwrap();
+        let mut walk = lib.keeping_place(walk).unwrap();
+        let report = lib.walk_until(&mut walk, &mut quiet(), &|| false).unwrap();
+        assert_eq!((report.added, report.stopped), (1, false));
+        assert_eq!(next_place(&mut lib, &root), Some(root.join("a")));
+        drop(lib);
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A small xorshift, for trees that are the same every run.
+    struct Dice(u64);
+
+    impl Dice {
+        fn roll(&mut self, n: usize) -> usize {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            (self.0 >> 11) as usize % n
+        }
+
+        fn pick<'a>(&mut self, among: &'a [PathBuf]) -> &'a Path {
+            &among[self.roll(among.len())]
+        }
+    }
+
+    /// The folders under `root`, and the files in it and them.
+    fn on_disk(root: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
+        let (mut folders, mut files) = (Vec::new(), Vec::new());
+        let mut todo = vec![root.to_path_buf()];
+        while let Some(dir) = todo.pop() {
+            for e in std::fs::read_dir(&dir).unwrap() {
+                let e = e.unwrap();
+                if e.file_type().unwrap().is_dir() {
+                    todo.push(e.path());
+                    folders.push(e.path());
+                } else {
+                    files.push(e.path());
+                }
+            }
+        }
+        folders.sort();
+        files.sort();
+        (folders, files)
+    }
+
+    /// Folder names that sort awkwardly beside each other.
+    const AWKWARD: [&str; 9] = ["a", "a b", "a-b", "A", "ab", "a.b", "z", "\u{e9}", "0"];
+
+    /// A frame no other is a copy of, but for one now and then in a tree
+    /// with `copies`.
+    fn add_frame(dice: &mut Dice, dir: &Path, made: &mut u16, copies: bool) {
+        *made += 1;
+        let seed = if copies && dice.roll(3) == 0 {
+            1 + dice.roll(3) as u16
+        } else {
+            *made + 10
+        };
+        write_frame(&dir.join(format!("{made}.tif")), &R5, seed);
+    }
+
+    /// One change made under `root` while nothing runs.
+    fn change_one(dice: &mut Dice, root: &Path, made: &mut u16, copies: bool) {
+        let (folders, files) = on_disk(root);
+        match dice.roll(8) {
+            0 if !folders.is_empty() => {
+                let dir = dice.pick(&folders);
+                add_frame(dice, dir, made, copies);
+            }
+            1 if !files.is_empty() => std::fs::remove_file(dice.pick(&files)).unwrap(),
+            2 if !files.is_empty() => {
+                *made += 1;
+                write_frame(dice.pick(&files), &A7, 5000 + *made);
+            }
+            3 if !files.is_empty() && !folders.is_empty() => {
+                let from = dice.pick(&files);
+                let to = dice.pick(&folders).join(from.file_name().unwrap());
+                if !to.exists() {
+                    greycard_core::testing::rename_retry(from, &to);
+                }
+            }
+            4 | 5 if !folders.is_empty() => {
+                let from = dice.pick(&folders);
+                let to = from.with_file_name(AWKWARD[dice.roll(AWKWARD.len())]);
+                if !to.exists() {
+                    greycard_core::testing::rename_retry(from, &to);
+                }
+            }
+            6 if !folders.is_empty() => {
+                greycard_core::testing::remove_dir_retry(dice.pick(&folders));
+            }
+            _ => {
+                let dir = root.join(AWKWARD[dice.roll(AWKWARD.len())]).join("n");
+                std::fs::create_dir_all(&dir).unwrap();
+                add_frame(dice, &dir, made, copies);
+            }
+        }
+    }
+
+    /// One random tree, walked over one to three sessions cut short at
+    /// random with changes between, then to its end: every file is looked
+    /// at, and the rows are a walk from the root's. Whether that last walk
+    /// began at a place.
+    fn a_random_tree_walked_over_sessions(seed: u64) -> bool {
+        let mut dice = Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+        for _ in 0..5 {
+            dice.roll(2);
+        }
+        let dir = scratch(&format!("sessions-{seed}"));
+        std::fs::create_dir_all(dir.join("shots")).unwrap();
+        let root = canonical(&dir.join("shots")).unwrap();
+        // Which of several copies takes a moved file's row is the walk's
+        // order, so only the rows are compared for a tree with copies.
+        let copies = seed.is_multiple_of(4);
+        let mut made = 0;
+        for _ in 0..3 + dice.roll(12) {
+            let mut folders = on_disk(&root).0;
+            folders.push(root.clone());
+            let at = dice.pick(&folders).join(AWKWARD[dice.roll(AWKWARD.len())]);
+            if at.strip_prefix(&root).unwrap().components().count() < 5 {
+                std::fs::create_dir_all(&at).unwrap();
+                for _ in 0..dice.roll(4) {
+                    add_frame(&mut dice, &at, &mut made, copies);
+                }
+            }
+        }
+        let db = dir.join("library.sqlite");
+        // One in four was never walked whole.
+        if dice.roll(4) != 0 {
+            let mut lib = Library::open(&db).unwrap();
+            lib.index_tree(&root, &mut quiet()).unwrap();
+        }
+        for _ in 0..1 + dice.roll(3) {
+            let mut lib = Library::open(&db).unwrap();
+            let walk = lib.tree_walk(&root).unwrap();
+            let mut walk = lib.keeping_place(walk).unwrap();
+            walk.place.as_mut().unwrap().every = Duration::ZERO;
+            let quit_at = dice.roll(on_disk(&root).1.len() + 1);
+            let looked = std::cell::Cell::new(0);
+            lib.walk_until(&mut walk, &mut |_| looked.set(looked.get() + 1), &|| {
+                looked.get() >= quit_at
+            })
+            .unwrap();
+            drop(lib);
+            for _ in 0..dice.roll(7) {
+                change_one(&mut dice, &root, &mut made, copies);
+            }
+        }
+        let plain = dir.join("plain.sqlite");
+        std::fs::copy(&db, &plain).unwrap();
+        let folders = on_disk(&root).0;
+        let left_out: Vec<PathBuf> = if !folders.is_empty() && dice.roll(5) == 0 {
+            vec![dice.pick(&folders).to_path_buf()]
+        } else {
+            Vec::new()
+        };
+
+        let mut lib = Library::open(&db).unwrap();
+        let walk = lib.tree_walk(&root).unwrap();
+        let mut walk = lib.keeping_place(walk).unwrap().leaving_out(&left_out);
+        let resumed = walk.place.as_ref().unwrap().from.is_some();
+        let mut looked: Vec<PathBuf> = Vec::new();
+        // Stopped and taken up within the session, too.
+        let mut found = loop {
+            let count = std::cell::Cell::new(looked.len());
+            let stop_at = looked.len() + 1 + dice.roll(9);
+            let report = lib
+                .walk_until(
+                    &mut walk,
+                    &mut |p| {
+                        looked.push(p.path.to_path_buf());
+                        count.set(count.get() + 1);
+                    },
+                    &|| count.get() >= stop_at,
+                )
+                .unwrap();
+            if !report.stopped {
+                break report;
+            }
+        };
+        let mut whole = Library::open(&plain).unwrap();
+        let mut from_root = whole.tree_walk(&root).unwrap().leaving_out(&left_out);
+        let mut want = whole
+            .walk_until(&mut from_root, &mut quiet(), &|| false)
+            .unwrap();
+        looked.sort();
+        looked.dedup();
+        let mut files = on_disk(&root).1;
+        files.retain(|f| !left_out.iter().any(|l| f.starts_with(l)));
+        assert_eq!(looked, files, "seed {seed}");
+        assert_eq!(walk.visited, from_root.visited, "seed {seed}");
+        assert_eq!(all_rows(&lib), all_rows(&whole), "seed {seed}");
+        if !copies {
+            for r in [&mut found, &mut want] {
+                r.moved_files.sort();
+                r.moved_folders.sort();
+            }
+            assert_eq!(found.moved_files, want.moved_files, "seed {seed}");
+            assert_eq!(found.moved_folders, want.moved_folders, "seed {seed}");
+        }
+        drop((lib, whole));
+        greycard_core::testing::remove_dir_retry(&dir);
+        resumed
+    }
+
+    /// Random trees walked over several sessions miss nothing a walk from
+    /// the root finds.
+    #[test]
+    fn random_trees_walked_over_sessions_miss_nothing() {
+        let resumed = (1..=24)
+            .filter(|s| a_random_tree_walked_over_sessions(*s))
+            .count();
+        assert!(resumed > 8, "{resumed} begun at a place");
+    }
+
+    /// The same over many more trees.
+    #[test]
+    #[ignore = "slow: 3,000 trees"]
+    fn many_random_trees_walked_over_sessions_miss_nothing() {
+        for seed in 1..=3000 {
+            a_random_tree_walked_over_sessions(seed);
         }
     }
 
