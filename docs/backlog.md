@@ -2512,10 +2512,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       per-frame learned denoiser at a first HDR merge, where today it is
       chosen by making the merge again (§537, §541); the measurement on
       a real tripod bracket
-- [ ] Phase 2's leftovers (§530): a merge in strips so the 100 MP cap
-      can go (a 20-frame handheld set is refused only after its walk;
-      two shifted 61 MP frames are refused, issue 417; first a
-      150 MP merge measured and the cap raised if it holds);
+- [ ] Phase 2's leftovers (§530): a merge in strips so a panorama
+      need not fit in memory (§1108; a 20-frame handheld set is refused
+      only after its walk);
       a sphere; the uncropped canvas; the learned denoise on by default
       once the store offers the tier; the lock check against a merge
       started in the same microseconds
@@ -2527,6 +2526,16 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A merge does not see a hard link to one of its frames: its check
       compares paths, where develop's also compares the files on Linux
       and macOS (PR 1036)
+- [ ] A huge panorama is not checked against memory before it is opened
+      or exported, only at the merge (§1108)
+- [ ] A panorama refused for memory does not say that turning off the
+      learned denoiser would help (§1108)
+- [ ] A panorama's memory figures where the GPU shares the machine's
+      memory (Macs, integrated cards) are reasoned, not measured (§1108)
+- [ ] A panorama merge that is killed leaves its temporary folder, and a
+      full disk is reported without the path (§1108)
+- [ ] A focus stack takes a failed reading of free memory for the whole
+      memory (a review, 2026-12-28)
 
 ### Export and interop with other apps
 
