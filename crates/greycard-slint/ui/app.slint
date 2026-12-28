@@ -10671,9 +10671,12 @@ export component App inherits Window {
         // no further than it must, it would lie under the pointer.
         property <bool> above: root.tip-up || (root.tip-over >= 0px && root.tip-y > self.lowest);
         property <length> foot: root.tip-up ? root.tip-y : root.tip-over;
+        // Words longer than this wrap, a sentence in two or three lines
+        // rather than one across the window.
+        property <length> most: min(420px, root.width - 2 * Theme.space-1);
         x: max(0px, min(root.tip-x, root.width - self.width - Theme.space-1));
         y: max(0px, min(self.above ? self.foot - self.height : root.tip-y, self.lowest));
-        width: min(tip-label.preferred-width + 2 * Theme.space-2, root.width);
+        width: min(tip-label.preferred-width + 2 * Theme.space-2, self.most);
         height: tip-label.preferred-height + 2 * Theme.space-1;
         background: Theme.raised;
         border-color: Theme.border-strong;
@@ -10686,6 +10689,7 @@ export component App inherits Window {
             color: Theme.text;
             font-size: Theme.font-xs;
             vertical-alignment: center;
+            wrap: word-wrap;
             overflow: elide;
         }
     }
