@@ -77,11 +77,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A soft shoulder when Exposure is raised on a JPEG, PNG, or TIFF,
       which clips at white today (§152); an unedited file stays as it is
       (discussion 926)
-- [ ] More Fujifilm bodies measured for a white balance shift in the
-      raw's gains, fmontagut's X-Pro2 and X-Pro1 first (PR 959)
-- [ ] Whether a white balance shift changes a black and white camera
-      JPEG enough for a look of its own; today a shifted one gets its
-      own group (PR 959)
 - [ ] Light's Auto on a TIFF, JPEG, PNG, or JPEG XL, greyed today on
       anything but a raw; its aim would need tuning for a picture
       already rendered (issue 421)
@@ -92,6 +87,13 @@ Requests nobody has agreed to yet. A line here is not a promise.
       the range each pulled toward the picked color by its own amount,
       the skin's texture and shading kept, inside a Skin or Facial skin
       mask too, as Capture One's skin tone tool (discussion 1100)
+- [ ] More Fujifilm bodies measured for a white balance shift in the
+      raw's gains: the X-Processor 4 bodies and the rest of X-Processor
+      5; the X-Pro1 and X-Pro2 do not carry it (PR 959)
+- [ ] A white balance shift on black and white camera JPEGs: plain Acros
+      barely changes and Acros + R does (GFX 50R), so a shifted one
+      keeps its own group; the Ye and G filters and Monochrome are
+      untested (PR 959)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -1224,6 +1226,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The panels' and the filmstrip's edges held still while Crop is
       open, or giving way to a crop edge beside them, so a drag there
       takes the crop (issue 1001)
+- [ ] Fold all in a right-click menu on a section's title, folding every
+      section of the tab; after PRs 776 and 856, which work on the same
+      sections (issue 913)
 
 ## Leftovers
 
@@ -3244,3 +3249,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       nothing changing, by reading on master and seen in a log as 590
       frames in 10 s with none drawing the viewport: find what asks, and
       stop it (2026-12-27)
+- [ ] Last used forgets a kept Portrait when a ratio is picked on a
+      frame that already stands that way, so the next wide frame opens
+      wide; only the switch should change it (PR 900)
