@@ -771,6 +771,12 @@ What we mean to build, in no order within a theme.
       stale request for information closed
 - [ ] A scope page, what greycard is not, written with the roadmap's
       tidy; and the items a pull request is welcome for marked
+- [ ] Before anyone else gets write access: the signing and notary
+      secrets in a GitHub environment that asks for the maintainer's
+      approval, used by the release and package workflows
+- [ ] Before anyone else gets write access: master takes changes by pull
+      request with a code owner's approval, and a `CODEOWNERS` file
+      names who owns which area
 - [ ] The AppImage offering to install its desktop file and icon, as
       the tarball's `install.sh` does: without one GNOME has nothing
       to match the window to, shows no icon, and may group it under

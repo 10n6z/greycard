@@ -284,6 +284,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
       1650 offers to try builds (issue 1000)
 - [ ] An existing mask used as a shape in another, added, subtracted, or
       intersected, without making it again (issue 1007)
+- [ ] One switch that turns off all generative AI, and the AI denoise
+      with it, for photojournalists (asked 2026-12-19)
 
 ### Develop tools and film
 
