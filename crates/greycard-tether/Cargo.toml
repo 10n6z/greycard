@@ -1,7 +1,7 @@
 [package]
 name = "greycard-tether"
 version.workspace = true
-description = "Camera tethering for greycard: PTP, a USB transport, and the Canon and Fujifilm vendor operations"
+description = "Camera tethering for greycard: PTP, a USB transport, and the Canon, Fujifilm, Nikon, and Sony vendor operations"
 license = "GPL-3.0-or-later"
 edition.workspace = true
 rust-version.workspace = true

@@ -12,7 +12,13 @@
 //!   and Windows's WPD can each stand in for it.
 //! - [`usb`]: the transport on Linux, over `nusb`.
 //! - [`session`]: a PTP session (ISO 15740) and its standard operations.
-//! - [`canon`] and [`fuji`]: the makers' own operations.
+//! - [`props`]: a property as a camera describes it, and what it takes.
+//! - [`canon`], [`fuji`], [`nikon`], and [`sony`]: the makers' own
+//!   operations.
+//! - [`tether`]: what a caller may ask of any of them alike, but for
+//!   Fujifilm, whose part is not that far. [`maker`] says whose a
+//!   camera is.
+//! - [`trace`]: a record of what passed, without what is the owner's.
 //!
 //! A camera, or something that says it is one, is untrusted input: each
 //! length it sends is checked before it is used, no list reserves more
@@ -20,7 +26,7 @@
 //! is kept from one answer to the next. A frame's limit is the caller's.
 //!
 //! The makers' operation codes, record layouts, and call order follow
-//! libgphoto2's `camlibs/ptp2`, read 2026-12-23
+//! libgphoto2's `camlibs/ptp2`, read 2026-12-23 and 2026-12-27
 //! (<https://github.com/gphoto/libgphoto2/tree/master/camlibs/ptp2>).
 //! Each file that does names what it took and whose it is. The code is
 //! our own.
@@ -29,10 +35,17 @@ pub mod canon;
 pub mod codes;
 pub mod data;
 mod error;
+pub mod exposure;
 pub mod fuji;
+pub mod maker;
 #[cfg(test)]
 mod mock;
+pub mod nikon;
+pub mod props;
 pub mod session;
+pub mod sony;
+pub mod tether;
+pub mod trace;
 pub mod transport;
 pub mod usb;
 pub mod wire;

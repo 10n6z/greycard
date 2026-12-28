@@ -133,11 +133,9 @@ pub fn read(data: &[u8]) -> Vec<Event> {
     while r.left() >= 8 {
         match record(&mut r) {
             Ok(Some((code, body))) => {
-                // Values stay out of the log: the owner's name and the
-                // serial number are among them.
-                if code != code::PROPERTY {
-                    log::trace!("record {code:#06x}: {body:02x?}");
-                }
+                // No contents in the log: the owner's name, the serial
+                // number, and file names are among them.
+                log::trace!("record {code:#06x}, {} bytes", body.len());
                 events.push(event(code, body).unwrap_or_else(|_| Event::Other {
                     code,
                     body: body.to_vec(),

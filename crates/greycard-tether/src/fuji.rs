@@ -110,9 +110,16 @@ impl<T: Transport> Fujifilm<T> {
         // The vendor's own number, or the sentence newer bodies use.
         let info = session.info();
         if info.vendor_extension != 0x0E && !info.vendor_extension_desc.contains("fujifilm.co.jp") {
+            session.abandon();
             return Err(Error::Unsupported("Fujifilm's operations".into()));
         }
-        let known = session.object_handles()?.into_iter().collect();
+        let known = match session.object_handles() {
+            Ok(handles) => handles.into_iter().collect(),
+            Err(e) => {
+                session.abandon();
+                return Err(e);
+            }
+        };
         Ok(Fujifilm {
             session,
             known,
@@ -348,7 +355,35 @@ mod tests {
 
     #[test]
     fn another_makers_camera_is_refused() {
-        assert!(matches!(started(0xB, ""), Err(Error::Unsupported(_))));
+        let e = failed(0xB, vec![]);
+        assert!(matches!(e, Error::Unsupported(_)));
+    }
+
+    #[test]
+    fn a_start_that_fails_closes_the_session() {
+        let asked = [codes::ALL, 0, 0];
+        let broken = Step::broken(op::GET_OBJECT_HANDLES, &asked, vec![]);
+        assert!(matches!(failed(6, vec![broken]), Error::Timeout));
+    }
+
+    /// The error of a start, after which the session was closed.
+    fn failed(vendor: u32, steps: Vec<Step>) -> Error {
+        let desc = if vendor == 6 {
+            "fujifilm.co.jp: 1.0; "
+        } else {
+            ""
+        };
+        let info = device_info(vendor, desc, "FUJIFILM", "GFX100S II", &[]);
+        let mut mock = Mock::new([
+            Step::ok(op::OPEN_SESSION, &[1]),
+            Step::data(op::GET_DEVICE_INFO, &[], info),
+        ]);
+        mock.push(steps);
+        mock.push([Step::ok(op::CLOSE_SESSION, &[])]);
+        let left = mock.left.clone();
+        let e = Fujifilm::start(Session::open(mock).unwrap()).err().unwrap();
+        assert_eq!(left.get(), 0);
+        e
     }
 
     #[test]

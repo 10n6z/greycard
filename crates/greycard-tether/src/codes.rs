@@ -4,7 +4,8 @@
 //! (<https://github.com/gphoto/libgphoto2/tree/master/camlibs/ptp2>),
 //! LGPL version 2 or later, copyright 2001 Mariusz Woloszyn,
 //! 2003-2020 Marcus Meissner, and 2006-2008 Linus Walleij. The makers'
-//! own are in [`crate::canon`] and [`crate::fuji`].
+//! own are in [`crate::canon`], [`crate::fuji`], [`crate::nikon`], and
+//! [`crate::sony`].
 
 pub mod op {
     pub const GET_DEVICE_INFO: u16 = 0x1001;
@@ -16,6 +17,7 @@ pub mod op {
     pub const GET_OBJECT: u16 = 0x1009;
     pub const DELETE_OBJECT: u16 = 0x100B;
     pub const INITIATE_CAPTURE: u16 = 0x100E;
+    pub const GET_DEVICE_PROP_DESC: u16 = 0x1014;
     pub const GET_DEVICE_PROP_VALUE: u16 = 0x1015;
     pub const SET_DEVICE_PROP_VALUE: u16 = 0x1016;
     pub const GET_PARTIAL_OBJECT: u16 = 0x101B;
@@ -23,6 +25,8 @@ pub mod op {
 
 pub mod response {
     pub const OK: u16 = 0x2001;
+    pub const PARAMETER_NOT_SUPPORTED: u16 = 0x2006;
+    pub const INVALID_OBJECT: u16 = 0x2009;
     pub const DEVICE_BUSY: u16 = 0x2019;
     pub const SESSION_ALREADY_OPEN: u16 = 0x201E;
 }
@@ -30,6 +34,20 @@ pub mod response {
 pub mod event {
     pub const CANCEL_TRANSACTION: u16 = 0x4001;
     pub const OBJECT_ADDED: u16 = 0x4002;
+    pub const OBJECT_REMOVED: u16 = 0x4003;
+    pub const PROPERTY_CHANGED: u16 = 0x4006;
+    pub const CAPTURE_COMPLETE: u16 = 0x400D;
+}
+
+/// The standard's properties.
+pub mod property {
+    /// In hundredths.
+    pub const APERTURE: u16 = 0x5007;
+    pub const FOCUS_MODE: u16 = 0x500A;
+    /// In ten thousandths of a second.
+    pub const EXPOSURE_TIME: u16 = 0x500D;
+    pub const EXPOSURE_MODE: u16 = 0x500E;
+    pub const ISO: u16 = 0x500F;
 }
 
 pub mod format {
@@ -63,9 +81,20 @@ pub fn response_name(code: u16) -> &'static str {
         0x201D => "invalid parameter",
         0x201E => "session already open",
         0x201F => "transaction canceled",
+        // An EOS and a Nikon mean different things by these.
+        0xA001 => "unknown command, or on a Nikon a hardware error",
+        0xA005 => "operation refused, or on a Nikon a property it cannot set",
+        // Nikon's.
+        0xA002 => "out of focus",
+        0xA003 => "camera mode not changed",
+        0xA004 => "invalid status",
+        0xA008 => "the shutter speed is bulb",
+        0xA00B => "not in live view",
+        0xA200 => "busy with a bulb exposure",
+        0xA201 => "busy with a silent release",
+        0xA204 => "the shutter speed is time",
+        0xA207 => "waiting for the second release",
         // Canon's, on an EOS.
-        0xA001 => "unknown command",
-        0xA005 => "operation refused",
         0xA101 => "low battery",
         0xA102 => "object not ready",
         _ => "unnamed",

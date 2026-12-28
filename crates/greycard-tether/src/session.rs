@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use crate::codes::{ALL, op, response};
 use crate::data::{DeviceInfo, ObjectInfo};
+use crate::props::{self, Property};
 use crate::transport::{Command, Data, Event, Response, Transport};
 use crate::wire::{Params, Reader};
 use crate::{Error, Result};
@@ -48,9 +49,17 @@ impl<T: Transport> Session<T> {
                 other => other?,
             }
         }
-        let data = session.dataset(op::GET_DEVICE_INFO, [])?;
-        session.info = DeviceInfo::read(&data)?;
-        Ok(session)
+        let info = session.dataset(op::GET_DEVICE_INFO, []);
+        match info.and_then(|data| DeviceInfo::read(&data)) {
+            Ok(info) => {
+                session.info = info;
+                Ok(session)
+            }
+            Err(e) => {
+                session.abandon();
+                Err(e)
+            }
+        }
     }
 
     fn begin(&mut self) -> Result<()> {
@@ -65,6 +74,13 @@ impl<T: Transport> Session<T> {
             self.command(op::CLOSE_SESSION, [])?;
         }
         Ok(self.transport)
+    }
+
+    /// Close it after an error, which is the one to tell of.
+    pub fn abandon(self) {
+        if let Err(e) = self.close() {
+            log::info!("the session was not closed: {e}");
+        }
     }
 
     pub fn info(&self) -> &DeviceInfo {
@@ -164,6 +180,21 @@ impl<T: Transport> Session<T> {
         Ok((response, counted.count))
     }
 
+    /// What the camera says of one property.
+    pub fn property(&mut self, code: u16) -> Result<Property> {
+        let data = self.dataset_within(
+            op::GET_DEVICE_PROP_DESC,
+            [u32::from(code)],
+            props::DESCRIPTION,
+        )?;
+        let property = Property::read(&data)?;
+        if property.code == code {
+            Ok(property)
+        } else {
+            Err(Error::Malformed("property description"))
+        }
+    }
+
     pub fn storage_ids(&mut self) -> Result<Vec<u32>> {
         let data = self.dataset(op::GET_STORAGE_IDS, [])?;
         Reader::new(&data, "storage list").u32s()
@@ -195,6 +226,26 @@ impl<T: Transport> Session<T> {
         }
     }
 
+    /// A whole object that the camera may drop once it is read. There is
+    /// no second try, so what came is kept, `limit` at most, though it
+    /// is not the `size` it was said to be: the transfer ended well.
+    pub fn object_once(
+        &mut self,
+        handle: u32,
+        size: u64,
+        limit: u64,
+        sink: &mut dyn Write,
+    ) -> Result<()> {
+        let (_, got) = self.receive(op::GET_OBJECT, [handle], sink, limit)?;
+        if got == 0 {
+            return Err(Error::NoSize);
+        }
+        if got != size {
+            log::warn!("object {handle:#010x} was said to be {size} bytes, and {got} came whole");
+        }
+        Ok(())
+    }
+
     /// An object in parts of [`PART`] bytes, by an operation that takes
     /// a handle, an offset, and a length: the standard's, or a maker's
     /// own of the same shape.
@@ -205,6 +256,20 @@ impl<T: Transport> Session<T> {
         size: u64,
         sink: &mut dyn Write,
     ) -> Result<()> {
+        self.in_parts(operation, size, sink, |from, want| {
+            Params::from([handle, from, want])
+        })
+    }
+
+    /// The same, for an operation whose parameters are another shape:
+    /// `params` makes them from an offset and a length.
+    pub fn in_parts(
+        &mut self,
+        operation: u16,
+        size: u64,
+        sink: &mut dyn Write,
+        params: impl Fn(u32, u32) -> Params,
+    ) -> Result<()> {
         // The offset is 32 bits.
         if size > u64::from(u32::MAX) {
             return Err(Error::Unsupported("parts of an object past 4 GB".into()));
@@ -212,7 +277,7 @@ impl<T: Transport> Session<T> {
         let mut got = 0u64;
         while got < size {
             let want = (size - got).min(u64::from(PART));
-            let params = [handle, got as u32, want as u32];
+            let params = params(got as u32, want as u32);
             let (_, came) = self.receive(operation, params, sink, want)?;
             if came == 0 {
                 return Err(Error::Short { got, size });
@@ -347,5 +412,19 @@ mod tests {
         let mut session = opened([Step::data(op::GET_OBJECT, &[9], vec![1; 7])]);
         let e = session.object(9, 8, &mut io::sink());
         assert!(matches!(e, Err(Error::Short { got: 7, size: 8 })));
+    }
+
+    #[test]
+    fn a_camera_that_does_not_say_what_it_is_is_closed() {
+        for told in [
+            Step::data(op::GET_DEVICE_INFO, &[], vec![1]),
+            Step::broken(op::GET_DEVICE_INFO, &[], vec![]),
+        ] {
+            let close = Step::ok(op::CLOSE_SESSION, &[]);
+            let mock = Mock::new([Step::ok(op::OPEN_SESSION, &[1]), told, close]);
+            let left = mock.left.clone();
+            assert!(Session::open(mock).is_err());
+            assert_eq!(left.get(), 0);
+        }
     }
 }

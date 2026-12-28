@@ -12,6 +12,8 @@ use greycard_tether::canon::exposure::Scale;
 use greycard_tether::canon::format::ImageFormat;
 use greycard_tether::data::{DeviceInfo, ObjectInfo};
 use greycard_tether::fuji::read_changes;
+use greycard_tether::nikon;
+use greycard_tether::props::Property;
 use greycard_tether::session::Session;
 use greycard_tether::transport::{Command, Data, Transport};
 use greycard_tether::usb::framing::{Framed, Pipe};
@@ -426,6 +428,35 @@ fn a_session_with_a_liar_ends_in_an_answer_or_an_error() {
         let _ = session.object(1, 80, &mut io::sink());
         let _ = session.close();
     }
+}
+
+/// The largest answer of each kind reserves no more than a small
+/// multiple of itself.
+#[test]
+fn the_new_parsers_reserve_no_more_than_came() {
+    use nikon::events::{Layout, read};
+    let mut noise = Noise(4);
+    for _ in 0..20_000 {
+        let mut data = vec![0x0F, 0x50, 6, 0, 1];
+        data.extend(words(&[noise.word(), noise.word()]));
+        data.push(noise.below(4) as u8);
+        data.extend(noise.word().to_le_bytes());
+        let some = noise.below(60);
+        data.extend(noise.bytes(some));
+        let data = noise.spoil(&data);
+        let (_, most) = peak(|| Property::read(&data).map(drop));
+        assert!(most <= 64 + 32 * data.len(), "{most} for {}", data.len());
+        for layout in [Layout::Plain, Layout::Extended] {
+            let (_, most) = peak(|| drop(read(&data, layout)));
+            assert!(most <= 256 + 32 * data.len(), "{most} for {}", data.len());
+        }
+    }
+    // A long list is counted and not kept.
+    let mut long = vec![0x0F, 0x50, 2, 0, 1, 0, 0, 2, 0xFF, 0xFF];
+    long.resize(10 + 0xFFFF, 7);
+    let (property, most) = peak(|| Property::read(&long).unwrap());
+    assert!(property.list().is_empty());
+    assert!(most <= 32 << 10, "{most}");
 }
 
 #[test]

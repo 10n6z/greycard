@@ -28,6 +28,8 @@ const CONTROL_TIMEOUT: Duration = Duration::from_secs(2);
 
 pub const CANON: u16 = 0x04A9;
 pub const FUJIFILM: u16 = 0x04CB;
+pub const NIKON: u16 = 0x04B0;
+pub const SONY: u16 = 0x054C;
 
 /// A still-image device on the bus, not yet opened.
 pub struct Device {

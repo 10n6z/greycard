@@ -2425,6 +2425,19 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       copies takes a moved file's row and stack can differ from a walk
       from the root, and a share that does not answer at launch starts
       from its root (2026-12-27)
+- [ ] - [ ] Tethering's leftovers (§1100): nothing for Nikon or Sony has
+      met       a camera; Canon's "put back" trusts the camera's OK and
+      does not       read the value back; the probe's printing can panic
+      on a closed       pipe and then puts nothing back; after Enter
+      only one       computer-only file is waited for, so the second of
+      a raw and JPEG       pair can be lost; a short Nikon frame that
+      ended well is kept and       deleted from the camera though a
+      second read was possible; an old       bulb value can block a
+      Nikon release; Canon's finish leaves the       session open on a
+      failure; a Sony's "NOT put back" for where       photos go can be
+      wrong; no deadline over a whole call; Ctrl-C and       an unplug
+      put nothing back; macOS's camera service and Windows's
+      driver still stand between the probe and a camera
 
 ### Merge: HDR, panorama, and focus stacks
 

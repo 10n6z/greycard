@@ -27,6 +27,7 @@
 //! is the answer until the first. The old output must be put back at
 //! the end, for the body keeps it.
 
+mod common;
 pub mod events;
 pub mod exposure;
 pub mod format;
@@ -43,6 +44,8 @@ use crate::wire::Reader;
 use crate::{Error, Result};
 use events::{Event, Object, Options};
 use format::{ImageFormat, Raw};
+
+pub use crate::tether::{Destination, Focus};
 
 /// Canon's operations.
 pub mod op {
@@ -137,31 +140,11 @@ pub fn known_body(product: u16) -> Option<&'static str> {
     })
 }
 
-/// Where a frame goes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Destination {
-    /// The card. The frame is announced and can be fetched from there,
-    /// so this both keeps it on the card and brings it here.
-    Card,
-    /// The camera's memory, until we have it. The only copy is ours.
-    Host,
-    /// The card and the camera's memory.
-    Both,
-}
-
 /// How far the button is pressed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Press {
     Half = 1,
     Full = 2,
-}
-
-/// Whether a release focuses first.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Focus {
-    Auto,
-    /// Shoot as the lens stands.
-    Leave,
 }
 
 /// A Canon EOS in remote mode.
@@ -192,6 +175,7 @@ impl<T: Transport> Eos<T> {
             op::RELEASE_ON,
         ] {
             if !session.info().does(needed) {
+                session.abandon();
                 return Err(Error::Unsupported(format!(
                     "Canon's remote operation {needed:#06x}"
                 )));
@@ -212,6 +196,7 @@ impl<T: Transport> Eos<T> {
             if let Err(e) = eos.session.command(op::SET_REMOTE_MODE, [0]) {
                 log::warn!("remote mode was not left: {e}");
             }
+            eos.session.abandon();
             return Err(e);
         }
         Ok(eos)
@@ -233,10 +218,7 @@ impl<T: Transport> Eos<T> {
 
     /// Put back what we changed and leave remote mode.
     pub fn finish(mut self) -> Result<Session<T>> {
-        if let Some(before) = self.destination_before.take()
-            // Its own value goes back whether or not it lists it.
-            && let Err(e) = self.write(property::DESTINATION, &before.to_le_bytes())
-        {
+        if let Err(e) = self.put_back_destination() {
             log::warn!("the capture destination was not put back: {e}");
         }
         // Each step is tried though the one before failed: a body left in
@@ -251,6 +233,20 @@ impl<T: Transport> Eos<T> {
             done = done.and(self.session.command(operation, [mode]).map(drop));
         }
         done.map(|()| self.session)
+    }
+
+    /// Put the destination back now. Whether it had been changed. One
+    /// that fails stays noted for [`Eos::finish`].
+    pub fn put_back_destination(&mut self) -> Result<bool> {
+        let Some(before) = self.destination_before else {
+            return Ok(false);
+        };
+        // Its own value goes back whether or not it lists it.
+        let value = before.to_le_bytes();
+        self.write(property::DESTINATION, &value)?;
+        self.values.insert(property::DESTINATION, value.to_vec());
+        self.destination_before = None;
+        Ok(true)
     }
 
     /// Ask once for what is new, and hold it. Whether there was any.
@@ -630,7 +626,7 @@ pub fn is_frame(object: &Object) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::events::fixtures::*;
+    use super::events::{code, fixtures::*};
     use super::*;
     use crate::data::fixtures::{device_info, object_info};
     use crate::mock::{Mock, Step};
@@ -736,9 +732,78 @@ mod tests {
     }
 
     #[test]
+    fn as_any_camera_each_setting_is_its_own_and_no_text_is_told() {
+        use crate::tether::{News, Setting, Tether};
+        let mut told = on_the_card();
+        told.extend([
+            property(property::APERTURE, 0x30),
+            options(property::APERTURE, &[0x30, 0x38]),
+            property(property::SHUTTER_SPEED, 0x70),
+            options(property::SHUTTER_SPEED, &[0x78]),
+        ]);
+        let mut eos = started(&told);
+        for (which, now, free) in [
+            (Setting::Iso, "100", true),
+            (Setting::Aperture, "5.6", true),
+            (Setting::Shutter, "1/125", false),
+        ] {
+            let reading = Tether::setting(&eos, which);
+            assert_eq!((reading.now.as_deref(), reading.free), (Some(now), free));
+        }
+        then(&mut eos, [set(property::APERTURE, 0x38)]);
+        Tether::set(&mut eos, Setting::Aperture, "8").unwrap();
+
+        let mut owner = words(&[0xD115]);
+        owner.extend(b"Owner Q");
+        let text = record(code::PROPERTY, &owner);
+        let folder = added(8, codes::format::ASSOCIATION, 0, "OWNER");
+        then(&mut eos, [events(&[text, folder])]);
+        for news in Tether::poll(&mut eos).unwrap() {
+            assert!(matches!(news, News::Other(_)));
+            let shown = format!("{news:?}");
+            assert!(
+                !shown.contains("79, 119") && !shown.contains("OWNER"),
+                "{shown}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_value_it_had_goes_back_though_it_is_not_listed() {
+        let mut eos = started(&on_the_card());
+        let (which, value) = (crate::tether::Setting::Iso, 0x63);
+        then(&mut eos, [set(property::ISO, value)]);
+        crate::tether::Tether::set_value(&mut eos, which, value.into()).unwrap();
+        eos.session.transport().finished();
+    }
+
+    #[test]
+    fn the_destination_goes_back_when_asked_and_once() {
+        let mut eos = started(&on_the_card());
+        assert!(!eos.put_back_destination().unwrap());
+        eos.destination_before = Some(CARD);
+        then(
+            &mut eos,
+            [
+                set(property::DESTINATION, CARD).answered(0x2002),
+                set(property::DESTINATION, CARD),
+            ],
+        );
+        assert!(eos.put_back_destination().is_err());
+        assert!(eos.put_back_destination().unwrap());
+        assert!(!eos.put_back_destination().unwrap());
+        eos.session.transport().finished();
+    }
+
+    #[test]
     fn a_body_without_the_remote_operations_is_refused_untouched() {
-        let session = opened(&[standard::GET_OBJECT]);
+        let mut session = opened(&[standard::GET_OBJECT]);
+        session
+            .transport_mut()
+            .push([Step::ok(standard::CLOSE_SESSION, &[])]);
+        let left = session.transport().left.clone();
         assert!(matches!(Eos::start(session), Err(Error::Unsupported(_))));
+        assert_eq!(left.get(), 0);
     }
 
     fn release_steps(focus: u32) -> [Step; 5] {

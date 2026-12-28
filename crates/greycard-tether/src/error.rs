@@ -42,6 +42,9 @@ pub enum Error {
     /// The camera does not have this operation, property, or value.
     #[error("the camera does not offer {0}")]
     Unsupported(String),
+    /// The camera answered OK to a setting and kept the old one.
+    #[error("the camera did not take the setting")]
+    Ignored,
     /// The lens did not focus, so nothing was shot.
     #[error("the camera could not focus")]
     NoFocus,

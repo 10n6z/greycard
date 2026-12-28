@@ -118,7 +118,9 @@ fn a_failed_start_leaves_remote_mode() {
     body.0.borrow_mut().refuse = Some(op::GET_EVENT);
     assert!(Eos::start(Session::open(body.clone()).unwrap()).is_err());
     let asked = &body.0.borrow().asked;
-    assert_eq!(asked.last(), Some(&(op::SET_REMOTE_MODE, 0)));
+    // And then the session is closed.
+    let end = &asked[asked.len() - 2..];
+    assert_eq!(end, [(op::SET_REMOTE_MODE, 0), (0x1003, 0)]);
 }
 
 /// To the computer and back leaves the body on the card it was on.
