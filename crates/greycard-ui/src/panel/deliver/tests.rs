@@ -1149,7 +1149,7 @@ fn the_folder_row_shows_where_the_export_goes_and_choose_sets_it() {
     let words = || crate::testing::label_of(&app, "ExportSheet::folder-beside-text");
     let reset = "ExportSheet::folder-reset-button";
     assert_eq!(row(&app, 500), "");
-    assert_eq!(words(), "Beside each original");
+    assert_eq!(words(), crate::i18n::text("Beside each original"));
     assert_eq!(crate::testing::count_id(&app, reset), 0);
 
     // Choose: the chooser opens on the frame's own folder, and its
@@ -1193,7 +1193,7 @@ fn the_folder_row_shows_where_the_export_goes_and_choose_sets_it() {
     crate::testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     assert_eq!(app.get_export_place(), sheet::BESIDE);
     assert_eq!(row(&app, 500), "");
-    assert_eq!(words(), "Beside each original");
+    assert_eq!(words(), crate::i18n::text("Beside each original"));
     assert_eq!(crate::testing::count_id(&app, reset), 0);
     assert_eq!(sheet_folder(&state.borrow(), &raw), out);
 
