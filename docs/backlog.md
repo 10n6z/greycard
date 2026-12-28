@@ -484,6 +484,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Flip over a selection: film scanned emulsion side out comes in
       mirrored a roll at a time, and today Flip is one frame at a time,
       since a sync never carries it (Reddit, 2026-12-28)
+- [ ] Film on JPEGs, TIFFs, and other non-raw pictures, as spektrafilm's
+      video plugins allow (issue 1093)
 
 ### Library, sidecars, culling, and search
 
@@ -3067,6 +3069,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       breaks scripts/translations.sh: the extractor wraps it without the
       `#.` and msgcat stops; a check for it in CI's catalogs job, which
       passed PR 842 with four such comments
+- [ ] `a_label_moves_whole_or_not_at_all` fails on two contributors'
+      Macs and passes on CI's (PRs 1064, 1105); a similar macOS text
+      failure is reported on PR 908 (2026-12-28)
 
 ### The interface
 
