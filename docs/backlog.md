@@ -3170,6 +3170,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] `a_label_moves_whole_or_not_at_all` fails on two contributors'
       Macs and passes on CI's (PRs 1064, 1105); a similar macOS text
       failure is reported on PR 908 (2026-12-28)
+- [ ] `greycard export` leaves by the C library's exit unless ONNX
+      Runtime was loaded, and ignores what the worker's stop returns:
+      a worker still busy after 5 s would be torn down under it; end
+      by `runtime::end` there (a review, 2026-12-28)
 
 ### The interface
 
