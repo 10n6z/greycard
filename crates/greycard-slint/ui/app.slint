@@ -1070,6 +1070,13 @@ export component App inherits Window {
     /// Library Loupe on Developed: true when the active frame's develop failed.
     in property <bool> edit-unmade: false;
     out property <bool> cull-mode: root.culling || root.cull-developed;
+    /// Whether the camera's JPEG is what the window shows, in the Loupe
+    /// or Compare. `culling` stays on under the grid and the lightbox
+    /// opened over it, and from a launch that comes back to the grid.
+    out property <bool> cull-in-view: root.culling && !root.grid-open;
+    /// Whether a version can be made of the frame chosen: what both
+    /// menus offer, and Rust refuses by the same (`versions::refused`).
+    out property <bool> can-version: root.selected >= 0 && !root.cull-in-view && !root.frozen;
     changed cull-mode => {
         if (root.cull-mode && !root.grid-open) {
             root.library-in-loupe = true;
@@ -5422,13 +5429,13 @@ export component App inherits Window {
             MenuItem {
                 // Menu bar: Edit
                 title: @tr("New version");
-                enabled: root.bar-live && !root.culling;
+                enabled: root.bar-free && root.can-version;
                 shortcut: root.menu-key("Ctrl+'", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+'", false); }
             }
             MenuItem {
                 title: @tr("New version from the original");
-                enabled: root.bar-live && !root.culling;
+                enabled: root.bar-free && root.can-version;
                 activated => { root.menu-picked("version-from-original"); }
             }
             MenuSeparator { }
@@ -10736,7 +10743,7 @@ export component App inherits Window {
             root.menu-done();
         }
         version: root.menu-version;
-        can-version: root.selected >= 0 && !root.culling && !root.frozen;
+        can-version: root.can-version;
         queue: root.frozen;
         queue-remove => { root.queue-menu-remove(); }
         // A new version's name sheet takes the focus itself: no

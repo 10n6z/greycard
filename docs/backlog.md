@@ -767,9 +767,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       roots' name order can share (issue 1110)
 - [ ] Thumbnails for video clips, made by greycard itself, after
       the plain tile (discussion 924, 2026-12-28)
-- [ ] New version and New version from the original stay dimmed in the
-      Grid after the Loupe, until a trip to Develop: the culling flag
-      outlives the Loupe (issue 1132, 2026-12-28)
 - [ ] The Import menu's To as one list, the roots and then Choose...,
       and a chosen folder that is in no root said so, with an offer to
       add it (issue 898)
@@ -1288,9 +1285,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A right-click on a slider puts the cursor in its number, as
       darktable's does; on a two-handle slider, the nearer handle's
       number (issue 914)
-- [ ] The progress rings drawn without numbers in a string, which breaks
-      in every interface language with decimal commas: jobs.slint and
-      mask.slint, by MoveTo and ArcTo (issue 1147)
 
 ## Leftovers
 
@@ -2473,6 +2467,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       driver still stand between the probe and a camera
 - [ ] Export's position rule falls back to a shared `IMG.xmp` where the
       window and the index do not (PR 1116's review)
+- [ ] Rename version in the Loupe opens its sheet and refuses only after
+      the answer, where New version is dimmed (a review, 2026-12-28)
 
 ### Merge: HDR, panorama, and focus stacks
 

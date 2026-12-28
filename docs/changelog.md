@@ -76,6 +76,8 @@ design note behind it.
 
 ### Interface
 
+- With a decimal comma, a slider's value field opens on the whole value, where it dropped the decimals.
+- The jobs ring in the top bar draws its progress in German and other languages with a decimal comma.
 - Folding or unfolding a stack by its badge no longer scrolls the grid or the filmstrip away to the selected frame ([§592](https://github.com/jessolmstead/greycard/blob/master/docs/notes/592-the-strip-holds-still-under-a-delete.md)).
 - The window no longer redraws at the screen's full rate for as long as a folder is being indexed or a card imported ([§1099](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1099-a-ring-that-steps.md)).
 - Every translation now covers the whole window; text no native speaker has read yet is marked as a draft in its catalog for review.
@@ -137,6 +139,7 @@ design note behind it.
 
 ### Library
 
+- **New version**, **Rename version**, and **Swap with the original** are offered in the Grid after the Loupe, and at launch.
 - A folder whose drive was not connected at launch comes back within seconds of the drive being connected, without a click (issue 877).
 - On Windows, opening a folder whose collections name a network path outside the library no longer contacts that server ([§1028](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1028-a-path-in-an-opened-folder.md)).
 - A rating whose XMP could not be written is written to it at the photo's next save, not left stale.
