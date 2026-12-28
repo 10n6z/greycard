@@ -1884,6 +1884,10 @@ msgid "None: directly to output folder"
 msgstr "Geen: rechtstreeks in de uitvoermap"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Saved in {} in the Output folder."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Saved in {} beside each original."
 msgstr "Opgeslagen in {} naast elk origineel."
 
@@ -1994,6 +1998,12 @@ msgstr "Buiten het beeld toegevoegd."
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Output folder"
 msgstr "Uitvoermap"
+
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+#| msgid " beside each original"
+msgid "Beside each original"
+msgstr " naast elk origineel"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Add to queue"
@@ -5376,6 +5386,14 @@ msgstr "{}, naast elk origineel"
 #: crates/greycard-ui/src/export_menu.rs
 msgid "Full size"
 msgstr "Volledige grootte"
+
+# draft
+#. Export menu: subfolder destination inside the folder chosen
+#: crates/greycard-ui/src/export_menu.rs
+#, fuzzy
+#| msgid "Output folder"
+msgid "{}, in the Output folder"
+msgstr "Uitvoermap"
 
 # draft
 #: crates/greycard-ui/src/export_queue.rs
@@ -8830,10 +8848,6 @@ msgstr "{title}: overschrijven?"
 #: crates/greycard-ui/src/panel/export_menu.rs
 msgid "export canceled"
 msgstr "export geannuleerd"
-
-#: crates/greycard-ui/src/panel/deliver.rs
-msgid " beside each original"
-msgstr " naast elk origineel"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "Export to a folder"

@@ -1866,6 +1866,10 @@ msgid "None: directly to output folder"
 msgstr "なし：出力フォルダーに直接"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Saved in {} in the Output folder."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Saved in {} beside each original."
 msgstr "各元画像と同じ場所の{}に保存します。"
 
@@ -1976,6 +1980,12 @@ msgstr "画像の外側に追加されます。"
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Output folder"
 msgstr "出力フォルダー"
+
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+#| msgid " beside each original"
+msgid "Beside each original"
+msgstr "（各元画像と同じ場所）"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Add to queue"
@@ -5308,6 +5318,14 @@ msgid "Full size"
 msgstr "フルサイズ"
 
 # draft
+#. Export menu: subfolder destination inside the folder chosen
+#: crates/greycard-ui/src/export_menu.rs
+#, fuzzy
+#| msgid "Output folder"
+msgid "{}, in the Output folder"
+msgstr "出力フォルダー"
+
+# draft
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{n} batch"
 msgid_plural "{n} batches"
@@ -8583,10 +8601,6 @@ msgstr "{title}：上書きしますか？"
 #: crates/greycard-ui/src/panel/export_menu.rs
 msgid "export canceled"
 msgstr "書き出しをキャンセルしました"
-
-#: crates/greycard-ui/src/panel/deliver.rs
-msgid " beside each original"
-msgstr "（各元画像と同じ場所）"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "Export to a folder"

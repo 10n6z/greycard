@@ -1751,6 +1751,10 @@ msgid "None: directly to output folder"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Saved in {} in the Output folder."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Saved in {} beside each original."
 msgstr ""
 
@@ -1854,6 +1858,10 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Output folder"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Beside each original"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -4926,6 +4934,11 @@ msgstr ""
 msgid "Full size"
 msgstr ""
 
+#. Export menu: subfolder destination inside the folder chosen
+#: crates/greycard-ui/src/export_menu.rs
+msgid "{}, in the Output folder"
+msgstr ""
+
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{n} batch"
 msgid_plural "{n} batches"
@@ -7977,10 +7990,6 @@ msgstr ""
 #: crates/greycard-ui/src/panel/deliver.rs
 #: crates/greycard-ui/src/panel/export_menu.rs
 msgid "export canceled"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/deliver.rs
-msgid " beside each original"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs

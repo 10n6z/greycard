@@ -1118,3 +1118,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1104. One reader for the XMP beside a frame](notes/1104-one-reader-for-the-xmp-beside-a-frame.md) (2026-12-28)
 - [§1105. The gamut op's edge by a secant on the CPU](notes/1105-the-gamut-edge-by-a-secant.md) (2026-12-28)
 - [§1106. White balance read under a film](notes/1106-white-balance-under-a-film.md) (2026-12-28)
+- [§1107. A Subfolder in the Output folder](notes/1107-a-subfolder-in-the-output-folder.md) (2026-12-28)

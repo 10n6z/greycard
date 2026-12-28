@@ -1861,6 +1861,10 @@ msgid "None: directly to output folder"
 msgstr "無：直接放入輸出資料夾"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Saved in {} in the Output folder."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Saved in {} beside each original."
 msgstr "儲存在每張原始相片旁的 {} 中。"
 
@@ -1971,6 +1975,12 @@ msgstr "加在影像之外。"
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Output folder"
 msgstr "輸出資料夾"
+
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+#| msgid " beside each original"
+msgid "Beside each original"
+msgstr "，位於每張原始相片旁"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Add to queue"
@@ -5280,6 +5290,14 @@ msgid "Full size"
 msgstr "全尺寸"
 
 # draft
+#. Export menu: subfolder destination inside the folder chosen
+#: crates/greycard-ui/src/export_menu.rs
+#, fuzzy
+#| msgid "Output folder"
+msgid "{}, in the Output folder"
+msgstr "輸出資料夾"
+
+# draft
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{n} batch"
 msgid_plural "{n} batches"
@@ -8464,10 +8482,6 @@ msgstr "{title}：覆寫？"
 #: crates/greycard-ui/src/panel/export_menu.rs
 msgid "export canceled"
 msgstr "已取消匯出"
-
-#: crates/greycard-ui/src/panel/deliver.rs
-msgid " beside each original"
-msgstr "，位於每張原始相片旁"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "Export to a folder"

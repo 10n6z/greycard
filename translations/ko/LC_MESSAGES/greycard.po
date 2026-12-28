@@ -1866,6 +1866,10 @@ msgid "None: directly to output folder"
 msgstr "없음: 출력 폴더에 바로"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Saved in {} in the Output folder."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Saved in {} beside each original."
 msgstr "각 원본 옆의 {}에 저장합니다."
 
@@ -1976,6 +1980,12 @@ msgstr "이미지 바깥에 추가됩니다."
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Output folder"
 msgstr "출력 폴더"
+
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+#| msgid " beside each original"
+msgid "Beside each original"
+msgstr " (각 원본 옆)"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Add to queue"
@@ -5301,6 +5311,14 @@ msgid "Full size"
 msgstr "전체 크기"
 
 # draft
+#. Export menu: subfolder destination inside the folder chosen
+#: crates/greycard-ui/src/export_menu.rs
+#, fuzzy
+#| msgid "Output folder"
+msgid "{}, in the Output folder"
+msgstr "출력 폴더"
+
+# draft
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{n} batch"
 msgid_plural "{n} batches"
@@ -8572,10 +8590,6 @@ msgstr "{title}: 덮어쓰시겠습니까?"
 #: crates/greycard-ui/src/panel/export_menu.rs
 msgid "export canceled"
 msgstr "내보내기를 취소했습니다"
-
-#: crates/greycard-ui/src/panel/deliver.rs
-msgid " beside each original"
-msgstr " (각 원본 옆)"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "Export to a folder"
