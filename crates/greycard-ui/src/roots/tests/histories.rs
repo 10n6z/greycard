@@ -303,7 +303,7 @@ impl Story {
                     return;
                 }
                 std::fs::create_dir_all(&to).unwrap();
-                std::fs::rename(&path, &target).unwrap();
+                greycard_core::testing::rename_retry(&path, &target);
                 self.sql(
                     "UPDATE files SET path = ?, folder = ?, folder_text = ?, name = ? WHERE id = ?",
                     (
@@ -348,9 +348,9 @@ impl Story {
                 // The second root's disk pulled, or back.
                 let (b, away) = (self.dir.join("b"), self.dir.join("b-away"));
                 if self.offline {
-                    std::fs::rename(&away, &b).unwrap();
+                    greycard_core::testing::rename_retry(&away, &b);
                 } else {
-                    std::fs::rename(&b, &away).unwrap();
+                    greycard_core::testing::rename_retry(&b, &away);
                 }
                 self.offline = !self.offline;
                 self.log.push(format!("offline {}", self.offline));
