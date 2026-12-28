@@ -2365,6 +2365,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       states they name: a join broken on purpose to drop one more state
       passed them all; the trial assertion is in the 2026-12-27 fuzz
       review (2026-12-27)
+- [ ] A folder renamed while greycard was closed is recognized only if
+      the walk reaches the new folder within 10 minutes of finding the
+      old one gone, so on a walk of hours a stack may not follow its
+      folder: let a rename's halves wait for the walk's end (2026-12-27)
 
 ### Merge: HDR, panorama, and focus stacks
 
