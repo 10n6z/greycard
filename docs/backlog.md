@@ -931,6 +931,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       timing that shows it pays (PR 1145)
 - [ ] The develop's `accumulate` and `tap` looked at for ARM (NEON),
       where only AVX2 has a copy of its own (PR 1145)
+- [ ] On a Mac with 102 MP raws and Film on, a slider drag draws at 205
+      to 250 ms a frame and some drags draw nothing until let go; a
+      slider turned by the wheel lags more (the owner's M5, 2026-12-28)
+- [ ] The Develop panel's own scrolling stutters while Film is on and
+      develops run (the owner's M5, 2026-12-28)
 
 ### Platforms, packaging, and code health
 
