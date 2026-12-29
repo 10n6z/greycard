@@ -3744,7 +3744,7 @@ fn look_opens_without_a_walk_and_shows_what_changed() {
     assert!(state.borrow().develop.look_for.is_some());
 
     // The folder gone: the look is missing, and the folder named.
-    std::fs::rename(here.dir(), here.0.join("away")).unwrap();
+    greycard_core::testing::rename_retry(here.dir(), here.0.join("away"));
     let was = from(&state);
     app.invoke_looks_wanted();
     here.come(&state, &app, was);
