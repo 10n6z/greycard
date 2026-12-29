@@ -2002,6 +2002,7 @@ mod tests {
             quality: 60.0,
             size: "2048".into(),
             custom: "3000".into(),
+            enlarge: "1.5x".into(),
             space: "Display P3".into(),
             embed: false,
             sharpen: "High".into(),
