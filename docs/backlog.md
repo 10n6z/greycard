@@ -1656,6 +1656,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       only the file's lens name, which for some Tamron lenses finds an
       older model's profile where the raw finds the right one (PR 1065's
       review; worked out from the lens database, no real file tried)
+- [ ] A lone +inf or huge finite photosite on a linear float frame or a
+      merge stays a white dot, since only NaN is repaired; on a mosaic
+      it is left to the hot pixel pass. No fuzz target feeds float DNG
+      samples, and no real float DNG holding NaN was tried (§1119)
 
 ### Masks, fill, and models
 
