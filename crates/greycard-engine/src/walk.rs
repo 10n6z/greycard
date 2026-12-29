@@ -916,8 +916,15 @@ struct Point {
 /// The learned denoiser's pair [`Kept::drop_pair`] let go: its pictures
 /// are freed when this is dropped, on whichever thread that is.
 #[must_use = "dropping it frees the pair's pictures here"]
-// Held only to be dropped where the pair is to be freed.
-pub struct DroppedPair(#[allow(dead_code)] Vec<Point>);
+pub struct DroppedPair(Vec<Point>);
+
+#[cfg(test)]
+impl DroppedPair {
+    /// A pair of no pictures.
+    pub(crate) fn empty_by_test() -> Self {
+        Self(Vec::new())
+    }
+}
 
 /// What walks keep for the walks after them. A clone shares every
 /// picture it holds, and is a walk's own to resume from and keep in
@@ -1507,6 +1514,14 @@ impl Kept {
         self.points = rest;
         self.drop_orphaned_upload();
         DroppedPair(pair)
+    }
+
+    /// The pair [`Kept::drop_pair`] handed back, kept again: between the
+    /// two, nothing was walked.
+    pub fn keep_pair(&mut self, pair: DroppedPair) {
+        for point in pair.0 {
+            self.put(point);
+        }
     }
 
     /// The bytes of the learned pair kept while the denoiser is off

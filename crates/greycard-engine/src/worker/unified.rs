@@ -70,26 +70,36 @@ pub(super) fn pair_goes(pair: u64, beside: crate::memory::Beside, peak: u64) -> 
 }
 
 /// The open frame's learned pair let go, freed here, before a round of
-/// its fills with a removal in it on unified memory short of the room
-/// ([`pair_goes`]); never one with no base kept after it, which the round
-/// starts from. The bytes that went. A pair resting with the denoiser off
-/// goes before every round, asked or not.
+/// its fills on unified memory short of the room for its largest, a
+/// removal where there is one ([`pair_goes`]); never one with no base
+/// kept after it, which the round starts from. The bytes that went. A
+/// pair resting with the denoiser off goes before every round, asked or
+/// not. A learned mask's goes by [`lend_mask_room`].
 pub(super) fn let_go_pair(
     base: Option<&mut FrameKept>,
     edit: &greycard_edit::Edit,
     here: Here,
     beside: Option<crate::memory::Beside>,
 ) -> u64 {
-    let (Some(base), Some(beside), Some(peak)) = (base, beside, here.removal_peak()) else {
+    let mut fills = edit
+        .retouch
+        .patches
+        .iter()
+        .filter(|p| edit.retouch.enabled && p.method == greycard_edit::retouch::Method::Fill)
+        .peekable();
+    if fills.peek().is_none() {
+        return 0;
+    }
+    let (what, peak) = if fills.any(|p| p.remove) {
+        ("a removal", here.removal_peak())
+    } else {
+        // Patch's fills are LaMa's, a smaller model.
+        ("a fill", here.fitted_ram().map(|_| crate::ai::lama_peak()))
+    };
+    let (Some(base), Some(beside), Some(peak)) = (base, beside, peak) else {
         return 0;
     };
-    let removes = edit.retouch.enabled
-        && edit
-            .retouch
-            .patches
-            .iter()
-            .any(|p| p.remove && p.method == greycard_edit::retouch::Method::Fill);
-    if !removes || !base.kept.holds(crate::stages::Keep::Base) {
+    if !base.kept.holds(crate::stages::Keep::Base) {
         return 0;
     }
     let pair = base.kept.pair_bytes();
@@ -98,12 +108,46 @@ pub(super) fn let_go_pair(
     }
     drop(base.kept.drop_pair());
     tracing::info!(
-        "a removal on unified memory, {} GiB free beside the editor and {} wanted: the open frame's learned pair let go, {} GiB",
+        "{what} on unified memory, {} GiB free beside the editor and {} wanted: the open frame's learned pair let go, {} GiB",
         crate::ai::gib_said(beside.room.saturating_sub(pair)),
         crate::ai::gib_said(peak.saturating_add(beside.during)),
         crate::ai::gib_said(pair)
     );
     pair
+}
+
+/// The room lent to the open frame's models for a develop or a mask on
+/// unified memory, as a round of fills lends it: what is free `beside`
+/// the editor, and the shelf, whose oldest bases a model short of room lets go ([`crate::ai::Ai::fit_shared`]).
+/// The shelf comes back by [`take_room`]. Nothing is lent, read, or
+/// changed where `beside` is none: on a card.
+pub(super) fn lend_room(
+    ai: &mut Ai,
+    shelf: &mut Option<Shelf>,
+    open: Option<PathBuf>,
+    beside: Option<crate::memory::Beside>,
+) -> Option<Arc<Mutex<Option<Shelf>>>> {
+    beside?;
+    #[cfg(test)]
+    ai.rooms_lent_by_test.extend(beside);
+    ai.set_fill_room(beside);
+    let lent = Arc::new(Mutex::new(shelf.take()));
+    ai.set_shelf_let_go(Some(shelf_let_go(&lent, open)));
+    Some(lent)
+}
+
+/// What [`lend_room`] lent, back.
+pub(super) fn take_room(
+    ai: &mut Ai,
+    lent: &mut Option<Arc<Mutex<Option<Shelf>>>>,
+    shelf: &mut Option<Shelf>,
+) {
+    let Some(lent) = lent.take() else {
+        return;
+    };
+    ai.set_shelf_let_go(None);
+    ai.set_fill_room(None);
+    *shelf = take_lent(&lent);
 }
 
 /// The worker's other models (`slots`, the masks', a person's, a
@@ -282,6 +326,70 @@ pub(super) fn unified_beside(
     beside_of(here.fitted_ram(), open, frame, shelf, gpu)
 }
 
+/// [`unified_beside`] for a develop or a mask of the open frame, its GPU
+/// read from the engine's own device where no adapter was asked for the
+/// models yet ([`Here::or_by`]). A develop's learned denoiser runs with
+/// no pair beside it: a walk that comes to the network has let go of the
+/// one of the edit before ([`crate::walk::Kept`]).
+pub(super) fn beside_model(
+    here: Here,
+    open: Option<&Path>,
+    frame: Option<(&crate::stages::Facts, &greycard_edit::Edit)>,
+    shelf: Option<&Shelf>,
+    gpu: Option<&greycard_gpu::Context>,
+) -> Option<crate::memory::Beside> {
+    unified_beside(here.or_by(gpu), open, frame, shelf, gpu)
+}
+
+/// The room lent for a learned mask of the open frame, as [`lend_room`]
+/// lends it, and the frame's learned pair with it, counted as held: it
+/// goes first, and only once a model about to run is short of the room
+/// beside it, since a mask kept from before runs none. Never one with no
+/// base kept after it. Back by [`take_mask_room`]. Nothing is lent on a
+/// card, nor for a mask no model makes (`learned`).
+pub(super) fn lend_mask_room(
+    ai: &mut Ai,
+    shelf: &mut Option<Shelf>,
+    base: Option<&mut FrameKept>,
+    learned: bool,
+    (here, gpu): (Here, Option<&greycard_gpu::Context>),
+    open: Option<PathBuf>,
+) -> Option<Arc<Mutex<Option<Shelf>>>> {
+    let base = base.filter(|_| learned)?;
+    let whole = beside_model(
+        here,
+        open.as_deref(),
+        kept_frame(Some(&*base)),
+        shelf.as_ref(),
+        gpu,
+    )?;
+    let pair = base.kept.pair_bytes();
+    let beside = crate::memory::Beside {
+        room: whole.room.saturating_sub(pair),
+        ..whole
+    };
+    // What the pair's going gives back, past nothing free.
+    let gives = whole.room - beside.room;
+    if pair > 0 && base.kept.holds(crate::stages::Keep::Base) {
+        ai.lend_pair((base.kept.drop_pair(), gives));
+    }
+    lend_room(ai, shelf, open, Some(beside))
+}
+
+/// What [`lend_mask_room`] lent, back: the pair in the frame it was of,
+/// where it did not go.
+pub(super) fn take_mask_room(
+    ai: &mut Ai,
+    lent: &mut Option<Arc<Mutex<Option<Shelf>>>>,
+    shelf: &mut Option<Shelf>,
+    base: Option<&mut FrameKept>,
+) {
+    if let (Some(pair), Some(base)) = (ai.take_pair(), base) {
+        base.kept.keep_pair(pair);
+    }
+    take_room(ai, lent, shelf);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -358,5 +466,36 @@ mod tests {
         };
         assert_eq!(card.removal_peak(), None);
         assert_eq!(card.or_by(None), card);
+    }
+
+    /// The shelf lent for a develop or a mask comes back whole, and
+    /// nothing is lent, set, or taken where there is no room to reckon:
+    /// on a card.
+    #[test]
+    fn the_room_lent_comes_back() {
+        let beside = crate::memory::Beside {
+            room: 4 << 30,
+            during: 0,
+            need: 0,
+            shelf: 0,
+        };
+        for (lends, to) in [(true, Some(beside)), (false, None)] {
+            let mut ai = Ai::for_test(greycard_ai::Store::at("no-store"), Vec::new());
+            ai.machine_by_test = Some(crate::ai::SharedMachine {
+                ram: 24 << 30,
+                available: None,
+                apple: true,
+            });
+            let before = ai.shared_free("sky");
+            let mut shelf = Some(Shelf::new(super::super::shelf::Budget::Bytes(1 << 30)));
+            let mut lent = lend_room(&mut ai, &mut shelf, None, to);
+            assert_eq!(lent.is_some(), lends);
+            assert_eq!(shelf.is_none(), lends);
+            assert_eq!(ai.rooms_lent_by_test.len(), usize::from(lends));
+            assert_eq!(ai.shared_free("sky") == before, !lends);
+            take_room(&mut ai, &mut lent, &mut shelf);
+            assert!(shelf.is_some() && lent.is_none());
+            assert_eq!(ai.shared_free("sky"), before);
+        }
     }
 }

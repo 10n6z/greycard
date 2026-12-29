@@ -1575,3 +1575,58 @@ fn the_worker_rests_no_pair_past_a_lost_device() {
     std::thread::sleep(Duration::from_millis(500));
     assert_eq!(s.back_on(), (false, 0));
 }
+
+/// On unified memory the open frame's learned denoiser runs whatever the
+/// room, a real session of it: with room beside another model's session
+/// it is loaded once and that session kept; short of it, every session
+/// goes, its own too, and it is loaded again for the run. A develop after
+/// counts the same room, though the frame keeps the network's pair: one
+/// that ran the network again would have let that go first.
+#[test]
+fn a_denoise_on_unified_memory_lets_go_only_where_it_is_short() {
+    // The fast tier wants a quarter of a GiB at its least tile; 4 GiB of
+    // machine leave the editor 0.67, and 1 is held.
+    for (gib, loaded) in [(64, 1), (4, 2)] {
+        let Some((load, loads)) = real(&Arc::default(), 0, |_| {}) else {
+            return;
+        };
+        let (dir, p) = raws("shared-denoise", &["sh-den-A.dng"]);
+        let (tx, said) = std::sync::mpsc::channel();
+        let tx = Mutex::new(tx);
+        let worker = super::Worker::new(move |o| {
+            if let Outcome::Developed { generation, .. } = o {
+                let _ = tx.lock().unwrap().send(generation);
+            }
+        });
+        worker.models_by_test(greycard_ai::Store::at(dir.join("models")));
+        worker.free_by_test(0, GIB, 0);
+        worker.machine_by_test(super::unified::Here {
+            ram: Some(gib * GIB),
+            unified: Some(true),
+        });
+        let cache = greycard_ai::DenoiseCache::at(dir.join("denoise"));
+        worker.denoiser_by_test(load, SMALL, cache);
+        let lands = |generation| {
+            while said.recv_timeout(Duration::from_secs(60)).unwrap() != generation {}
+        };
+        worker.send(super::tests::open_under(&p[0], learned_edit(), 1));
+        lands(1);
+        for generation in [2, 3] {
+            let mut edit = learned_edit();
+            edit.light.exposure = generation as f32;
+            worker.send(Job::Develop {
+                edit,
+                generation,
+                turn: 0,
+                of: None,
+            });
+            lands(generation);
+        }
+        assert_eq!(loads.load(Ordering::SeqCst), loaded, "{gib} GiB");
+        let rooms = worker.rooms_lent_by_test();
+        assert!(rooms.len() > 1, "{rooms:?}");
+        assert!(rooms.iter().all(|r| *r == rooms[0]), "{rooms:?}");
+        worker.stop();
+        crate::testing::remove_dir_retry(&dir);
+    }
+}

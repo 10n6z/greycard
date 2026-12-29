@@ -1092,6 +1092,17 @@ impl Worker {
         cv.notify_one();
     }
 
+    /// Each room lent for a develop or a mask of the open frame, as of
+    /// the last job begun.
+    #[cfg(test)]
+    pub(super) fn rooms_lent_by_test(&self) -> Vec<crate::memory::Beside> {
+        let (lock, _) = &*self.queue;
+        lock.lock()
+            .expect("worker queue")
+            .rooms_lent_by_test
+            .clone()
+    }
+
     /// The room each of the open frame's removals was fitted to.
     #[cfg(test)]
     pub(super) fn rooms_by_test(&self) -> Vec<Option<u64>> {

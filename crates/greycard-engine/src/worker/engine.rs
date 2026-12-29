@@ -443,8 +443,16 @@ pub(super) fn run(
                     available_by_test = Some(available);
                 }
                 #[cfg(test)]
+                q.rooms_lent_by_test.append(&mut ai.rooms_lent_by_test);
+                #[cfg(test)]
                 if let Some(here) = q.here_by_test.take() {
                     here_by_test = Some(here);
+                    // The models' guards count the same machine.
+                    ai.machine_by_test = here.fitted_ram().map(|ram| crate::ai::SharedMachine {
+                        ram,
+                        available: None,
+                        apple: true,
+                    });
                     // Offered WebGPU, as the remove wants.
                     ai.set_providers_by_test(vec![
                         greycard_ai::Provider::WebGpu,
@@ -2146,6 +2154,19 @@ pub(super) fn run(
                             lenses.as_deref(),
                             gpu.is_some(),
                         );
+                        // On unified memory a learned denoiser short of
+                        // room lets the shelf's oldest bases go, as a
+                        // removal does.
+                        let facts = opened.walked().facts(turn);
+                        let beside = unified::beside_model(
+                            unified::Here::of(here_by_test),
+                            opened_path.as_deref(),
+                            Some((&facts, &edit)),
+                            shelf.as_ref(),
+                            gpu.as_ref(),
+                        );
+                        lent_shelf =
+                            unified::lend_room(&mut ai, &mut shelf, opened_path.clone(), beside);
                         ai.lend_others(unified::lend_others([
                             &mut masks_ai,
                             &mut people_ai,
@@ -2169,6 +2190,7 @@ pub(super) fn run(
                             [&mut masks_ai, &mut people_ai, &mut set_ai],
                         );
                         ai.set_card_release(None);
+                        unified::take_room(&mut ai, &mut lent_shelf, &mut shelf);
                         // Nothing of it is delivered: the window shows
                         // the newer frame, and that open says its own.
                         if round.gave_way {
@@ -2305,6 +2327,17 @@ pub(super) fn run(
                         gpu.is_some(),
                     )
                     .under_slider(under_slider);
+                    // As the open's (above).
+                    let facts = f.walked().facts(turn);
+                    let beside = unified::beside_model(
+                        unified::Here::of(here_by_test),
+                        opened_path.as_deref(),
+                        Some((&facts, &edit)),
+                        shelf.as_ref(),
+                        gpu.as_ref(),
+                    );
+                    lent_shelf =
+                        unified::lend_room(&mut ai, &mut shelf, opened_path.clone(), beside);
                     ai.lend_others(unified::lend_others([
                         &mut masks_ai,
                         &mut people_ai,
@@ -2328,6 +2361,7 @@ pub(super) fn run(
                         [&mut masks_ai, &mut people_ai, &mut set_ai],
                     );
                     ai.set_card_release(None);
+                    unified::take_room(&mut ai, &mut lent_shelf, &mut shelf);
                     // Nothing of it is delivered, and the newer request
                     // goes on from what it kept.
                     if round.gave_way {
@@ -2845,6 +2879,22 @@ pub(super) fn run(
                     opened_path.clone(),
                     status,
                 );
+                lent_shelf = unified::lend_mask_room(
+                    &mut ai,
+                    &mut shelf,
+                    base.as_mut(),
+                    shape.is_learned() || shape.is_depth(),
+                    (unified::Here::of(here_by_test), gpu.as_ref()),
+                    opened_path.clone(),
+                );
+                if lent_shelf.is_some() {
+                    // Their sessions count, and go where it is short.
+                    ai.lend_others(unified::lend_others([
+                        &mut masks_ai,
+                        &mut people_ai,
+                        &mut set_ai,
+                    ]));
+                }
                 let outcome = match &base {
                     // The frame's depth map, under its made fills.
                     Some(b) if shape.is_depth() => {
@@ -2928,6 +2978,11 @@ pub(super) fn run(
                     },
                 };
                 open_frame_masks_done(&mut ai);
+                unified::take_others(
+                    ai.take_others(),
+                    [&mut masks_ai, &mut people_ai, &mut set_ai],
+                );
+                unified::take_mask_room(&mut ai, &mut lent_shelf, &mut shelf, base.as_mut());
                 deliver(outcome);
                 // A mask the card was short of, made on the CPU: given
                 // back across the worker's models, so the next run
@@ -3033,6 +3088,22 @@ pub(super) fn run(
                     opened_path.clone(),
                     crate::ai::part_on_cpu(&greycard_edit::mask::Route::Whole),
                 );
+                lent_shelf = unified::lend_mask_room(
+                    &mut ai,
+                    &mut shelf,
+                    base.as_mut(),
+                    true,
+                    (unified::Here::of(here_by_test), gpu.as_ref()),
+                    opened_path.clone(),
+                );
+                if lent_shelf.is_some() {
+                    // Their sessions count, and go where it is short.
+                    ai.lend_others(unified::lend_others([
+                        &mut masks_ai,
+                        &mut people_ai,
+                        &mut set_ai,
+                    ]));
+                }
                 let people = match &base {
                     Some(b) => ai
                         .people(b.stamp, &b.image, b.meta.source, b.turn)
@@ -3040,6 +3111,11 @@ pub(super) fn run(
                     None => Err("nothing developed yet".into()),
                 };
                 open_frame_masks_done(&mut ai);
+                unified::take_others(
+                    ai.take_others(),
+                    [&mut masks_ai, &mut people_ai, &mut set_ai],
+                );
+                unified::take_mask_room(&mut ai, &mut lent_shelf, &mut shelf, base.as_mut());
                 deliver(Outcome::People {
                     file: opened_path.clone(),
                     people,
@@ -3063,6 +3139,22 @@ pub(super) fn run(
                     opened_path.clone(),
                     crate::ai::part_on_cpu(&greycard_edit::mask::Route::Whole),
                 );
+                lent_shelf = unified::lend_mask_room(
+                    &mut ai,
+                    &mut shelf,
+                    base.as_mut(),
+                    true,
+                    (unified::Here::of(here_by_test), gpu.as_ref()),
+                    opened_path.clone(),
+                );
+                if lent_shelf.is_some() {
+                    // Their sessions count, and go where it is short.
+                    ai.lend_others(unified::lend_others([
+                        &mut masks_ai,
+                        &mut people_ai,
+                        &mut set_ai,
+                    ]));
+                }
                 let offers = match &base {
                     Some(b) => {
                         ai.frame_curve(b.meta.own_curve.clone());
@@ -3072,6 +3164,11 @@ pub(super) fn run(
                     None => Err("nothing developed yet".into()),
                 };
                 open_frame_masks_done(&mut ai);
+                unified::take_others(
+                    ai.take_others(),
+                    [&mut masks_ai, &mut people_ai, &mut set_ai],
+                );
+                unified::take_mask_room(&mut ai, &mut lent_shelf, &mut shelf, base.as_mut());
                 deliver(Outcome::Landscape {
                     file: opened_path.clone(),
                     offers,
@@ -3187,6 +3284,9 @@ pub(super) fn run(
         if held.is_ok() {
             fill_redo = None;
         }
+        // A mask that panicked with the frame's pair lent: it goes with
+        // the base, below.
+        drop(ai.take_pair());
         // A round that panicked with the shelf lent has it back.
         if let Some(lent) = lent_shelf.take() {
             ai.set_shelf_let_go(None);

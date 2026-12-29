@@ -3025,6 +3025,15 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       presets and the open sidecar there, and needs one ordered writer
       for those saves; requests queued behind a sync that waits on a
       hung profile folder wait too, up to 60 s (§1127)
+- [ ] Shared memory leftovers (§1128): an export, a develop made aside,
+      and a merge do not count the open frame or their own pictures in a
+      model's room; off Apple's hardware the shelf is not counted in
+      what the system could give, so a busy machine steps the denoiser
+      down a tile before letting bases go; a denoise kept at a smaller
+      tile is not looked for before the model is loaded; the next
+      frame's denoise ahead of time does not run on shared memory; the
+      models' peaks are one RTX 5070 Ti's, with no margin for Core ML or
+      integrated GPUs, and want measuring on a Mac
 
 ### Platforms, packaging, and code health
 

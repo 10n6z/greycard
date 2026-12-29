@@ -2061,7 +2061,9 @@ mod tests {
             ("short", 8, true, &removal, true),
             ("room", 64, true, &removal, false),
             ("card", 8, false, &removal, false),
+            // LaMa is smaller: room at 8 GiB, short at 6.
             ("lama", 8, true, &lama, false),
+            ("lama short", 6, true, &lama, true),
             ("retouch off", 8, true, &off, false),
         ] {
             let mut b = cpu_points(FrameKept::walked_with(
@@ -2086,6 +2088,88 @@ mod tests {
                 Arc::ptr_eq(b.kept.picture(Keep::Base).unwrap(), &base),
                 "{what}"
             );
+            let from = move_strength(&mut b, &input, 0.3);
+            assert_eq!(from, (!goes).then_some(Keep::Pair), "{what}");
+        }
+    }
+
+    /// The pair lent for a learned mask goes only once a model about to
+    /// run is short of the room beside it. A mask kept from before, which
+    /// runs none, has it back however short the machine is, and so has
+    /// one with the room, the very pair: a move of the strength after
+    /// starts from it. On a card, and for a mask no model makes, nothing
+    /// is lent.
+    #[test]
+    fn a_mask_lets_the_pair_go_only_where_its_model_is_short() {
+        use super::super::unified::{Here, lend_mask_room, take_mask_room};
+        use crate::ai::{Ai, MaskModel, SharedMachine};
+        use crate::memory::Beside;
+        let input = crate::walk::Input::Raw(raw(32, 24));
+        let subject = Some(MaskModel::Subject);
+        // Subject wants 6 GiB: 3.3 free at 8, 14 at 24.
+        for (what, gib, unified, learned, runs, goes) in [
+            ("short", 8, true, true, subject, true),
+            ("kept from before", 8, true, true, None, false),
+            (
+                "a smaller model",
+                8,
+                true,
+                true,
+                Some(MaskModel::Sky),
+                false,
+            ),
+            ("room", 24, true, true, subject, false),
+            ("no model's", 8, true, false, None, false),
+            ("card", 8, false, true, subject, false),
+        ] {
+            let edit = self::learned(0.5);
+            let mut b = cpu_points(FrameKept::walked_with(&input, &edit, 0, &mut Network));
+            let (held, pair) = (b.kept.bytes(), b.kept.pair_bytes());
+            assert!(pair > 0);
+            let mut ai = Ai::for_test(
+                greycard_ai::Store::at("no-store"),
+                vec![greycard_ai::Provider::WebGpu, greycard_ai::Provider::Cpu],
+            );
+            let here = Here {
+                ram: Some(gib << 30),
+                unified: Some(unified),
+            };
+            ai.machine_by_test = here.fitted_ram().map(|ram| SharedMachine {
+                ram,
+                available: None,
+                apple: true,
+            });
+            let mut shelf = Some(Shelf::new(Budget::Bytes(1 << 30)));
+            let mut lent = lend_mask_room(
+                &mut ai,
+                &mut shelf,
+                Some(&mut b),
+                learned,
+                (here, None),
+                None,
+            );
+            let lends = unified && learned;
+            assert_eq!(lent.is_some(), lends, "{what}");
+            assert_eq!(b.kept.holds(Keep::Pair), !lends, "{what}");
+            let whole = Beside::of(
+                gib << 30,
+                32 * 24,
+                crate::memory::Gpu::of(None),
+                crate::memory::Uses::of(&edit),
+                0,
+                0,
+            );
+            let rooms: Vec<u64> = ai.rooms_lent_by_test.iter().map(|r| r.room).collect();
+            let counted = [whole.room - pair];
+            assert_eq!(rooms, counted[..usize::from(lends)], "{what}");
+            if let Some(model) = runs {
+                assert_eq!(ai.mask_room(model), Ok(()), "{what}");
+            }
+            take_mask_room(&mut ai, &mut lent, &mut shelf, Some(&mut b));
+            assert!(shelf.is_some() && ai.take_pair().is_none(), "{what}");
+            assert_eq!(b.kept.holds(Keep::Pair), !goes, "{what}");
+            let left = if goes { held - pair } else { held };
+            assert_eq!(b.kept.bytes(), left, "{what}");
             let from = move_strength(&mut b, &input, 0.3);
             assert_eq!(from, (!goes).then_some(Keep::Pair), "{what}");
         }
