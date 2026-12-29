@@ -160,6 +160,8 @@ design note behind it.
 
 ### Library
 
+- Stack, Unstack, and Stack bursts undo with Ctrl+Z in one step, and taking many stacks apart no longer holds the window ([§1126](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1126-undoing-a-stack-action.md)).
+- Stacks removed while a carried folder was away are no longer brought back from it after more than 512 removals, and a stack whose new file the disk refused keeps its old ones.
 - A camera or lens that files spell differently is listed once in the filters, the Info card, and METADATA (issue 225, [§1121](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1121-one-camera-one-name.md)).
 - **New version**, **Rename version**, and **Swap with the original** are offered in the Grid after the Loupe, and at launch.
 - A folder whose drive was not connected at launch comes back within seconds of the drive being connected, without a click (issue 877).

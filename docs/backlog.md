@@ -2539,10 +2539,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       group apart from its raw; `camera:R6m2` finds only files that say
       so; a camera or lens pick takes about 0.16 s at 300,000 rows on
       the window's thread, against 0.06 s for ISO (debug build, §1121)
-- [ ] Stack actions have no undo: after Stack brackets or Stack bursts
-      the way back is Select all, then Unstack, which also takes apart
-      stacks made by hand; with carried copies on, taking hundreds of
-      stacks apart may pause the window (read, not timed, §1124)
+- [ ] Stack undo leftovers (§1126): a Mac's Quit that comes inside a
+      turn holding the state does not wait for the stacks' queued files;
+      Stack on frames not yet indexed hashes the files on the window's
+      thread; the undo history is bounded by 1,000 steps, not by size (a
+      step over 5,000 stacks is about 4 MB); an undo also changes stacks
+      in a folder not on screen, where a rating's undo skips frames not
+      listed
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -3460,3 +3463,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       holds 44): before a release those land or give up their numbers,
       since this build would accept a 43 or 44 file from their test
       builds and drop its field on a save (§1122)
+- [ ] `a_share_back_with_a_pass_stuck_for_good_…` times out under load:
+      1 in 30 at load 20, on master before the stack undo too (the
+      indexer's timeout)

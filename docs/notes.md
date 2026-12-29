@@ -1137,3 +1137,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1123. An export shown in the file manager when it is done](notes/1123-export-reveal.md) (2026-12-29)
 - [§1124. Exposure brackets found and stacked](notes/1124-exposure-brackets-found-and-stacked.md) (2026-12-29)
 - [§1125. The look sheets off the window's thread](notes/1125-the-look-sheets-off-the-windows-thread.md) (2026-12-29)
+- [§1126. Undoing a stack action](notes/1126-undoing-a-stack-action.md) (2026-12-29)

@@ -375,7 +375,8 @@ fn land(st: &mut State, app: &App, worker: &Worker, done: Done) {
         done.took.as_millis()
     );
     if made > 0 {
-        st.views.stacks.make_all(stacks);
+        let (_, step) = st.views.stacks.make_all(stacks);
+        st.culling.tags.record(step);
         crate::panel::stacks::settle(st, app, worker);
     }
     let said = tr!("{n} frame stacked" | "{n} frames stacked" % frames);
@@ -468,6 +469,34 @@ mod tests {
         out
     }
 
+    /// The stacks' files, whole, whatever their names.
+    fn whole(dir: &Path) -> Vec<String> {
+        let dir = greycard_library::stacks::dir_in(&dir.join(crate::collections::DIR));
+        let mut out: Vec<String> = std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .map(|e| std::fs::read_to_string(e.unwrap().path()).unwrap())
+            .collect();
+        out.sort();
+        out
+    }
+
+    /// The action just done undone and made again, twice over, by the
+    /// keys' undo and redo: the files as they `were`, then as it left
+    /// them.
+    fn undone_and_redone(app: &App, dir: &Path, were: &[String]) {
+        let made = whole(dir);
+        assert_ne!(made, were);
+        for _ in 0..2 {
+            app.invoke_undo();
+            assert_eq!(crate::testing::toast(app), "Undone");
+            assert_eq!(whole(dir), were);
+            app.invoke_redo();
+            assert_eq!(crate::testing::toast(app), "Redone");
+            assert_eq!(whole(dir), made);
+        }
+    }
+
     /// A shoot of six frames: x0 to x4 a second apart and alike, x5 a
     /// minute on. x3 and x4 are stacked by hand first; Stack bursts
     /// then makes x0 to x2 one stack, its sharpest on top, leaves the
@@ -551,8 +580,10 @@ mod tests {
             st.views.stacks.make(refs);
         }
 
+        let were = whole(&dir);
         app.invoke_stack_bursts();
         assert_eq!(crate::testing::toast(&app), "3 frames stacked");
+        undone_and_redone(&app, &dir, &were);
         let stacks = on_disk(&dir);
         assert_eq!(stacks.len(), 2, "{stacks:?}");
         assert_eq!(stacks[1], ["x3.tif", "x4.tif"], "the hand's stack kept");
@@ -783,10 +814,12 @@ mod tests {
         assert_eq!(app.get_thumbs().row_count(), 7);
 
         // Both made in one ask, each written and read back as it is. The
-        // tops are still selected, so one frame first.
-        select(&[6]);
+        // tops are still selected, so one frame first, by a click: the
+        // undo weighs the open frame's edit, whose panel must be its own.
+        app.invoke_select(6);
         app.invoke_stack_brackets();
         assert_eq!(crate::testing::toast(&app), "6 frames stacked");
+        undone_and_redone(&app, &dir, &[]);
         assert_eq!(on_disk(&dir), [first.clone(), second]);
         app.invoke_select_all();
         app.invoke_stack_unmake();

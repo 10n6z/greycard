@@ -1074,9 +1074,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
             crate::panel::collections::carry_recent(&mut st, &remembered.recent_collections);
             crate::panel::collections::show(&st, &app);
             // The stacks, in their folder among the collections.
-            st.views.stacks = crate::stacks::Store::load(greycard_library::stacks::dir_in(
-                &crate::collections::Store::dir_beside(path),
-            ));
+            let stacks =
+                greycard_library::stacks::dir_in(&crate::collections::Store::dir_beside(path));
+            st.views.stacks = crate::panel::stacks::load(&app, stacks);
             // Both carried beside their frames, for another machine.
             if !cli.no_sidecars {
                 crate::panel::carried::attach(&mut st, path);
@@ -2227,15 +2227,18 @@ fn must_end_at_once(worker: &Worker) -> bool {
 }
 
 /// The process ended with `code` by `headless::leave`, once what a
-/// return's drops would have waited for is: the carried sets' writes,
-/// and the library's log folded in.
+/// return's drops would have waited for is: the stacks' files, the
+/// carried sets' writes, and the library's log folded in.
 fn end_at_once(state: &Shared, code: u8) -> ! {
     // Held only where a Mac's Quit came inside a turn with the state.
     let (carrier, index) = match state.try_borrow() {
-        Ok(st) => (
-            st.views.collections.carrier.clone(),
-            st.views.index_path.clone(),
-        ),
+        Ok(st) => {
+            st.views.stacks.wait();
+            (
+                st.views.collections.carrier.clone(),
+                st.views.index_path.clone(),
+            )
+        }
         Err(_) => (None, None),
     };
     if let Some(carrier) = carrier {
@@ -2778,6 +2781,8 @@ pub(crate) fn at_exit(app: &App, state: &Rc<Shared>, choices: &Choices) {
             // The frame chosen, should the timer not have
             // kept it yet.
             keep_last_file(&mut st, &app);
+            // The stacks' files, then the copies asked for with them.
+            st.views.stacks.wait();
             // The collections' and stacks' copies asked for, a
             // moment's wait: one held up goes at the next launch.
             if let Some(c) = &st.views.collections.carrier {

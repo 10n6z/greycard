@@ -2869,11 +2869,11 @@ mod unreadable {
     #[test]
     fn an_undo_of_a_key_keeps_the_stars_the_load_laid() {
         use greycard_edit::meta::{Change, Label};
-        let (dir, raws, app, state, _worker) = rated_never_read("undo-stars", 1);
+        let (dir, raws, app, state, worker) = rated_never_read("undo-stars", 1);
         let mut st = state.borrow_mut();
         crate::panel::browser::set_meta(&mut st, &app, &[0], Change::Label(Label::Green));
         assert_eq!(st.sidecars[0].meta.rating, 3);
-        let _ = crate::panel::browser::step_tags_at(&mut st, &app, true, None);
+        let _ = crate::panel::browser::step_tags_at(&mut st, &app, &worker, true, None);
         let held = (st.sidecars[0].meta.rating, st.sidecars[0].meta.label);
         assert!(crate::panel::saves::finish(&mut st, None));
         let m = meta_on_disk(&raws[0]);
@@ -2953,19 +2953,19 @@ mod unreadable {
     #[test]
     fn an_undo_of_the_first_rating_given_goes_back_to_the_camera_s_stars() {
         use greycard_edit::meta::Change;
-        let (dir, raws, app, state, _worker) = rated_never_read("undo-first-rating", 1);
+        let (dir, raws, app, state, worker) = rated_never_read("undo-first-rating", 1);
         let mut st = state.borrow_mut();
         assert!(load_file(&mut st, &app, 0));
         crate::panel::browser::set_meta(&mut st, &app, &[0], Change::Rating(4));
         assert_eq!(meta_on_disk(&raws[0]).rating, 4);
-        let _ = crate::panel::browser::step_tags_at(&mut st, &app, true, None);
+        let _ = crate::panel::browser::step_tags_at(&mut st, &app, &worker, true, None);
         let undone = (st.sidecars[0].meta.rating, meta_on_disk(&raws[0]).rating);
         let rating_at = Sidecar::load_as_file(&raws[0])
             .unwrap()
             .unwrap()
             .meta_at
             .rating;
-        let _ = crate::panel::browser::step_tags_at(&mut st, &app, false, None);
+        let _ = crate::panel::browser::step_tags_at(&mut st, &app, &worker, false, None);
         let redone = (st.sidecars[0].meta.rating, meta_on_disk(&raws[0]).rating);
         drop(st);
         remove_dir_retry(&dir);

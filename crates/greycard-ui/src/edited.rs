@@ -451,11 +451,12 @@ pub(crate) fn file_rewritten(
             old: old.clone(),
             new: new.to_string(),
         }];
-        if st.views.stacks.heal(crate::stacks::Found {
+        let found = crate::stacks::Found {
             moved: &[],
             folders: &[],
             rehashed: &rehashed,
-        }) {
+        };
+        if crate::stacks::found(st, found) {
             crate::panel::stacks::settle(st, app, worker);
         }
     }
