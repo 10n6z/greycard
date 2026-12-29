@@ -301,8 +301,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] One switch that turns off all generative AI, and the AI denoise
       with it, for photojournalists (asked 2026-12-19)
 - [ ] The mask types as equal tiles, icon over label, in three groups
-      (Draw, Detect, Range) with Fill frame below; maybe labels hidden
-      by a setting; after PR 1105 (issue 1119, 2026-12-28)
+      (Draw, Detect, Range) with Fill frame below and a button for
+      Quick Brush; hidden labels matter less, since after PR 1105 the
+      tiles show only on a photo with no masks; after PR 1105
+      (issue 1119, 2026-12-28)
 - [ ] Facial skin, then Eyes and Eyebrows, looked for on each face up
       close as Iris and Lips are, so a group photo's faces leave out
       eyes, brows, and lips (issue 1143)
@@ -908,6 +910,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       token for Folders and Name, then kept with the photo as IPTC's
       Event Name, for an export's name too, and written into exports
       only when asked (issue 1150)
+- [ ] A larger Export view with previews, or Export as a page of its
+      own, beside the quick Export menu and on the same preset tree;
+      chaminaud's concept, opengeek's sketch (PR 908, 2026-12-29)
 
 ### Speed and memory
 
