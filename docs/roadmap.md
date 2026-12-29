@@ -957,7 +957,7 @@ What we mean to build, in no order within a theme.
       is, so the section is a row shorter
 - [ ] Shortcuts under the Korean input: a table from the 2-set letters
       to the keys under them (issue 720)
-- [ ] A Favorites tab: a star in a section's heading puts it in a tab
+- [ ] A Favorites tab: a right-click on a section's heading puts it in a tab
       of the user's own, in an order of its own, remembered between
       sessions (discussion 771, PR 776)
 - [ ] Sections switched off in Settings: a list of the Develop panel's
