@@ -2580,9 +2580,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       full disk is reported without the path (§1108)
 - [ ] A focus stack takes a failed reading of free memory for the whole
       memory (a review, 2026-12-28)
-- [ ] A panorama's memory is reckoned low on a Mac: three 102 MP frames
-      to 223 MP peaked at 17.1 GB against about 9.3 GB reckoned; being
-      investigated (§1108, the owner's M5, 2026-12-28)
+- [ ] A panorama's memory on a Mac: the give-back between steps and
+      its try have not run there (the log's GivenBack or Kept wanted);
+      if Kept, a 24 GB Mac refuses the 223 MP merge under 16.6 GB
+      free, and large buffers mapped directly would be the next step;
+      the try's three goes have no test (§1108, 2026-12-29)
 
 ### Export and interop with other apps
 

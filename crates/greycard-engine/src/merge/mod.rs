@@ -1320,6 +1320,7 @@ pub fn again(
                 kernel: laid.kernel,
                 geometry: Some(laid),
                 memory: None,
+                freed: None,
             },
             models,
             progress,
