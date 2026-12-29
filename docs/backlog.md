@@ -342,10 +342,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       a camera's picture: exposure, filtration, and paper
 - [ ] Push and pull: development changes contrast and grain together;
       ours to model if the data has no curves for it
-- [ ] A film format (35mm, 120, 4x5): grain and halation keep their
-      size on the film, so they scale against the frame; the format is
-      fixed at 35 mm today. One of the grain's blurs is sized in
-      pixels, and should stay so (research, 2026-12-23)
 - [ ] More filters on the lens (§955): the green and blue filters'
       far-red leak; warming, cooling, and conversion filters act as
       white balance does, since the white is adapted to the film's
@@ -2097,6 +2093,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       stops, which caps a slide's Shadows near +0.58, and Whites reaches
       its true aim only if the press knows the print's real colors,
       which needs the film's model (2026-12-27)
+- [ ] Film's Format (§1122): its words are provisional; whether the
+      history step names the format, as "Film filter red" does; whether
+      6 × 9 stays beside 6 × 7; and whether Film picks a larger format
+      by itself when first switched on for a picture over 10000 px. The
+      CPU print takes 1.1 to 1.4 times 35 mm at a panorama's pitch; no
+      real stock, real card, or 244 MP picture was tried
 
 ### Library, sidecars, culling, and search
 
@@ -3422,3 +3424,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       does and only the Dock's Quit takes the quit path (the owner's
       M5, 17 quits clean, 2026-12-28); a quit under the learned
       denoiser now waits about one tile, not timed on a Mac at 102 MP
+- [ ] Feature level 45 is Film's format, with 43 and 44 promised to open
+      pull requests (679 and 1146 both hold 43, so one must move; 1088
+      holds 44): before a release those land or give up their numbers,
+      since this build would accept a 43 or 44 file from their test
+      builds and drop its field on a save (§1122)

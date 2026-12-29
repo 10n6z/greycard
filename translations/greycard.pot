@@ -2182,6 +2182,30 @@ msgid "Pick focus"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint
+msgid "35 mm"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "120 (6 × 6)"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "120 (6 × 7)"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "120 (6 × 9)"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "4 × 5"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "8 × 10"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
 msgid "FILM"
 msgstr ""
 
@@ -2193,6 +2217,12 @@ msgstr ""
 #. Film: the paper the negative is printed on
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Paper"
+msgstr ""
+
+#. Film: the size of film the picture is taken as, 35 mm to 8 × 10 inches
+#: crates/greycard-slint/ui/panel/edit.slint
+msgctxt "film size"
+msgid "Format"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint

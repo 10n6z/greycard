@@ -5196,6 +5196,7 @@ fn a_paste_carries_the_film_whole() {
     gold.film.exposure = 0.3;
     gold.film.set_halation(1.6);
     gold.film.set_grain(0.4);
+    gold.film.format = greycard_edit::FilmFormat::SixNine;
     let mut own = Edit::default();
     own.film.enabled = true;
     own.film.negative = "kodak_portra_400".into();

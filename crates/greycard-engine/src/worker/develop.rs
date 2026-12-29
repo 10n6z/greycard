@@ -459,8 +459,8 @@ pub(super) fn develop_with(
     };
     // The window's first round prints the film at about the size the
     // window shows the picture, laid up on the frame's (the film's
-    // passes are sized on a 35 mm frame, so it is the same print at a
-    // coarser pitch); the settle after it prints the frame's own. Not
+    // passes are sized on the film's format, so it is the same print at
+    // a coarser pitch); the settle after it prints the frame's own. Not
     // where the device is to print it: there the frame's own print is
     // quick enough for a drag, as every other stage on the device is,
     // and no settle follows. Should the device decline or fail it all
