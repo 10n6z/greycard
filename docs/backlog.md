@@ -2567,6 +2567,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       folder, shows an empty window or folder, not the folder chooser;
       not tried in the real window, on Windows, on a Mac, or on a slow
       share
+- [ ] Stacks found gone, leftovers (§1126): a session whose stacks
+      writer thread would not start still drops a stack found gone
+      without showing the list again, when a pass brings only revisions;
+      a Lightroom import reads the stacks again without showing the list
+      again (`took_up` in `panel/lightroom.rs`), so a stack found gone
+      during it may stay on screen until the next relist; no test runs
+      the real path from the writer through the event loop to the window
 
 ### Merge: HDR, panorama, and focus stacks
 
