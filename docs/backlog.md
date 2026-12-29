@@ -788,10 +788,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A setting, off by default, that has a rating key pressed again
       clear the rating, as the label keys do: over a selection, only
       when every frame has that rating (issue 1188, 2026-12-29)
-- [ ] A start with With subfolders left on opens the folder that was
-      open with its subfolders, through the library; today it opens the
-      last photo's own folder from the disk and shows the switch off
-      (`start_open`, `tree::show`; issue 1190, 2026-12-29)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -2561,6 +2557,16 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A sync, paste, or preset still waiting on its reads when the
       window closes is only logged; for a moment after a `.dcp` is
       replaced in place, a pick can still read the old one (§1127)
+- [ ] Leftovers of the start with subfolders (issue 1190): Start in >
+      Chosen folder with photos of its own opens from the disk with the
+      switch showing off, though With subfolders is on; a start
+      restoring a folder with subfolders shows an empty window while a
+      slow index opens, and stays empty if the index read hangs for 60
+      s, where it should open the last folder; a start whose last photo
+      is gone and whose index fails, or has nothing under the kept
+      folder, shows an empty window or folder, not the folder chooser;
+      not tried in the real window, on Windows, on a Mac, or on a slow
+      share
 
 ### Merge: HDR, panorama, and focus stacks
 
