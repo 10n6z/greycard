@@ -2519,6 +2519,16 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       window and the index do not (PR 1116's review)
 - [ ] Rename version in the Loupe opens its sheet and refuses only after
       the answer, where New version is dimmed (a review, 2026-12-28)
+- [ ] Lenses that still list twice after §1121: Tamron code names
+      against full names, Leica "1:1.4/35" against "35mm f/1.4", a
+      maker's name before a Fuji lens, Olympus and Panasonic
+      abbreviations, and a bare "24-70mm f/2.8"; missing camera aliases
+      belong in rawler
+- [ ] The export name's {camera}, `make:` and `model:`, and camera match
+      groups keep the file's own spelling, so a Canon JPEG may still
+      group apart from its raw; `camera:R6m2` finds only files that say
+      so; a camera or lens pick takes about 0.16 s at 300,000 rows on
+      the window's thread, against 0.06 s for ISO (debug build, §1121)
 
 ### Merge: HDR, panorama, and focus stacks
 

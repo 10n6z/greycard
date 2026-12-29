@@ -559,10 +559,6 @@ What we mean to build, in no order within a theme.
 - [ ] A root on a bare mount point dimmed in the window: its look
       has no connection to the library's recorded mount points
       (§771, issue 231)
-- [ ] One camera, one name: a Sony's JPEG says SONY and its raw Sony,
-      so the Camera chip lists the body twice; a camera JPEG's make
-      and model through the same table as a raw's (issue 225,
-      2026-11-28)
 - [ ] Whole folders moved between roots, as frames are (§853): a
       sequence of frame moves with the subfolders made first, and a
       name already at the destination asks whether to merge (issue 99)
