@@ -131,9 +131,6 @@ What we mean to build, in no order within a theme.
 
 - [ ] The maker note's lens name upstream to rawler (§798), then our
       reader removed
-- [ ] A float raw's NaN or infinite photosite develops as a small
-      bright blotch: the normalize passes it and the hot-pixel pass
-      does not repair it (§759)
 - [ ] The profiled denoise's Strength reaching its wavelet stage,
       which runs at its own strength whatever the slider says, so the
       low end leaves the mottling and color noise it asks to keep;

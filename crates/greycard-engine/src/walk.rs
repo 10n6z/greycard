@@ -7660,6 +7660,78 @@ pub(crate) mod tests {
         assert!(worst <= 1e-4, "{worst:.3e}");
     }
 
+    /// A float raw's NaN photosites are repaired before the mosaic
+    /// reaches the device: the picture made there is finite, the CPU's
+    /// within the demosaics' tolerance, and the clean frame's where the
+    /// defects were.
+    #[test]
+    fn a_float_raws_nan_photosites_leave_no_mark_on_a_device() {
+        let Some(mut gpu) = device() else {
+            return;
+        };
+        let e = Edit::default();
+        let purpose = Purpose::Export(Box::default());
+        for pattern in [CfaPattern::rggb(), CfaPattern::xtrans()] {
+            let raw = frame_on(pattern.clone(), 160, 120, [1.0, 1.0]);
+            let floats = raw.samples.to_f32();
+            let with = |defects: &[(usize, f32)]| {
+                let mut v = floats.clone();
+                for &(i, bad) in defects {
+                    v[i] = bad;
+                }
+                Input::Raw(Arc::new(RawFrame {
+                    samples: Samples::F32(v),
+                    ..(*raw).clone()
+                }))
+            };
+            // Off the checker's edges and the disk's: singles and a pair
+            // on the ramp.
+            let defects = [
+                (100 * 160 + 40, f32::NAN),
+                (100 * 160 + 41, f32::NAN),
+                (20 * 160 + 30, f32::NAN),
+                (60 * 160 + 20, f32::NAN),
+            ];
+            let mut go = |input: &Input, on_device: bool| {
+                let mut none = None;
+                let steps = stages::stages(&e, &purpose, &input.facts(0), None);
+                let plan = plan(&steps, &purpose, on_device);
+                let walked = walk(
+                    &steps,
+                    &plan,
+                    input,
+                    &mut Kept::new(),
+                    &mut NoModels,
+                    if on_device { &mut gpu } else { &mut none },
+                    &NoHold,
+                )
+                .unwrap();
+                assert_eq!(walked.places.contains(&Place::Gpu), on_device);
+                picture(&walked)
+            };
+            let broken = with(&defects);
+            let (device, cpu) = (go(&broken, true), go(&broken, false));
+            let clean = go(&with(&[]), true);
+            let worst = |a: &WorkingImage, b: &WorkingImage| {
+                a.data
+                    .iter()
+                    .zip(&b.data)
+                    .map(|(a, b)| {
+                        if a.is_finite() {
+                            (a - b).abs()
+                        } else {
+                            f32::MAX
+                        }
+                    })
+                    .fold(0f32, f32::max)
+            };
+            let (apart, mark) = (worst(&device, &cpu), worst(&device, &clean));
+            println!("{pattern}: {apart:.3e} from the CPU, {mark:.3e} from the clean frame");
+            assert!(apart < 2e-3, "{pattern}: {apart:.3e} from the CPU");
+            assert!(mark < 0.1, "{pattern}: {mark:.3e} from the clean frame");
+        }
+    }
+
     /// An export lent a device whose ops fail goes on on the CPU, as
     /// the viewport does: a lost device lets the context go and the
     /// export is the CPU's to the bit; a demosaic the device declines
