@@ -317,6 +317,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Find AI masks for the selected photos when asked, a mark on photos
       whose masks are missing or out of date, and later a setting to
       find them only then and a choice at export (issue 1152)
+- [ ] A brush that stops at the picture's edges, an option on the mask
+      brush: a stroke covers only what is like the spot under its
+      center, so a branch or a beak is painted without spilling over
+      (issue 1165)
 
 ### Develop tools and film
 
