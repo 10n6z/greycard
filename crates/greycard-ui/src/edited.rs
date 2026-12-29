@@ -45,13 +45,39 @@ fn key_of(st: &crate::State, c: usize) -> Option<u64> {
 /// cells ask for their pictures again (a frame whose key moved shows the
 /// camera's until the pool has made its new ones), and the index's keys
 /// are cleared to be made anew by the next pass.
+///
+/// Whether anything moved is a walk of both directories, so it is asked
+/// off the window's thread, one walk at a time; a test asks at once.
 pub(crate) fn looks_moved(st: &mut crate::State) {
+    use crate::panel::assets::{LookQueue, ask_off_thread, asked_at_once};
+    static KEYS: std::sync::Mutex<LookQueue> = std::sync::Mutex::new(LookQueue::new());
     let Some(worker) = crate::WORKER.with(|w| w.borrow().clone()) else {
         return;
     };
-    if !worker.edited().files_moved() {
+    let edited = worker.edited();
+    if asked_at_once() {
+        if edited.files_moved() {
+            read_again(st, &worker);
+        }
         return;
     }
+    ask_off_thread(&KEYS, "edit keys", false, Vec::new(), move |_| {
+        if !edited.files_moved() {
+            return;
+        }
+        let _ = slint::invoke_from_event_loop(|| {
+            let state = crate::STATE.with(|s| s.borrow().clone());
+            let worker = crate::WORKER.with(|w| w.borrow().clone());
+            if let (Some(state), Some(worker)) = (state, worker) {
+                read_again(&mut state.borrow_mut(), &worker);
+            }
+        });
+    });
+}
+
+/// The keys moved ([`looks_moved`]): the window's part of reading them
+/// again.
+fn read_again(st: &mut crate::State, worker: &crate::worker::Worker) {
     // The Original kept may be under a profile or a look moved.
     crate::panel::original::drop_picture(st);
     let held: std::collections::HashSet<Key> = worker.edited().held_frames().into_iter().collect();
@@ -61,7 +87,7 @@ pub(crate) fn looks_moved(st: &mut crate::State) {
     );
     for c in 0..st.cells.len() {
         if st.key_of(c).is_some_and(|k| held.contains(&k)) {
-            ask_again(st, &worker, c);
+            ask_again(st, worker, c);
         }
     }
     if st.culling.cull.is_some() {

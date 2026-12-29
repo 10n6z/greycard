@@ -835,7 +835,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             // The listing held, never a walk of the directory here.
             crate::panel::assets::profiles_opened(&mut st);
             st.develop.profile_tone_for = None;
-            st.develop.looks = greycard_edit_io::looks::list();
+            crate::panel::assets::take_looks(&mut st);
             // Looked at on each open, so a look or a profile an edit
             // names, changed by hand since, is caught here too.
             crate::edited::looks_moved(&mut st);
@@ -847,6 +847,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             // After the directory is read, not before: `show_edit`
             // ran earlier in this arm, when there was nothing to list.
             show_looks_again(&st, app);
+            crate::panel::assets::looks_wanted(&mut st, app);
             app.set_shot_camera(shot.camera.as_str().into());
             app.set_shot_exposure(shot.exposure.as_str().into());
             crate::panel::cull::show_style(&st, app);

@@ -520,8 +520,10 @@ pub(crate) struct Develop {
     pub(crate) camera: (String, String),
     /// The other names the open file's camera is sold under.
     pub(crate) other_names: Vec<String>,
-    /// The look tables the look directory holds, for the panel's list.
+    /// The look tables the look directory holds, for the panel's list,
+    /// as its listing had them (`panel::assets::take_looks`).
     pub(crate) looks: Vec<greycard_edit::look::Entry>,
+    pub(crate) looks_kept: panel::assets::LooksKept,
     /// The look the viewport draws through, and the section it was
     /// resolved for. Kept here rather than read on every frame: the
     /// table is on the GPU already, and reading the section is a stat

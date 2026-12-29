@@ -719,9 +719,6 @@ What we mean to build, in no order within a theme.
 - [ ] An export batch timed in the window's own queue and on a small
       or integrated GPU, where a tester's job took days (discussion
       59, 2026-11-06); a batch from the command line is timed (§761)
-- [ ] The walk of the looks folder off the window's thread, or its
-      listing held as the profile listing is: it runs at each open of
-      LOOK (§708, §790)
 - [ ] Mimizan stays on the processor where the GPU is the slower of the
       two: an integrated Radeon took about 20 s against the processor's 7
       (§935)

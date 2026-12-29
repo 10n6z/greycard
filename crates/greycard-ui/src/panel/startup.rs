@@ -513,6 +513,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     // moment the user sees. What it lists is held, and an open shows
     // that without walking the directory again.
     let warming = !cfg!(test) && crate::panel::assets::warm_profiles(&app);
+    // And the look directory, on a thread of its own, so a profile
+    // folder on a share that hangs holds back no look.
+    let walking = !cfg!(test) && crate::panel::assets::look_at_looks(&app);
     // The film data read, on a thread nothing waits for: its section
     // shows once it is.
     if !cfg!(test) {
@@ -1177,6 +1180,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     // The start's profile listing is awaited: no profile is said
     // missing before it is shown.
     state.borrow_mut().develop.profiles_kept.awaiting = warming;
+    state.borrow_mut().develop.looks_kept.awaiting = walking;
     install_callbacks(&app, state.clone(), worker.clone());
     // What this machine runs, for the models' list and their offer,
     // asked on a thread now rather than when either is wanted.

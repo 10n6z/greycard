@@ -1148,8 +1148,7 @@ fn heard(st: &mut State, app: &App, generation: u64, message: Message) {
             // The new tables in the picker, and the look resolved
             // again: a refit replaces the table in place, and the
             // picture that asked for it now takes it.
-            st.develop.looks = greycard_edit_io::looks::list();
-            st.develop.look_for = None;
+            crate::panel::assets::looks_now(st);
             show_looks_again(st, app);
             // The frames not open that use a table it wrote show it
             // too, once the pool has made their pictures again.

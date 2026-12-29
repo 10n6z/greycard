@@ -20,7 +20,7 @@ use greycard_edit::look::{self, Entry};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::delete::{self, Deleted, Doomed, How, Offer, TRASH_SUPPORTED};
-use crate::panel::assets::show_looks_again;
+use crate::panel::assets::{looks_for_sheet, looks_now, show_looks_again};
 use crate::{App, Shared, State, tr};
 
 /// The sheet's question while it is up.
@@ -226,7 +226,7 @@ pub(crate) fn ask(st: &mut State, app: &App) {
     };
     // The directory as it is now, not as it was when the section was
     // opened: a table added or moved since is the look's too.
-    st.develop.looks = list_in(Some(dir.clone()));
+    looks_for_sheet(st, app);
     let all = files_of(&st.develop.looks, &name, &dir);
     if all.is_empty() {
         app.set_status(
@@ -576,9 +576,8 @@ pub(crate) fn land(st: &mut State, app: &App, done: Done) {
     let status = summary(&done);
     tracing::info!("remove look: {status}");
     app.set_status(status.into());
-    st.develop.looks = list_in(store());
     greycard_edit_io::looks::forget();
-    st.develop.look_for = None;
+    looks_now(st);
     show_looks_again(st, app);
     crate::edited::looks_moved(st);
     app.window().request_redraw();

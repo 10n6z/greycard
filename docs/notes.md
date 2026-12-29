@@ -1131,3 +1131,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1117. Pick, reject, and unflag keys that can be changed](notes/1117-rebindable-flag-keys.md) (2026-12-28)
 - [§1118. An export's failures kept on the jobs list](notes/1118-export-failures-kept.md) (2026-12-28)
 - [§1119. A float raw's NaN photosites, repaired at the door](notes/1119-a-float-raws-broken-photosites.md) (2026-12-29)
+- [§1120. The looks listing held](notes/1120-the-looks-listing-held.md) (2026-12-29)

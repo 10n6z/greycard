@@ -2972,6 +2972,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       do not yet run one session at a time (24 MP is 1.7 GiB short
       there); none of it run on a Mac, the log's loads figure wanted
       (§1111)
+- [ ] Deleting or renaming a look and the end of a camera match still
+      walk the looks folder on the window's thread (the match sheet at
+      every show), and can wait for a walk already out, so a hung share
+      hangs those three; saving an edit also stats, and may hash, the
+      look and profile files it names (§1120)
 
 ### Platforms, packaging, and code health
 

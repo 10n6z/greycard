@@ -7,8 +7,10 @@
 //! look is named by its path under it: a file at the top by its bare
 //! file name, as before there were subfolders.
 
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, SystemTime};
 
@@ -178,12 +180,15 @@ pub fn is_there_in(dir: &Path, look: &LookLut) -> bool {
 ///
 /// Only each file's header is read — its size and what it says it is —
 /// not its table: a directory of film stocks at 64 nodes an axis is
-/// megabytes of floats nobody has asked for yet, and this runs on the
-/// thread that draws the panel. A header is read once and kept while
-/// the file's length and clock stand, so a listing after the first is
-/// the walk and a look at each file's clock. The table that is chosen
-/// is read in full by [`load`], once. A file that will not read is
-/// passed over with a word in the log, said once until it changes.
+/// megabytes of floats nobody has asked for yet. A header is read once
+/// and kept while the file's length and clock stand, so a listing after
+/// the first is the walk and a look at each file's clock. The table that
+/// is chosen is read in full by [`load`], once. A file that will not
+/// read is passed over with a word in the log, said once until it
+/// changes.
+///
+/// A walk made now, for a caller that may wait for it: the window shows
+/// [`held_in`] and asks [`refresh_in`] on a thread of its own.
 pub fn list() -> Vec<Entry> {
     // Nothing is forgotten here. [`load`] reads a file again when its
     // size or its clock moved, so a table replaced in place is picked
@@ -198,11 +203,25 @@ pub fn list() -> Vec<Entry> {
 
 /// [`list`] in the look directory `dir`.
 pub fn list_in(dir: &Path) -> Vec<Entry> {
+    read_in(dir).0
+}
+
+/// A table file as a walk found it: its length and its clock.
+type Stamp = (PathBuf, u64, Option<SystemTime>);
+
+/// [`list_in`], and every table file's length and clock, those that
+/// will not read included.
+fn read_in(dir: &Path) -> (Vec<Entry>, Vec<Stamp>) {
     let found = files_in(dir);
-    let mut out: Vec<Entry> = found
-        .iter()
-        .filter_map(|(name, path)| Some(entry_of(name, path.clone(), info(path)?)))
-        .collect();
+    let mut out: Vec<Entry> = Vec::new();
+    let mut stamps = Vec::new();
+    for (name, path) in &found {
+        let Some((len, stamp, info)) = header(path) else {
+            continue;
+        };
+        stamps.push((path.clone(), len, stamp));
+        out.extend(info.map(|info| entry_of(name, path.clone(), info)));
+    }
     // The headers of files that have gone are let go, so what is kept
     // is never more than one listing's worth.
     if let Ok(mut headers) = HEADERS.lock() {
@@ -210,7 +229,87 @@ pub fn list_in(dir: &Path) -> Vec<Entry> {
         headers.retain(|path, _| !path.starts_with(dir) || listed.contains(path.as_path()));
     }
     out.sort_by_cached_key(|e| e.name.to_lowercase());
-    out
+    (out, stamps)
+}
+
+/// The directory's looks as last walked, kept for the window to show
+/// without walking it again, as the profiles' are
+/// ([`crate::profiles::Listing`]).
+#[derive(Clone, Debug)]
+pub struct Listing {
+    /// Changes when, and only when, a walk finds a different list or a
+    /// table of another length or clock: the window compares it to know
+    /// whether to show the list, and read the chosen table, again.
+    pub generation: u64,
+    pub entries: Arc<Vec<Entry>>,
+}
+
+/// A listing and the files it was made from.
+struct Held {
+    listing: Listing,
+    stamps: Vec<Stamp>,
+}
+
+/// The listing of each directory walked: in the editor, the one
+/// directory.
+static HELD: LazyLock<Mutex<HashMap<PathBuf, Held>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+/// One walk at a time, so the listing held is the last one begun.
+static WALKING: Mutex<()> = Mutex::new(());
+static GENERATION: AtomicU64 = AtomicU64::new(0);
+
+thread_local! {
+    /// The walks made on this thread, for a test to count.
+    static WALKS: Cell<usize> = const { Cell::new(0) };
+}
+
+/// How many times a look directory has been walked on this thread, for a
+/// listing or for what the keys are made under: a test's count of what a
+/// step costs, not a clock.
+pub fn walks_here() -> usize {
+    WALKS.with(Cell::get)
+}
+
+/// The listing held for the directory `dir`, never a walk: `None` until
+/// the first [`refresh_in`] of it is done.
+pub fn held_in(dir: &Path) -> Option<Listing> {
+    let held = HELD.lock().ok()?;
+    held.get(dir).map(|h| h.listing.clone())
+}
+
+/// The directory `dir` walked and its listing held. One that finds
+/// nothing changed keeps the listing and its generation. It can take a
+/// while: for a thread, not the window's.
+///
+/// Always the whole walk, where the profiles look at their folders'
+/// clocks first: every look is on show, not one camera's, so every
+/// file would be looked at anyway, and with its header kept that look
+/// is all a file costs.
+pub fn refresh_in(dir: &Path) -> Listing {
+    let _turn = WALKING.lock().unwrap_or_else(|e| e.into_inner());
+    let started = std::time::Instant::now();
+    // Walked with the held listing let go of, so [`held_in`] never
+    // waits on a disk.
+    let (entries, stamps) = read_in(dir);
+    let mut held = HELD.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(h) = held.get(dir)
+        && h.stamps == stamps
+        && *h.listing.entries == entries
+    {
+        return h.listing.clone();
+    }
+    log::info!("looks: {} read in {:.0?}", entries.len(), started.elapsed());
+    let listing = Listing {
+        generation: GENERATION.fetch_add(1, Ordering::Relaxed) + 1,
+        entries: Arc::new(entries),
+    };
+    held.insert(
+        dir.to_path_buf(),
+        Held {
+            listing: listing.clone(),
+            stamps,
+        },
+    );
+    listing
 }
 
 /// Every look file under `dir`, those that will not read included, by
@@ -223,6 +322,7 @@ pub fn files_in(dir: &Path) -> Vec<(String, PathBuf)> {
 }
 
 fn files_within(dir: &Path, bounds: Bounds) -> Vec<(String, PathBuf)> {
+    WALKS.with(|w| w.set(w.get() + 1));
     let kind = profile_folder::Kind {
         extensions: &lut::EXTENSIONS,
         what: "looks",
@@ -237,14 +337,6 @@ fn files_within(dir: &Path, bounds: Bounds) -> Vec<(String, PathBuf)> {
         fine
     });
     found
-}
-
-/// Read every look's header ahead of the panel's first listing, for a
-/// thread at the start.
-pub fn warm() {
-    let t = std::time::Instant::now();
-    let n = list().len();
-    log::info!("looks: {n} read in {:.0?}", t.elapsed());
 }
 
 /// A look file's header as last read, with the length and the clock it
@@ -269,6 +361,12 @@ const SETTLED: Duration = Duration::from_secs(2);
 /// file's length and clock are those it was read at, else read again.
 /// `None` for a file that will not read, and for what is no file.
 pub fn info(path: &Path) -> Option<Info> {
+    header(path)?.2
+}
+
+/// [`info`] with the length and the clock the file has now; `None` for
+/// what is no file.
+fn header(path: &Path) -> Option<(u64, Option<SystemTime>, Option<Info>)> {
     let meta = std::fs::metadata(path).ok().filter(|m| m.is_file())?;
     let (len, stamp) = (meta.len(), meta.modified().ok());
     let settled = stamp
@@ -279,7 +377,7 @@ pub fn info(path: &Path) -> Option<Info> {
         && let Some(h) = headers.get(path)
         && (h.len, h.stamp) == (len, stamp)
     {
-        return h.info.clone();
+        return Some((len, stamp, h.info.clone()));
     }
     let info = match Lut3d::info(path) {
         Ok(info) => Some(info),
@@ -298,7 +396,7 @@ pub fn info(path: &Path) -> Option<Info> {
             },
         );
     }
-    info
+    Some((len, stamp, info))
 }
 
 /// What a path read to last time.
@@ -719,5 +817,57 @@ mod tests {
         // A header read keeps nothing: the table is only built for the
         // one that is chosen.
         assert!(!CACHE.lock().unwrap().contains_key(&listed[0].path));
+    }
+
+    /// The listing held: none before the first walk, the same one while
+    /// nothing changes, and another when a table is added in a folder
+    /// below, rewritten in place (its header the same), or taken away,
+    /// and when the whole directory goes and comes back.
+    #[test]
+    fn the_listing_is_held_until_the_directory_changes() {
+        let _turn = ONE_AT_A_TIME.lock();
+        let scratch = scratch("held");
+        let dir = scratch.join("looks");
+        let put = |file: &str, to: [f32; 3]| {
+            let path = dir.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, flat_cube(to)).unwrap();
+        };
+        let names =
+            |l: &Listing| -> Vec<String> { l.entries.iter().map(|e| e.name.clone()).collect() };
+        put("One.cube", [0.5; 3]);
+        assert!(held_in(&dir).is_none(), "nothing walked yet");
+        let first = refresh_in(&dir);
+        assert_eq!(names(&first), ["One"]);
+        let walks = walks_here();
+        let held = held_in(&dir).unwrap();
+        assert!(Arc::ptr_eq(&held.entries, &first.entries));
+        assert_eq!(walks_here(), walks, "held, not walked");
+        assert_eq!(refresh_in(&dir).generation, first.generation);
+
+        put("Film/Two.cube", [0.5; 3]);
+        assert_eq!(names(&held_in(&dir).unwrap()), ["One"], "until walked");
+        let second = refresh_in(&dir);
+        assert_eq!(names(&second), ["Film/Two", "One"]);
+        assert_ne!(second.generation, first.generation);
+
+        // Another table under the same header: the list reads the same,
+        // and the chosen table is still to be read again.
+        put("One.cube", [0.125; 3]);
+        let third = refresh_in(&dir);
+        assert_eq!(third.entries, second.entries);
+        assert_ne!(third.generation, second.generation);
+
+        std::fs::remove_file(dir.join("One.cube")).unwrap();
+        assert_eq!(names(&refresh_in(&dir)), ["Film/Two"]);
+
+        // The directory gone, as a share unmounted, and back.
+        let away = scratch.join("away");
+        std::fs::rename(&dir, &away).unwrap();
+        let gone = refresh_in(&dir);
+        assert!(gone.entries.is_empty());
+        assert_eq!(refresh_in(&dir).generation, gone.generation);
+        std::fs::rename(&away, &dir).unwrap();
+        assert_eq!(names(&refresh_in(&dir)), ["Film/Two"]);
     }
 }

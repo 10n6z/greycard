@@ -48,7 +48,7 @@ use greycard_edit::look::{self, Entry};
 use greycard_edit::{Placement, Sidecar};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
-use crate::panel::assets::{refresh_presets, show_looks_again};
+use crate::panel::assets::{looks_for_sheet, looks_now, refresh_presets, show_looks_again};
 use crate::panel::browser::show_badges_of_file;
 use crate::panel::history::show_history;
 use crate::panel::look_remove::{files_of, folder_of, list_in, store};
@@ -417,7 +417,7 @@ pub(crate) fn ask(st: &mut State, app: &App) {
         return;
     };
     // The directory as it is now, as removal reads it.
-    st.develop.looks = list_in(Some(dir.clone()));
+    looks_for_sheet(st, app);
     let files = files_of(&st.develop.looks, &name, &dir);
     if files.is_empty() {
         app.set_status(
@@ -1500,8 +1500,7 @@ fn settle(st: &mut State, app: &App) {
             r.started.elapsed().as_secs_f64()
         );
         greycard_edit_io::looks::forget();
-        st.develop.looks = list_in(store());
-        st.develop.look_for = None;
+        looks_now(st);
         show_looks_again(st, app);
         crate::edited::looks_moved(st);
         show_history(st, app);

@@ -84,6 +84,7 @@ design note behind it.
 
 ### Interface
 
+- Opening LOOK no longer pauses the window while the looks folder is read, and looks added outside greycard show without a restart ([§1120](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1120-the-looks-listing-held.md)).
 - Film's reset arrow no longer stays lit after Film is turned on and off again with nothing else changed.
 - Quitting from the menu on a Mac stops the work in hand first, so it should no longer risk a crash there.
 - Quitting while a photo is being denoised or filled no longer waits up to five seconds; the work in hand stops within about a tile.

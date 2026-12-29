@@ -1203,6 +1203,7 @@ impl State {
                 camera: (String::new(), String::new()),
                 other_names: Vec::new(),
                 looks: Vec::new(),
+                looks_kept: Default::default(),
                 look: None,
                 look_for: None,
                 profile_tone: None,

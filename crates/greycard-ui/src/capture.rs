@@ -398,7 +398,7 @@ impl Shown {
                     && let Some(state) = STATE.with(|s| s.borrow().clone())
                 {
                     let mut st = state.borrow_mut();
-                    st.develop.looks = greycard_edit_io::looks::list();
+                    crate::panel::assets::looks_now(&mut st);
                     if let Some(first) = st.develop.looks.first().map(|e| e.name.clone()) {
                         app.set_look_name(first.into());
                     }

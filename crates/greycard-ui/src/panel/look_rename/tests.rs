@@ -882,6 +882,9 @@ fn a_rename_is_refused_where_it_cannot_be_made() {
     assert!(!app.get_look_rename_open());
     assert!(app.get_status().contains("no look is chosen"));
 
+    // Chosen as a pick has it, in the edit too.
+    state.borrow_mut().develop.edit.look_lut.lut =
+        greycard_edit::look::LutChoice::Named("Neon".into());
     app.set_look_name("Neon".into());
     state.borrow_mut().sheets.look_removing = true;
     ask(&mut state.borrow_mut(), &app);

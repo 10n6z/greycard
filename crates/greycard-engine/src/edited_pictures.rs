@@ -813,7 +813,10 @@ impl Edited {
     /// look and profile directories as they stand.
     fn under_now(&self) -> String {
         let lenses = self.lenses();
-        match &*self.dirs.lock().expect("key dirs") {
+        // Let go of before the walk: the window's thread takes it for a
+        // key ([`Edited::key_known`]).
+        let dirs = self.dirs.lock().expect("key dirs").clone();
+        match &dirs {
             Some((looks, profiles)) => greycard_edit_io::key::keys_made_under_in(
                 Some(looks),
                 Some(profiles),
@@ -829,7 +832,8 @@ impl Edited {
     /// are made under moved, every frame held under a key has it read
     /// again, as a new lens database has (`set_lenses`). Whether it
     /// moved, which is when the cells ask again and the index's keys go.
-    /// A listing of the two directories; nothing is read.
+    /// A walk of the two directories, nothing read: for a thread, not the
+    /// window's.
     pub fn files_moved(&self) -> bool {
         let now = self.under_now();
         let mut was = self.made_under.lock().expect("made under");
@@ -896,7 +900,8 @@ impl Edited {
         // keyed before the pack's read answers keys as neither.
         let (keyed, unread) = crate::film::keyed(edit);
         let edit = &*keyed;
-        let key = match &*self.dirs.lock().expect("key dirs") {
+        let dirs = self.dirs.lock().expect("key dirs").clone();
+        let key = match &dirs {
             Some((looks, profiles)) => greycard_edit_io::key::develop_key_in(
                 edit,
                 Some(looks),
