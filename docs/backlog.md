@@ -170,8 +170,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A Lightroom preset's Color noise reduction brought across, onto a
       color strength of the profiled denoise once it has one (issue 420)
 - [ ] A raw that records no as-shot white balance, such as a Canon G3's
-      CRW shot on Auto, opened at a daylight balance and not refused;
-      the Auto levels read upstream in rawler (issue 937)
+      CRW shot on Auto, opened at 5500 K when the flash fired and at a
+      grey-world average otherwise, not refused (PR 1158); the flash
+      flag read upstream in rawler's CRW decoder, then our pin bumped
+      (issue 937)
 - [ ] The infrared channel of a four-channel film scan kept, not dropped
       at the read, and used to find dust on dye films (research,
       2026-12-23)
