@@ -19,6 +19,7 @@ design note behind it.
 
 ### Develop
 
+- A Best or Fast fill of a large hole borrows fine detail from round it, so it looks less soft on large raws ([§1109](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1109-a-best-fills-borrowed-detail.md)).
 - On 12 cores, the move into the working space with a camera profile takes a tenth less time. Thanks to @Ragua1 (PR 1134, [§1102](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1102-one-pass-into-the-working-space.md))!
 - On Windows with an Intel NPU, the learned denoiser runs on the NPU where that is quicker, once Intel's OpenVINO provider is downloaded from the offer. Thanks to @MarkoG21 (PR 791, [§1011](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1011-the-learned-denoiser-on-an-intel-npu.md))!
 - The defringe on the GPU runs faster at wide radii and low thresholds, with the same result as before. Thanks to @jeffreycjohnson (PR 850, [§1010](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1010-the-defringe-apply-shares-its-window.md))!
@@ -77,6 +78,7 @@ design note behind it.
 
 ### Interface
 
+- Film's reset arrow no longer stays lit after Film is turned on and off again with nothing else changed.
 - Quitting from the menu on a Mac stops the work in hand first, so it should no longer risk a crash there.
 - With a decimal comma, a slider's value field opens on the whole value, where it dropped the decimals.
 - The jobs ring in the top bar draws its progress in German and other languages with a decimal comma.

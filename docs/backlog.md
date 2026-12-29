@@ -1290,6 +1290,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A right-click on a slider puts the cursor in its number, as
       darktable's does; on a two-handle slider, the nearer handle's
       number (issue 914)
+- [ ] A film chosen and then switched off has no reset arrow until Film
+      is on again; Reset to Original still clears it (a review,
+      2026-12-28)
 
 ## Leftovers
 
@@ -1639,7 +1642,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       ungated (§961)
 - [ ] The remove's fill of a window past 4096 is softer than its
       surround, made at 1024 and enlarged five to seven times: the
-      remove in tiles, or a detail pass over the enlarged fill (§916)
+      remove in tiles (the detail pass is in, §1109, and the fill is
+      still softer than the photo)
 - [ ] The reduced develop may show LaMa's kept fill until the full
       develop has remade it by the remove (§916)
 - [ ] The models folder's move, what is left (§833): a kept file
@@ -1875,6 +1879,15 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       README say AI features run on the CPU there with no word that it
       is untried for each mask; the option goes when the runtime reaches
       1.31, which fixes the fusion itself
+- [ ] A Best fill at a scale of 1.00 is still a little softer than its
+      surround; the borrowed detail tried there with the real model
+      (§1109)
+- [ ] The borrowed detail of a Best or Fast fill has not run in the app
+      on a GPU, nor with the real Fast model, and broken rock gains
+      little (§1109)
+- [ ] A kept fill remade after a cleared cache or on another machine
+      comes with the newer detail and the export changes with nothing
+      said (§1109)
 
 ### Develop tools and film
 

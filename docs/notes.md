@@ -1120,3 +1120,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1106. White balance read under a film](notes/1106-white-balance-under-a-film.md) (2026-12-28)
 - [§1107. A Subfolder in the Output folder](notes/1107-a-subfolder-in-the-output-folder.md) (2026-12-28)
 - [§1108. A panorama as large as memory allows](notes/1108-a-panorama-as-large-as-memory-allows.md) (2026-12-28)
+- [§1109. A Best fill's borrowed detail](notes/1109-a-best-fills-borrowed-detail.md) (2026-12-28)

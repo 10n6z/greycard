@@ -184,7 +184,9 @@ impl Ai {
 /// Not raised for the fills at a frame's edge, past white, and in
 /// texture mended on 2026-12-24: most fills come out as they were, and
 /// one kept from before keeps its look until its patch or the picture
-/// under it changes, or it is remade.
+/// under it changes, or it is remade. Nor, for the same reason, when the
+/// remove's fill of a window past its size was given the detail it lacks
+/// ([`greycard_ai::borrow::Own::Kept`]).
 pub(super) const FILL_VERSION: u8 = 9;
 
 /// The version before the print was kept in the file, whose file holds
