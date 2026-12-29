@@ -363,8 +363,9 @@ pub fn wants(region: Rect, frame: usize, tiles: &[Rect]) -> u64 {
 ///
 /// - the writing's, `strips` strips at once ([`writing_kept`]);
 /// - a frame's work of another size than those before it: 12 a pixel of
-///   the frame (`frame` pixels) for each of `count` past the third. That
-///   is a fit to a model of such an allocator (`tests/pano_memory.rs`).
+///   the frame (`frame` pixels) for each of `count` past the third. A
+///   margin: a model of such an allocator (`tests/pano_memory.rs`) holds
+///   less than the rest of the sum at up to twelve frames.
 ///
 /// Not measured on a Mac.
 pub fn wants_kept(blend: u64, region: Rect, frame: usize, count: usize, strips: usize) -> u64 {
