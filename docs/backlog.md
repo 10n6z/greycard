@@ -3049,8 +3049,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Slint enums where the window passes strings and ints (an
       outside review, 2026-11-28)
 - [ ] The engine's test-only seams (`by_test`, 246 of them) counted
-      down, and the viewport's 112 `Params` lanes given a layout
-      check (an outside review, 2026-11-28)
+      down (an outside review, 2026-11-28)
 - [ ] dxil.dll's own terms in the notices: ours is 1.8.2502.11,
       signed by Windows and in no DXC release on GitHub, so likely the
       Windows SDK's; the notices say whose it is and no more (§660)
@@ -3179,8 +3178,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] `architecture.md` lacks six develop stages and says Defringe
       and Film have no GPU version (an outside review, 2026-12-21)
 - [ ] Ten GPU layout tests compare against typed-in numbers and never
-      read the shader, and the viewport's 84-field `Params` has no
-      layout test (an outside review, 2026-12-21)
+      read the shader (an outside review, 2026-12-21)
 - [ ] The GPU read-back loop is copied six times and the copies have
       begun to differ: shared before the next GPU op (an outside
       review, 2026-12-21)
