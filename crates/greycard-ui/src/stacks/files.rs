@@ -46,6 +46,10 @@ enum Job {
     Forget(Vec<String>),
     /// Answered once every change before it is done.
     Done(mpsc::Sender<()>),
+    /// A call on the disk that does not return until the other end is
+    /// let go ([`Files::hang_by_test`]).
+    #[cfg(test)]
+    Hang(mpsc::Receiver<()>),
 }
 
 /// The stacks found gone from the disk, for the window to let go of.
@@ -92,6 +96,10 @@ impl Disk {
             }
             Job::Done(tx) => {
                 let _ = tx.send(());
+            }
+            #[cfg(test)]
+            Job::Hang(until) => {
+                let _ = until.recv();
             }
         }
     }
@@ -327,6 +335,15 @@ impl Files {
             }
             None => {}
         }
+    }
+
+    /// The writer stopped, once the changes so far are made, as on a disk
+    /// that does not answer: until what this hands back is dropped.
+    #[cfg(test)]
+    pub(super) fn hang_by_test(&mut self) -> mpsc::Sender<()> {
+        let (go, until) = mpsc::channel();
+        self.send(Job::Hang(until));
+        go
     }
 
     pub(super) fn change(&mut self, change: Change) {

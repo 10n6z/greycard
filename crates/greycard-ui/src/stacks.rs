@@ -1510,36 +1510,39 @@ mod tests {
         u.end();
     }
 
-    /// The writer held up for good: a wait gives it up once nothing has
+    /// The disk stops answering: a wait gives it up once nothing has
     /// moved for its limit, the next at once, and the store's drop with
-    /// it, so a quit ends. Let go, the queued changes are made whole.
+    /// it, so a quit ends, each file the old one, whole, or not there.
+    /// Answering again, the queued changes are made whole.
     #[test]
     fn a_wait_on_a_disk_that_does_not_answer_ends() {
         let dir = crate::testing::scratch_dir("undo-hung");
-        let (go, held_up) = std::sync::mpsc::channel::<()>();
-        let mut store = Store::load(dir.to_path_buf()).threaded(move || {
-            let _ = held_up.recv();
-        });
-        let lost = store.make(vec![r("/s/a", None), r("/s/b", None)]);
+        let mut store = Store::load(dir.to_path_buf()).threaded(|| {});
+        let old = store.make(vec![r("/s/a", None), r("/s/b", None)]);
         assert!(store.wait());
-        // Its call to the window does not return: stuck there.
-        std::fs::remove_file(file_of(&dir, &lost)).unwrap();
-        store.set_open(&lost, true);
-        let kept = store.make(vec![r("/s/c", None), r("/s/d", None)]);
+        // Queued before the changes, so none can be made, however the
+        // threads are scheduled.
+        let go = store.files.as_mut().unwrap().hang_by_test();
+        store.set_open(&old, true);
+        let new = store.make(vec![r("/s/c", None), r("/s/d", None)]);
         let limit = std::time::Duration::from_millis(200);
-        let files = |s: &Store| s.files.as_ref().unwrap().wait(limit);
-        assert!(!files(&store));
-        let started = std::time::Instant::now();
+        let asked = std::time::Instant::now();
+        assert!(!store.files.as_ref().unwrap().wait(limit));
+        assert!(asked.elapsed() >= limit, "given up early");
+        let asked = std::time::Instant::now();
         assert!(!store.wait());
         drop(store);
-        assert!(started.elapsed() < files::STALL, "given up once");
-        assert!(!file_of(&dir, &kept).exists());
+        assert!(asked.elapsed() < files::STALL, "given up once");
+        let open = || read_stack(&file_of(&dir, &old)).unwrap().open;
+        assert!(!open(), "the old file, whole");
+        assert!(!file_of(&dir, &new).exists());
         drop(go);
-        let started = std::time::Instant::now();
-        while read_stack(&file_of(&dir, &kept)).is_err() {
-            assert!(started.elapsed().as_secs() < 60);
+        let asked = std::time::Instant::now();
+        while read_stack(&file_of(&dir, &new)).is_err() {
+            assert!(asked.elapsed().as_secs() < 60);
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
+        assert!(open(), "made in the order asked");
         crate::testing::remove_dir_retry(&dir);
     }
 
