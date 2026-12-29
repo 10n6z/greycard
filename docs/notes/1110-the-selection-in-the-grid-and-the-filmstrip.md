@@ -1,4 +1,4 @@
-# The selection in the grid and the filmstrip
+# §1110. The selection in the Grid and the filmstrip (2026-12-28)
 
 A selection in the Library grid was hard to see. The current frame had a
 2 px ring in `accent-text`, but the rest of the set had 1 px in
