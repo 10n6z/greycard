@@ -329,6 +329,12 @@ impl Worker {
     /// already torn down. So the editor asks the worker to stop as
     /// its window closes and waits [`LEAVING`] for it to say it has.
     ///
+    /// A develop in hand, its learned denoise and its fills among it,
+    /// gives way at its next ask (`Superseded`, [`crate::walk::Leaving`]):
+    /// a stage, a tile, or a step of the remove. An export's frame is
+    /// asked for by hand and goes on; so does a stage or a model's run
+    /// that cannot stop part way. For those is the wait.
+    ///
     /// True when it has, its thread joined. False when it is still in
     /// a job after that: its thread is kept, so [`Worker::running`]
     /// and [`Worker::finished`] still say so, and the caller must not

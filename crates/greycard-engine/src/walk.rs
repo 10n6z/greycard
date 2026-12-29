@@ -688,6 +688,12 @@ pub trait Hold {
         false
     }
 
+    /// Whether the editor is stopping, for a walk that gives way to
+    /// nothing else ([`Leaving`]).
+    fn leaving(&self) -> bool {
+        false
+    }
+
     /// Whether a device error short of a lost device leaves the
     /// session its context, this walk going on on the CPU: a walk
     /// nobody waits on (a prefetch) or a file's (an export) is not
@@ -744,6 +750,20 @@ const READ_BACK_TRIES: u32 = 3;
 pub struct NoHold;
 
 impl Hold for NoHold {}
+
+/// A walk that gives way once the editor is stopping, as the hold it is
+/// of says ([`Hold::leaving`]), and to nothing else that hold would.
+pub struct Leaving<'a>(pub &'a dyn Hold);
+
+impl Hold for Leaving<'_> {
+    fn give_way(&self, _next: &Stage) -> bool {
+        self.0.leaving()
+    }
+
+    fn give_way_inside(&self, _stage: &Stage) -> bool {
+        self.0.leaving()
+    }
+}
 
 /// An export's walk: nothing to hold, a give-way only once `stop` is
 /// set (its set canceled), between stages and inside those that can

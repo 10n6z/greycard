@@ -9877,8 +9877,12 @@ fn a_develop_aside_leaves_the_frames_own_develop() {
         (None, None),
         &mut gpu,
         &deliver,
+        &crate::walk::NoHold,
     );
-    assert!(matches!(outcome, Outcome::Developed { generation: 2, .. }));
+    assert!(matches!(
+        outcome,
+        Some(Outcome::Developed { generation: 2, .. })
+    ));
     let after = seen(&base);
     assert_eq!(after.0, before.0, "the stamp");
     assert_eq!(after.1, before.1, "the edit the masks see");

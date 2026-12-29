@@ -3393,7 +3393,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       may keep the old list's scroll: `drop_files` lacks the new-list
       guard the stacks' hold has (§592, read 2026-12-28, not tried)
 - [ ] On a Mac, Cmd+Q and the menu bar's Quit close as the red button
-      does and only the Dock's Quit takes the quit path; a quit under
-      the learned denoiser waits its full 5 s every time, where the job
-      could be asked to stop (the owner's M5, 17 quits clean,
-      2026-12-28)
+      does and only the Dock's Quit takes the quit path (the owner's
+      M5, 17 quits clean, 2026-12-28); a quit under the learned
+      denoiser now waits about one tile, not timed on a Mac at 102 MP

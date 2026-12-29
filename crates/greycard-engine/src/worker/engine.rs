@@ -2586,12 +2586,15 @@ pub(super) fn run(
                         (cache.as_ref(), lenses.as_deref()),
                         &mut gpu,
                         &deliver,
+                        &Newer(lock),
                     );
                     unified::take_others(
                         ai.take_others(),
                         [&mut masks_ai, &mut people_ai, &mut set_ai],
                     );
-                    deliver(outcome);
+                    if let Some(outcome) = outcome {
+                        deliver(outcome);
+                    }
                 }
             }
             // The next of the open frame's fills: a develop of the same
@@ -2942,9 +2945,12 @@ pub(super) fn run(
                 let ai = masks_ai.get_or_insert_with(|| fresh_ai(&test_store));
                 // Given way between two shapes to a develop, a save or a
                 // frame opened: the rest is made after, from the front.
-                let waiting = || {
+                // The editor stopping has it give way before the first.
+                let waiting = |begun: bool| {
                     let q = lock.lock().expect("worker queue");
-                    q.develop.is_some() || !q.keeps.is_empty() || edited.any_open()
+                    q.stopping
+                        || begun
+                            && (q.develop.is_some() || !q.keeps.is_empty() || edited.any_open())
                 };
                 // The depth model is held from frame to frame while the
                 // queue drains (a paste onto many frames), let go once
@@ -3361,8 +3367,9 @@ fn not_held(of: Option<&super::DevelopOf>, opened: Option<&std::path::Path>) {
 
 /// A newer open or develop of the window's, which a round making the
 /// highlight fill gives way to. A develop aside does not: it leaves the
-/// fills due as they are.
-struct Newer<'a>(&'a Mutex<Queue>);
+/// fills due as they are. A round making other fills, and an aside, give
+/// way to the editor stopping alone ([`crate::walk::Leaving`]).
+pub(super) struct Newer<'a>(pub &'a Mutex<Queue>);
 
 /// Whether `patch`'s fill, being made, is still in the edit the window
 /// last asked for: no develop waits, or the one that does has it too.
@@ -3408,6 +3415,10 @@ impl crate::walk::Hold for Newer<'_> {
 
     fn give_way_inside(&self, _stage: &crate::stages::Stage) -> bool {
         self.asked()
+    }
+
+    fn leaving(&self) -> bool {
+        self.0.lock().expect("worker queue").stopping
     }
 }
 

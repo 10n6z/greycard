@@ -1025,6 +1025,226 @@ fn step_onto_a_run_timing() {
     }
 }
 
+/// The worker stopped, as a close or a quit stops it, while it denoises
+/// the open frame's develop, an open's and the Original's aside: it ends
+/// within a tile, where the whole run would outlast the stop's wait.
+/// Nothing of the develop is delivered or kept on the disk, and the save
+/// of another frame queued behind it is made before the worker ends.
+#[test]
+fn a_stop_ends_the_open_frame_s_denoise_within_a_tile() {
+    const TILE: Duration = Duration::from_millis(1500);
+    for aside in [false, true] {
+        let (tile, tiles) = std::sync::mpsc::channel();
+        let tile = Mutex::new(tile);
+        // The load is on the worker's thread, as the tiles are.
+        let slow = move |_: &mut greycard_ai::Denoiser| {
+            let tile = tile.lock().unwrap().clone();
+            super::base::TILES_BY_TEST.with(|t| {
+                *t.borrow_mut() = Some(Box::new(move || {
+                    let _ = tile.send(());
+                    std::thread::sleep(TILE);
+                }));
+            });
+        };
+        let Some((load, _)) = real(&Arc::default(), 0, slow) else {
+            return;
+        };
+        let (dir, p) = raws("stop-denoise", &["st-den-A.dng", "st-den-B.dng"]);
+        let cache = greycard_ai::DenoiseCache::at(dir.join("denoise"));
+        let answers = cache.dir().to_path_buf();
+        let (tx, said) = std::sync::mpsc::channel();
+        let tx = Mutex::new(tx);
+        let worker = super::Worker::new(move |o| {
+            let line = match o {
+                Outcome::Developed { generation, .. } => format!("developed {generation}"),
+                Outcome::Failed { generation, .. } => format!("failed {generation}"),
+                Outcome::EditedKept { frame } => format!("saved {}", frame.said()),
+                _ => return,
+            };
+            let _ = tx.lock().unwrap().send(line);
+        });
+        worker.models_by_test(greycard_ai::Store::at(dir.join("models")));
+        worker.free_by_test(4 * GIB, 0, 0);
+        worker.denoiser_by_test(load, SMALL, cache);
+        if aside {
+            worker.send(super::tests::open_under(&p[0], Edit::default(), 1));
+            let line = said.recv_timeout(Duration::from_secs(60)).unwrap();
+            assert_eq!(line, "developed 1");
+            worker.send(Job::DevelopAside {
+                edit: learned_edit(),
+                generation: 2,
+                turn: 0,
+                of: None,
+            });
+        } else {
+            worker.send(super::tests::open_under(&p[0], learned_edit(), 1));
+        }
+        tiles
+            .recv_timeout(Duration::from_secs(60))
+            .expect("the denoise begins");
+        let other = Frame {
+            path: p[1].clone(),
+            version: None,
+            name: None,
+        };
+        let name = other.said();
+        let mut edit = Edit::default();
+        edit.light.exposure = 1.0;
+        worker.send(Job::Keep {
+            frame: other,
+            edit,
+            turn: 0,
+            iso: None,
+            start: None,
+        });
+        assert!(
+            worker.stop(),
+            "aside {aside}: the stop waited its whole limit"
+        );
+        assert!(worker.finished());
+        assert!(tiles.try_iter().count() <= 1, "aside {aside}");
+        let said: Vec<String> = said.try_iter().collect();
+        assert_eq!(said, [format!("saved {name}")], "aside {aside}");
+        let kept = std::fs::read_dir(&answers).map_or(0, |d| {
+            d.flatten().filter(|e| e.file_name() != "runs").count()
+        });
+        assert_eq!(kept, 0, "aside {aside}: an answer on the disk");
+        crate::testing::remove_dir_retry(&dir);
+    }
+}
+
+/// A worker with a cache of the edits' pictures at `thumbs` and the real
+/// session, `tile` long a tile, each tile said; its answers kept beside.
+#[allow(clippy::type_complexity)]
+fn with_pictures(
+    dir: &std::path::Path,
+    thumbs: &str,
+    tile: Duration,
+) -> Option<(
+    super::Worker,
+    std::sync::mpsc::Receiver<()>,
+    std::sync::mpsc::Receiver<Outcome>,
+)> {
+    let (tx, tiles) = std::sync::mpsc::channel();
+    let tx = Mutex::new(tx);
+    let slow = move |_: &mut greycard_ai::Denoiser| {
+        let tx = tx.lock().unwrap().clone();
+        super::base::TILES_BY_TEST.with(|t| {
+            *t.borrow_mut() = Some(Box::new(move || {
+                let _ = tx.send(());
+                std::thread::sleep(tile);
+            }));
+        });
+    };
+    let (load, _) = real(&Arc::default(), 0, slow)?;
+    let (tx, said) = std::sync::mpsc::channel();
+    let tx = Mutex::new(tx);
+    let worker = super::Worker::new(move |o| {
+        let _ = tx.lock().unwrap().send(o);
+    });
+    worker.models_by_test(greycard_ai::Store::at(dir.join("models")));
+    worker.free_by_test(4 * GIB, 0, 0);
+    let answers = greycard_ai::DenoiseCache::at(dir.join(format!("{thumbs}-denoise")));
+    worker.denoiser_by_test(load, SMALL, answers);
+    worker.set_thumb_cache(Some(
+        greycard_library::thumbs::Thumbs::at(
+            dir.join(thumbs),
+            greycard_library::thumbs::DEFAULT_CAP,
+        )
+        .with_previews(
+            crate::edited_pictures::BIG,
+            greycard_library::thumbs::DEFAULT_PREVIEW_CAP,
+        ),
+    ));
+    Some((worker, tiles, said))
+}
+
+/// A develop of the saved edit cut by a stop leaves none of its pictures
+/// in the cache, nor the picture before it under its key, whether the
+/// save came before the develop or as it ran; the next session makes
+/// them, a session's never cut to the byte.
+#[test]
+fn a_develop_a_stop_cuts_keeps_no_picture_and_the_next_session_does() {
+    let (dir, p) = raws("stop-pictures", &["st-pic-A.dng"]);
+    let edit = learned_edit();
+    let save = || Job::Keep {
+        frame: Frame::file(p[0].clone()),
+        edit: edit.clone(),
+        turn: 0,
+        iso: None,
+        start: None,
+    };
+    let kept = |worker: &super::Worker| {
+        let edited = worker.edited();
+        let hash = greycard_library::hash_file(&p[0]).unwrap();
+        let shows = crate::edited_pictures::Shows::Edit(edited.key_of(&p[0], &edit));
+        crate::made::MADE
+            .iter()
+            .chain([crate::edited_pictures::BIG].iter())
+            .map(|&size| edited.lookup(&hash, size, shows).map(|k| k.rgb))
+            .collect::<Vec<_>>()
+    };
+    // A save goes ahead of an open waiting, and is of no frame open then.
+    let lands = |said: &std::sync::mpsc::Receiver<Outcome>| {
+        while !matches!(
+            said.recv_timeout(Duration::from_secs(60)).unwrap(),
+            Outcome::Developed { generation: 1, .. }
+        ) {}
+    };
+    let whole = |thumbs: &str| {
+        let (worker, _tiles, said) = with_pictures(&dir, thumbs, Duration::ZERO)?;
+        assert!(kept(&worker).iter().all(Option::is_none), "{thumbs}");
+        worker.send(super::tests::open_under(&p[0], edit.clone(), 1));
+        lands(&said);
+        worker.send(save());
+        until("the pictures kept", || {
+            kept(&worker).iter().all(Option::is_some)
+        });
+        assert!(worker.stop_all(Duration::from_secs(60)));
+        Some(kept(&worker))
+    };
+    let Some(never_cut) = whole("whole") else {
+        return;
+    };
+    for before in [true, false] {
+        let thumbs = format!("cut-{before}");
+        let (worker, tiles, said) =
+            with_pictures(&dir, &thumbs, Duration::from_millis(1500)).unwrap();
+        worker.send(super::tests::open_under(&p[0], Edit::default(), 1));
+        lands(&said);
+        if before {
+            worker.send(save());
+        }
+        worker.send(Job::Develop {
+            edit: edit.clone(),
+            generation: 2,
+            turn: 0,
+            of: None,
+        });
+        tiles
+            .recv_timeout(Duration::from_secs(60))
+            .expect("the denoise begins");
+        if !before {
+            worker.send(save());
+        }
+        assert!(worker.stop(), "save before {before}: waited its limit");
+        assert!(worker.stop_all(Duration::from_secs(60)));
+        assert!(
+            kept(&worker).iter().all(Option::is_none),
+            "save before {before}: a picture of a develop cut"
+        );
+        assert!(
+            !said
+                .try_iter()
+                .any(|o| matches!(o, Outcome::Developed { .. } | Outcome::Failed { .. })),
+            "save before {before}: the cut develop said"
+        );
+        drop(worker);
+        assert!(whole(&thumbs).unwrap() == never_cut, "save before {before}");
+    }
+    crate::testing::remove_dir_retry(&dir);
+}
+
 /// What a worker said of a develop, an export, or a frame's corners.
 enum Told {
     Developed {
