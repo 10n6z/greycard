@@ -106,6 +106,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A color chart found in the photo by itself, outlined with corners
       to drag, and the correction carried to other photos of the same
       light; after the profile from a chart shot (issue 1141)
+- [ ] One white balance menu in place of the As shot switch, showing the
+      white in force (As shot, a preset, Film reference, or Custom);
+      cyberspeck offers to build it, Alan's to look at first (issue
+      1078)
 
 ### Raw development: cameras, lenses, and image quality
 
