@@ -925,6 +925,7 @@ impl State {
                 export_checks: 0,
                 export_looking: None,
                 export_one_line: None,
+                export_reveal: Default::default(),
                 export_said: None,
                 export_pending: None,
                 export_pending_policy: export::OnExists::Overwrite,
@@ -1307,6 +1308,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     panel::export_profiles::install(app, &state);
     panel::export_menu::install(app, &state, &worker);
     panel::export_queue::install(app, &state, &worker);
+    panel::export_reveal::install(app, &state);
     panel::queue_view::install(app, &state, &worker);
     panel::edit::install(app, &state, &worker);
     panel::order::install(app);

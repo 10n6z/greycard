@@ -67,6 +67,7 @@ design note behind it.
 
 ### Export
 
+- A finished export's card has a button that shows the files in the file manager, and the Export menu can do it each time ([§1123](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1123-export-reveal.md)).
 - The Export menu can enlarge an export 1.25, 1.5, or 2 times its full size, up to 200 megapixels. Thanks to @Ragua1 (PR 1123, [§1116](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1116-enlarging-in-the-export.md))!
 - Exports of pictures with strong colors finish faster: six raws with Saturation up take 14% less time. Thanks to @Ragua1 (PR 1138, [§1105](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1105-the-gamut-edge-by-a-secant.md))!
 - An export cut short by a quit, a crash, or a full disk no longer leaves a damaged file under its final name. Thanks to @Bokehlicious (PR 868, [§1021](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1021-an-export-lands-whole.md))!

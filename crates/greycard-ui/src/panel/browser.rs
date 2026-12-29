@@ -2910,6 +2910,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 merge_relist: _,
                 // Words, no path.
                 export_said: _,
+                // The files just exported, looked for as they are shown.
+                export_reveal: _,
                 // Their own types, which follow what they keep or let
                 // a path that no longer matches go.
                 exporting: _,

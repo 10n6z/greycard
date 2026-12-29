@@ -2736,6 +2736,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A failed export's row stays after the same frames are exported
       again and go through; the export card still says "(see the log)"
       where the jobs list now holds the reasons (§1118)
+- [ ] Revealing an export (§1123): an export queue's run opens one
+      folder, the first set's, at its end; an export begun in the moment
+      the queue looks for its next set's files is counted with the
+      queue's, so the wrong folder could open (read, not reproduced);
+      Tab does not reach the export card's buttons; the frame menu's
+      Reveal on Linux does not select the file; no real file manager was
+      tried on any platform
 
 ### Speed and memory
 

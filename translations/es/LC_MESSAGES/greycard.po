@@ -1916,6 +1916,13 @@ msgstr "Sobrescribir si cambió"
 msgid "Skip"
 msgstr "Omitir"
 
+#. Export menu: a switch that shows a finished export's files
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+#| msgid "Reveal in file manager"
+msgid "Reveal in file manager when done"
+msgstr "Mostrar en el gestor de archivos"
+
 # draft
 #. Export sheet: a heading over a group of rows
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -8878,6 +8885,8 @@ msgstr "Exportar a una carpeta"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 #: crates/greycard-ui/src/panel/export_queue.rs
+#: crates/greycard-ui/src/panel/export_reveal.rs
+#: crates/greycard-ui/src/panel/export_reveal/tests.rs
 msgid "{folder} is not there"
 msgstr "{folder} no está"
 
@@ -9127,6 +9136,12 @@ msgstr "la cola está en curso; deténgala primero"
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "export queue cleared ({sets})"
 msgstr "cola de exportación vaciada ({sets})"
+
+#: crates/greycard-ui/src/panel/export_reveal.rs
+#: crates/greycard-ui/src/panel/export_reveal/tests.rs
+#: crates/greycard-ui/src/panel/menu.rs crates/greycard-ui/src/tree.rs
+msgid "could not show {}: {e}"
+msgstr "no se pudo mostrar {}: {e}"
 
 #. METADATA section, EXIF: the flash went off
 #: crates/greycard-ui/src/panel/fields.rs
@@ -10795,10 +10810,6 @@ msgstr[1] "{n} ajustes como máximo"
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "nothing placed"
 msgstr "nada colocado"
-
-#: crates/greycard-ui/src/panel/menu.rs crates/greycard-ui/src/tree.rs
-msgid "could not show {}: {e}"
-msgstr "no se pudo mostrar {}: {e}"
 
 # draft
 #: crates/greycard-ui/src/panel/merge.rs

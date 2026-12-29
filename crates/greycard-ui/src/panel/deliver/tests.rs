@@ -5994,6 +5994,7 @@ fn the_cards_states_are_drawn_in_their_views() {
     app.set_archive_running(false);
     // Finished with a failure, in the Loupe.
     app.set_grid_open(false);
+    frame_back(&app, &state, &set, 0, written(0));
     let tally = queue::Tally {
         exported: 2,
         failed: vec![("IMG_0001.CR3".into(), "the disk is full".into())],
@@ -6002,6 +6003,11 @@ fn the_cards_states_are_drawn_in_their_views() {
     deliver(&app, Outcome::SetDone { set, tally });
     assert!(card_line(&app).contains("1 failed"), "{}", card_line(&app));
     shoot("finished-with-failures");
+    // The Export menu, its switch that shows what was written among
+    // the name and path's rows.
+    app.window().set_size(slint::PhysicalSize::new(1200, 1300));
+    app.set_export_open(true);
+    shoot("export-menu");
     crate::testing::remove_dir_retry(&dir);
 }
 
@@ -7022,4 +7028,207 @@ fn a_rows_stop_is_its_works_own_and_a_catalog_has_none() {
     assert!(!row.can_stop);
     app.invoke_job_stopped(catalog);
     assert_eq!(stops.borrow().len(), 3, "nothing to stop");
+}
+
+/// How many of the card's button that shows what was written are built.
+fn reveal_buttons(app: &App) -> usize {
+    crate::testing::count_id(app, "JobCard::reveal-button")
+}
+
+/// The set over, `exported` of its three frames written and the rest
+/// failed.
+fn set_over(app: &App, set: &Arc<queue::Set>, exported: usize) {
+    let failed = (exported..3)
+        .map(|i| (format!("IMG_000{i}.CR3"), "the disk is full".into()))
+        .collect();
+    let tally = queue::Tally {
+        exported,
+        failed,
+        ..queue::Tally::default()
+    };
+    deliver(
+        app,
+        Outcome::SetDone {
+            set: set.clone(),
+            tally,
+        },
+    );
+}
+
+fn written_to(path: PathBuf) -> queue::Done {
+    let mut done = written(0);
+    if let queue::Done::Exported { path: to, .. } = &mut done {
+        *to = path;
+    }
+    done
+}
+
+fn disk_full() -> queue::Done {
+    queue::Done::Failed {
+        message: "the disk is full".into(),
+    }
+}
+
+/// The card's folder button is there once the export is over and
+/// wrote something, not while it runs and not where every frame
+/// failed; pressed, it asks the file manager for the lone file, or for
+/// the folder of several. Nothing opens unasked.
+#[test]
+fn the_card_reveals_what_was_written_and_offers_nothing_where_nothing_was() {
+    use crate::panel::export_reveal::{Target, tests as reveal};
+    let app = crate::testing::window(3);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+    let asked = reveal::asked(&state);
+    let press = || click_on(&app, &card_part(&app, "JobCard::reveal-button"));
+
+    // Two of three written.
+    let (set, dir) = export_three(&app, &state, "reveal-card");
+    for i in 0..2 {
+        frame_back(
+            &app,
+            &state,
+            &set,
+            i,
+            written_to(dir.join(format!("{i}.jpg"))),
+        );
+        assert_eq!(card_action(&app), crate::tr!("Stop"));
+        assert_eq!(reveal_buttons(&app), 0, "not while it runs");
+    }
+    frame_back(&app, &state, &set, 2, disk_full());
+    set_over(&app, &set, 2);
+    assert_eq!(reveal_buttons(&app), 1);
+    press();
+    assert_eq!(reveal::next(&asked), Target::Folder(dir.to_path_buf()));
+    // The words and both buttons keep to the card, and apart.
+    let (card, size) = crate::testing::bounds_of(&export_card(&app));
+    let edges = ["line-text", "reveal-button", "action-button"].map(|id| {
+        let (at, size) = crate::testing::bounds_of(&card_part(&app, &format!("JobCard::{id}")));
+        (at.x, at.x + size.width)
+    });
+    assert!(edges[0].1 <= edges[1].0 && edges[1].1 <= edges[2].0);
+    assert!(edges[2].1 <= card.x + size.width);
+
+    // Every frame failed: no button, though the last export had one.
+    let (set, _dir) = export_three(&app, &state, "reveal-card-failed");
+    assert_eq!(reveal_buttons(&app), 0);
+    for i in 0..3 {
+        frame_back(&app, &state, &set, i, disk_full());
+    }
+    set_over(&app, &set, 0);
+    assert_eq!(crate::testing::count_id(&app, "App::export-card"), 1);
+    assert_eq!(reveal_buttons(&app), 0);
+
+    // One written: the file itself. The press is the only word, so
+    // neither end before it asked for anything.
+    let (set, dir) = export_three(&app, &state, "reveal-card-one");
+    let file = dir.join("one.jpg");
+    std::fs::write(&file, b"").unwrap();
+    frame_back(&app, &state, &set, 0, written_to(file.clone()));
+    set_over(&app, &set, 1);
+    press();
+    assert_eq!(reveal::next(&asked), Target::File(file));
+    assert!(asked.try_recv().is_err());
+}
+
+/// The Export menu's switch shows what was written with no press, but
+/// not after a Stop, and not where every frame failed. It leaves the
+/// sheet, and so a preset, as it was.
+#[test]
+fn the_switch_reveals_an_export_that_ran_to_its_end() {
+    use crate::panel::export_reveal::{Target, tests as reveal};
+    let app = crate::testing::window(3);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+    let asked = reveal::asked(&state);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 1400.0));
+    let sheet = read_sheet(&app);
+    app.set_export_open(true);
+    // On its label: the row is wider than the switch.
+    let (at, size) = crate::testing::bounds_of(&one(&app, "ExportSheet::reveal-toggle"));
+    crate::testing::click(&app, at.x + 4.0, at.y + size.height / 2.0);
+    assert!(app.get_export_reveal_done());
+    assert_eq!(read_sheet(&app), sheet);
+    app.set_export_open(false);
+
+    // Stopped with a frame written: the button alone.
+    let (set, dir) = export_three(&app, &state, "reveal-switch-stop");
+    frame_back(&app, &state, &set, 0, written_to(dir.join("0.jpg")));
+    app.invoke_export_stop();
+    set_over(&app, &set, 1);
+    assert!(app.get_export_reveals());
+    // Every frame failed.
+    let (set, _dir) = export_three(&app, &state, "reveal-switch-failed");
+    frame_back(&app, &state, &set, 0, disk_full());
+    set_over(&app, &set, 0);
+    // Run to its end: the first the file manager hears.
+    let (set, dir) = export_three(&app, &state, "reveal-switch-done");
+    for i in 0..3 {
+        let to = dir.join(format!("{i}.jpg"));
+        frame_back(&app, &state, &set, i, written_to(to));
+    }
+    set_over(&app, &set, 3);
+    assert_eq!(reveal::next(&asked), Target::Folder(dir.to_path_buf()));
+    // The next export shows its own folder, not the last one's.
+    let (set, dir) = export_three(&app, &state, "reveal-switch-next");
+    for i in 0..3 {
+        let to = dir.join(format!("{i}.jpg"));
+        frame_back(&app, &state, &set, i, written_to(to));
+    }
+    set_over(&app, &set, 3);
+    assert_eq!(reveal::next(&asked), Target::Folder(dir.to_path_buf()));
+    assert!(asked.try_recv().is_err());
+}
+
+/// A plain success's card goes by itself, but not from under the
+/// pointer, on its words or on a button; off it, the wait starts again.
+#[test]
+fn the_card_does_not_go_from_under_the_pointer() {
+    let app = crate::testing::window(3);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+    let up = || crate::testing::count_id(&app, "App::export-card") == 1;
+    let point = |x: f32, y: f32| {
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+                position: slint::LogicalPosition::new(x, y),
+            });
+        slint::platform::update_timers_and_animations();
+    };
+    let after = |ms| {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(ms));
+        slint::platform::update_timers_and_animations();
+    };
+    let done = |name: &str| {
+        let (set, dir) = export_three(&app, &state, name);
+        for i in 0..3 {
+            let to = dir.join(format!("{i}.jpg"));
+            frame_back(&app, &state, &set, i, written_to(to));
+        }
+        set_over(&app, &set, 3);
+        assert!(!app.get_export_ended_held());
+        assert!(up());
+        slint::platform::update_timers_and_animations();
+        dir
+    };
+
+    // No pointer near it.
+    let _dir = done("card-goes");
+    after(4900);
+    assert!(up());
+    after(200);
+    assert!(!up(), "gone by itself");
+
+    // On each part of it in turn, long past its time.
+    let _dir = done("card-stays");
+    after(4000);
+    for id in ["line-text", "reveal-button", "action-button"] {
+        let (at, size) = crate::testing::bounds_of(&card_part(&app, &format!("JobCard::{id}")));
+        point(at.x + size.width / 2.0, at.y + size.height / 2.0);
+        after(20_000);
+        assert!(up(), "under the pointer on {id}");
+    }
+    point(1.0, 1.0);
+    after(4900);
+    assert!(up(), "the wait from the start");
+    after(200);
+    assert!(!up(), "gone once the pointer is off it");
 }

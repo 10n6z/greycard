@@ -3644,6 +3644,12 @@ export component App inherits Window {
     /// until Close when a frame failed or it was stopped.
     in-out property <bool> export-ended: false;
     in property <bool> export-ended-held: false;
+    /// The export that is over wrote something, which the card's folder
+    /// button shows in the file manager; and whether it is shown with
+    /// no press, the Export menu's switch.
+    in property <bool> export-reveals: false;
+    in-out property <bool> export-reveal-done: false;
+    callback export-reveal();
     /// A set running, or a queue's run between its sets: Escape and
     /// the card's Stop both end it.
     out property <bool> export-under-way: root.export-running || root.export-queue-busy;
@@ -9595,6 +9601,11 @@ export component App inherits Window {
             action: root.export-under-way ? (root.export-stopping ? @tr("Stopping...") : @tr("Stop"))
                 : @tr("Close");
             action-enabled: !root.export-under-way || !root.export-stopping;
+            // An outcome with nothing wrong in it goes by itself.
+            leaves: root.export-ended && !root.export-ended-held && !root.export-under-way;
+            rested => { root.export-ended = false; }
+            reveals: !root.export-under-way && root.export-reveals;
+            reveal-pressed => { root.export-reveal(); if (!root.sheet-open()) { keys.focus(); } }
             action-pressed => {
                 if (root.export-under-way) { root.export-stop(); } else { root.export-ended = false; }
                 if (!root.sheet-open()) { keys.focus(); }
@@ -9837,12 +9848,6 @@ export component App inherits Window {
                 clicked => { root.gpu-again(); keys.focus(); }
             }
         }
-    }
-    // An outcome with nothing wrong in it goes by itself.
-    Timer {
-        interval: 5s;
-        running: root.export-ended && !root.export-ended-held && !root.export-under-way;
-        triggered => { root.export-ended = false; }
     }
 
     // Under every sheet, over everything else: a wheel or a touchpad's
@@ -10350,6 +10355,7 @@ export component App inherits Window {
         export-profile-choose => { root.export-profile-choose(); }
         export-embed <=> root.export-embed;
         export-embed-forced: root.export-embed-forced;
+        export-reveal-done <=> root.export-reveal-done;
         export-sharpen <=> root.export-sharpen;
         export-on-exists <=> root.export-on-exists;
         export-subfolder <=> root.export-subfolder;

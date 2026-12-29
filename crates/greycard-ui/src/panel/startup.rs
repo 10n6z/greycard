@@ -592,6 +592,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     app.set_show_sharpen_mask(cli.sharpen_mask);
     app.set_show_output_sharpen_mask(cli.output_sharpen_mask);
     show_overlays(&app, cli.clipping, &remembered);
+    app.set_export_reveal_done(remembered.export_reveal_done);
     show_head(&app, &remembered);
     app.set_sync_shift_temperature(remembered.sync_shift.temperature);
     app.set_sync_shift_tint(remembered.sync_shift.tint);
@@ -2921,6 +2922,7 @@ fn merged(
         tab_kept_grid_strip,
         export_last_folder: _,
         export_profiles: _,
+        export_reveal_done: _,
         scope: _,
         curve_mode: _,
         warn_shadows: _,
@@ -3353,6 +3355,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         export_profiles: Vec::new(),
         // Written as the first export starts; the caller keeps the file's.
         exported: false,
+        export_reveal_done: app.get_export_reveal_done(),
         // Updated immediately when a preset export starts; preserved from disk on save.
         export_recent_presets: Vec::new(),
         // Written as an app is added or taken off; the caller keeps the

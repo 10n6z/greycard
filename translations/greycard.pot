@@ -1787,6 +1787,11 @@ msgstr ""
 msgid "Skip"
 msgstr ""
 
+#. Export menu: a switch that shows a finished export's files
+#: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Reveal in file manager when done"
+msgstr ""
+
 #. Export sheet: a heading over a group of rows
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Watermark and border"
@@ -8038,6 +8043,8 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
 #: crates/greycard-ui/src/panel/export_queue.rs
+#: crates/greycard-ui/src/panel/export_reveal.rs
+#: crates/greycard-ui/src/panel/export_reveal/tests.rs
 msgid "{folder} is not there"
 msgstr ""
 
@@ -8275,6 +8282,12 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "export queue cleared ({sets})"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/export_reveal.rs
+#: crates/greycard-ui/src/panel/export_reveal/tests.rs
+#: crates/greycard-ui/src/panel/menu.rs crates/greycard-ui/src/tree.rs
+msgid "could not show {}: {e}"
 msgstr ""
 
 #. METADATA section, EXIF: the flash went off
@@ -9683,10 +9696,6 @@ msgstr[1] ""
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "nothing placed"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/menu.rs crates/greycard-ui/src/tree.rs
-msgid "could not show {}: {e}"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/merge.rs

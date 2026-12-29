@@ -2163,6 +2163,14 @@ msgid "Skip"
 msgstr "跳過"
 
 # draft
+#. Export menu: a switch that shows a finished export's files
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+#| msgid "Reveal in file manager"
+msgid "Reveal in file manager when done"
+msgstr "在檔案總管中顯示"
+
+# draft
 #. Export sheet: a heading over a group of rows
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Watermark and border"
@@ -9685,6 +9693,8 @@ msgstr "匯出到資料夾"
 # draft
 #: crates/greycard-ui/src/panel/deliver.rs
 #: crates/greycard-ui/src/panel/export_queue.rs
+#: crates/greycard-ui/src/panel/export_reveal.rs
+#: crates/greycard-ui/src/panel/export_reveal/tests.rs
 msgid "{folder} is not there"
 msgstr "{folder} 不存在"
 
@@ -9968,6 +9978,13 @@ msgstr "隊列正在執行；請先停止"
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "export queue cleared ({sets})"
 msgstr "已清空匯出隊列（{sets}）"
+
+# draft
+#: crates/greycard-ui/src/panel/export_reveal.rs
+#: crates/greycard-ui/src/panel/export_reveal/tests.rs
+#: crates/greycard-ui/src/panel/menu.rs crates/greycard-ui/src/tree.rs
+msgid "could not show {}: {e}"
+msgstr "無法顯示 {}：{e}"
 
 # draft
 #. METADATA section, EXIF: the flash went off
@@ -11631,11 +11648,6 @@ msgstr[0] "最多 {n} 個調整"
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "nothing placed"
 msgstr "未放置任何內容"
-
-# draft
-#: crates/greycard-ui/src/panel/menu.rs crates/greycard-ui/src/tree.rs
-msgid "could not show {}: {e}"
-msgstr "無法顯示 {}：{e}"
 
 # draft
 #: crates/greycard-ui/src/panel/merge.rs

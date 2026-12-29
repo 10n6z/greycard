@@ -2233,7 +2233,14 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 .work
                 .export_held
                 .retain(|(of, i, _)| !(Arc::ptr_eq(of, &set) && *i == index));
-            crate::panel::edit_in::frame_done(&mut state.borrow_mut(), app, &set, &done);
+            {
+                // Before Edit in lets go of its set, which is not counted.
+                let mut st = state.borrow_mut();
+                if exporting(&st, &set) {
+                    crate::panel::export_reveal::frame_done(&mut st, &set, &done);
+                }
+                crate::panel::edit_in::frame_done(&mut st, app, &set, &done);
+            }
             match done {
                 queue::Done::Exported {
                     path,
@@ -2333,7 +2340,13 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                     .as_ref()
                     .is_some_and(|r| r.set.as_ref().is_some_and(|s| Arc::ptr_eq(s, &set)));
                 if !queued {
-                    ended(&mut st, app, &line, held || !plain(&tally));
+                    ended(
+                        &mut st,
+                        app,
+                        &line,
+                        held || !plain(&tally),
+                        set.is_canceled(),
+                    );
                 }
             }
             if let Some(id) = st.work.jobs.of_set(&set) {
@@ -2373,14 +2386,16 @@ pub(crate) fn plain(tally: &queue::Tally) -> bool {
 /// over the earlier file said in the line or not. The card is up
 /// in every view, so the end is said there alone: the status line's
 /// step on the way, and a status line that says the same (a queue's
-/// why, taken from it), are taken off.
-pub(crate) fn ended(st: &mut State, app: &App, line: &str, held: bool) {
+/// why, taken from it), are taken off. `stopped` when it did not run to
+/// its end: what it wrote is then shown only when asked for.
+pub(crate) fn ended(st: &mut State, app: &App, line: &str, held: bool, stopped: bool) {
     way_done(st, app);
     if app.get_status() == line {
         app.set_status("".into());
     }
     app.set_export_line(line.into());
     app.set_export_ended_held(held);
+    crate::panel::export_reveal::ended(st, app, stopped);
     app.set_export_ended(true);
 }
 
@@ -2999,6 +3014,10 @@ fn start_set_answered(
     // the way here ("exporting to FOLDER...") is done with.
     way_done(st, app);
     app.set_export_ended(false);
+    // A queue's batch: its run began the count (`export_queue::run`).
+    if st.work.queue_run.is_none() {
+        crate::panel::export_reveal::begun(st, app);
+    }
     app.set_export_line(
         tr!("exporting {n} frame..." | "exporting {n} frames..." % frames.len()).into(),
     );

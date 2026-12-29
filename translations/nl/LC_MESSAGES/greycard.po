@@ -1923,6 +1923,13 @@ msgstr "Overschrijven indien gewijzigd"
 msgid "Skip"
 msgstr "Overslaan"
 
+#. Export menu: a switch that shows a finished export's files
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+#| msgid "Reveal in file manager"
+msgid "Reveal in file manager when done"
+msgstr "Tonen in bestandsbeheer"
+
 # draft
 #. Export sheet: a heading over a group of rows
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -8901,6 +8908,8 @@ msgstr "Naar een map exporteren"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 #: crates/greycard-ui/src/panel/export_queue.rs
+#: crates/greycard-ui/src/panel/export_reveal.rs
+#: crates/greycard-ui/src/panel/export_reveal/tests.rs
 msgid "{folder} is not there"
 msgstr "{folder} is er niet"
 
@@ -9150,6 +9159,12 @@ msgstr "de wachtrij loopt; stop hem eerst"
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "export queue cleared ({sets})"
 msgstr "exportwachtrij gewist ({sets})"
+
+#: crates/greycard-ui/src/panel/export_reveal.rs
+#: crates/greycard-ui/src/panel/export_reveal/tests.rs
+#: crates/greycard-ui/src/panel/menu.rs crates/greycard-ui/src/tree.rs
+msgid "could not show {}: {e}"
+msgstr "kon {} niet tonen: {e}"
 
 #. METADATA section, EXIF: the flash went off
 #: crates/greycard-ui/src/panel/fields.rs
@@ -10815,10 +10830,6 @@ msgstr[1] "hoogstens {n} aanpassingen"
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "nothing placed"
 msgstr "niets geplaatst"
-
-#: crates/greycard-ui/src/panel/menu.rs crates/greycard-ui/src/tree.rs
-msgid "could not show {}: {e}"
-msgstr "kon {} niet tonen: {e}"
 
 # draft
 #: crates/greycard-ui/src/panel/merge.rs
