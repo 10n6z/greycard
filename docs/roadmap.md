@@ -607,6 +607,9 @@ What we mean to build, in no order within a theme.
 
 ### Export and interop with other apps
 
+- [ ] The export's folder opened in the file manager when it is done:
+      an action on the finished export's message, or a checkbox in the
+      Export menu that opens it each time (the owner, 2026-12-28)
 - [ ] A frame whose export failed leaves the queue (§213) with its
       reason only in the status line, when it is the one failure, and
       in the log; nowhere to read why afterwards
