@@ -271,6 +271,12 @@ msgstr "Stapel vergelijken"
 msgid "Stack bursts"
 msgstr "Reeksen stapelen"
 
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Stack bursts"
+msgid "Stack brackets"
+msgstr "Reeksen stapelen"
+
 #. Menu bar: Edit
 #: crates/greycard-slint/ui/app.slint
 msgid "New version"

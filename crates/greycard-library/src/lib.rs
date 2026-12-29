@@ -35,6 +35,7 @@ use greycard_edit::baseline::FrameStart;
 use greycard_edit::meta::{Meta, Position};
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 
+pub mod brackets;
 pub mod bursts;
 pub mod carry;
 pub mod collections;

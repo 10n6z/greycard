@@ -2535,6 +2535,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       group apart from its raw; `camera:R6m2` finds only files that say
       so; a camera or lens pick takes about 0.16 s at 300,000 rows on
       the window's thread, against 0.06 s for ISO (debug build, §1121)
+- [ ] Stack actions have no undo: after Stack brackets or Stack bursts
+      the way back is Select all, then Unstack, which also takes apart
+      stacks made by hand; with carried copies on, taking hundreds of
+      stacks apart may pause the window (read, not timed, §1124)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -2607,6 +2611,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       if Kept, a 24 GB Mac refuses the 223 MP merge under 16.6 GB
       free, and large buffers mapped directly would be the next step;
       the try's three goes have no test (§1108, 2026-12-29)
+- [ ] Stack brackets (§1124): only Canon is checked on real brackets;
+      Sony, Nikon, Fuji, Panasonic, and Olympus/OM rest on EXIF's word
+      or the guess; falling brackets of several seconds are missed where
+      the camera stamps the start; an even, middle-first set dialed by
+      hand within about 2 s a frame is still stacked; a run has no
+      cancel; the bracket fields are read from frame heads at each run,
+      and keeping them needs a library schema step
 
 ### Export and interop with other apps
 

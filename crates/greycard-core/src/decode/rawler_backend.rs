@@ -6761,6 +6761,7 @@ pub(super) mod tests {
             long_exposure_nr: Some(0),
             dual_pixel_raw: Some(0),
             hdr: Some(0),
+            bracket: Some(0),
             aspect: Some((0, frame.0, frame.1)),
         }
     }
@@ -9652,6 +9653,11 @@ pub struct Probe {
     pub fnumber: Option<f64>,
     /// How the camera was set to take it, beyond the exposure.
     pub taking: crate::raw::Taking,
+    /// EXIF `ExposureMode`, the tag's own number: 0 auto, 1 manual,
+    /// 2 auto bracket. A bracket shot in manual may say 1 (Canon's does).
+    pub exposure_mode: Option<u16>,
+    /// EXIF `BodySerialNumber`, trimmed; none where it is blank.
+    pub body_serial: Option<String>,
     /// When the frame was taken, as the file spells it:
     /// `DateTimeOriginal`, or `CreateDate` when only that is there,
     /// in EXIF's `YYYY:MM:DD HH:MM:SS`. Not parsed here; a consumer
@@ -9743,6 +9749,8 @@ impl Probe {
                 white_balance: exif.white_balance,
                 light_source: exif.light_source,
             },
+            exposure_mode: exif.exposure_mode,
+            body_serial: text(&exif.serial_number),
             taken,
             milliseconds,
             orientation: exif

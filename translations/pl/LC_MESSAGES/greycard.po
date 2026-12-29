@@ -269,6 +269,12 @@ msgstr "Porównaj stos"
 msgid "Stack bursts"
 msgstr "Ułóż serie w stosy"
 
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Stack bursts"
+msgid "Stack brackets"
+msgstr "Ułóż serie w stosy"
+
 #. Menu bar: Edit
 #: crates/greycard-slint/ui/app.slint
 msgid "New version"

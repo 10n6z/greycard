@@ -303,6 +303,13 @@ msgid "Stack bursts"
 msgstr "堆疊連拍"
 
 # draft
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Stack bursts"
+msgid "Stack brackets"
+msgstr "堆疊連拍"
+
+# draft
 #. Menu bar: Edit
 #: crates/greycard-slint/ui/app.slint
 msgid "New version"

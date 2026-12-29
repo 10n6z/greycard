@@ -1135,3 +1135,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1121. One camera, one name, and one lens](notes/1121-one-camera-one-name.md) (2026-12-29)
 - [§1122. A format for the film](notes/1122-film-format.md) (2026-12-29)
 - [§1123. An export shown in the file manager when it is done](notes/1123-export-reveal.md) (2026-12-29)
+- [§1124. Exposure brackets found and stacked](notes/1124-exposure-brackets-found-and-stacked.md) (2026-12-29)

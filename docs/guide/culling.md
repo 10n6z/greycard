@@ -543,6 +543,16 @@ top, until you open it.
   reads each frame's embedded preview, which takes about a minute for
   a card of raws, longer for Fuji's large previews; the index keeps
   what it learned, so the next time is quick.
+- **Stack brackets** on the frame menu finds the exposure brackets
+  among the selected frames, or with fewer than two selected in the
+  folders you are looking at, and stacks each one, closed, with its
+  middle exposure on top. A bracket is two to nine frames shot one
+  after another at evenly stepped exposures. Frames the camera marks as
+  bracketed are found by its mark; others only when nothing else
+  explains the steps, so a bracket dialed by hand may be left out.
+  Frames already in a stack are left as they are. To take every stack
+  in the list apart, those you made yourself too, select all and
+  choose **Unstack**. To merge a bracket, open the stack, select its frames, and choose **Merge to HDR**.
 - **Set as top of stack** on the frame menu, or **Shift+S** in the
   grid, puts a frame on top. **Shift+[** and **Shift+]** in the grid
   move the frame you are on up or down in its stack; moved to the first

@@ -269,6 +269,12 @@ msgstr "Comparer la pile"
 msgid "Stack bursts"
 msgstr "Empiler les rafales"
 
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Stack bursts"
+msgid "Stack brackets"
+msgstr "Empiler les rafales"
+
 #. Menu bar: Edit
 #: crates/greycard-slint/ui/app.slint
 msgid "New version"

@@ -217,9 +217,9 @@ pub(crate) fn unmake(st: &mut State, app: &App, worker: &Worker) {
         ),
         many => tr!("{n} stack unstacked" | "{n} stacks unstacked" % many.len()),
     };
-    for l in &stacks {
-        st.views.stacks.unstack(&l.id);
-    }
+    st.views
+        .stacks
+        .unstack_all(stacks.iter().map(|l| l.id.as_str()));
     settle(st, app, worker);
     tracing::info!("{said}");
     crate::panel::plate::say_done(st, app, said);

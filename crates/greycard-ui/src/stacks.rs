@@ -48,6 +48,9 @@ fn frame_of(r: &Reference) -> Frame {
     (r.hint.clone(), r.version.clone())
 }
 
+/// Most stacks' files written at once when many are made.
+const WRITERS: usize = 32;
+
 /// The stacks as the editor holds them.
 #[derive(Default)]
 pub(crate) struct Store {
@@ -268,15 +271,61 @@ impl Store {
     /// A new stack of `refs`, the first on top. A frame in another stack
     /// leaves it first: a frame is in one stack. Its id.
     pub(crate) fn make(&mut self, refs: Vec<Reference>) -> String {
-        let frames: HashSet<Frame> = refs.iter().map(frame_of).collect();
+        self.make_all(vec![refs]).pop().unwrap_or_default()
+    }
+
+    /// [`Store::make`] over many at once, no frame in two of them: the
+    /// lookup is made again once, not once a stack. Their ids.
+    pub(crate) fn make_all(&mut self, stacks: Vec<Vec<Reference>>) -> Vec<String> {
+        let frames: HashSet<Frame> = stacks.iter().flatten().map(frame_of).collect();
         let mut changed = self.take_out(&frames);
-        let stack = Stack::new(refs);
-        let id = stack.id.clone();
-        self.list.push(stack);
+        let mut made: Vec<Stack> = stacks.into_iter().map(Stack::new).collect();
+        let ids: Vec<String> = made.iter().map(|s| s.id.clone()).collect();
+        if made.len() > 1 {
+            self.write_new(&mut made);
+        } else {
+            changed.extend(ids.iter().cloned());
+        }
+        self.list.extend(made);
         greycard_library::stacks::sort(&mut self.list);
-        changed.insert(id.clone());
         self.settle(&changed);
-        id
+        ids
+    }
+
+    /// New stacks written as [`Store::save`] writes one, several at a
+    /// time: each file waits for the disk to have it, and a few hundred
+    /// waits one after another would hold the window for seconds.
+    fn write_new(&mut self, made: &mut [Stack]) {
+        let Some(dir) = self.dir.clone() else {
+            return;
+        };
+        for s in made.iter_mut() {
+            s.stamp(crate::carried::now(), crate::carried::host());
+        }
+        let each = made.len().div_ceil(WRITERS);
+        let wrote: Vec<std::io::Result<Stamp>> = std::thread::scope(|scope| {
+            let threads: Vec<_> = made
+                .chunks(each)
+                .map(|some| scope.spawn(|| some.iter().map(|s| s.write(&dir)).collect::<Vec<_>>()))
+                .collect();
+            threads
+                .into_iter()
+                .flat_map(|t| t.join().expect("a stack's writer"))
+                .collect()
+        });
+        for (s, wrote) in made.iter().zip(wrote) {
+            match wrote {
+                Ok(stamp) => {
+                    if let Some(c) = &self.carrier {
+                        c.put(Item::Stack(s.clone()));
+                    }
+                    self.stamps.insert(s.id.clone(), stamp);
+                }
+                Err(e) => {
+                    tracing::warn!("stack not saved to {}: {e}", file_of(&dir, &s.id).display())
+                }
+            }
+        }
     }
 
     /// `adding` stacked with the frame `with`: after it in its stack,
@@ -340,9 +389,16 @@ impl Store {
     /// Stack `id` no more: its frames are plain frames again.
     pub(crate) fn unstack(&mut self, id: &str) -> bool {
         let had = self.stack(id).is_some();
-        self.delete(id);
-        self.index();
+        self.unstack_all([id]);
         had
+    }
+
+    /// [`Store::unstack`] over many, the lookup made again once.
+    pub(crate) fn unstack_all<'a>(&mut self, ids: impl IntoIterator<Item = &'a str>) {
+        for id in ids {
+            self.delete(id);
+        }
+        self.index();
     }
 
     /// The member at `at` in stack `id`'s references on top, the others
@@ -896,6 +952,29 @@ mod tests {
         let m = marks(std::slice::from_ref(&stack));
         assert_eq!(m.len(), 1);
         assert_eq!(m[&cell(2, None)].place, 1);
+    }
+
+    /// Many made in one ask: a frame leaves the stack it was in, and the
+    /// lookup finds each, by its place in the list as sorted.
+    #[test]
+    fn many_stacks_are_made_and_unmade_at_once() {
+        let mut store = Store::default();
+        let old = store.make(vec![r("/s/0-0", None), r("/s/x", None), r("/s/y", None)]);
+        let many = (0..50).map(|i| {
+            let hint = |j: usize| format!("/s/{i}-{j}");
+            (0..3).map(|j| r(&hint(j), None)).collect()
+        });
+        let ids = store.make_all(many.collect());
+        assert_eq!((ids.len(), store.list.len()), (50, 51));
+        assert_eq!(store.stack(&old).unwrap().refs.len(), 2, "a frame left it");
+        assert_eq!(store.by_hint.len(), 152);
+        for id in &ids {
+            let at = store.by_hint[&store.stack(id).unwrap().refs[0].hint][0];
+            assert_eq!(&store.list[at].id, id);
+        }
+        store.unstack_all(ids.iter().map(String::as_str));
+        assert_eq!(store.list.len(), 1);
+        assert_eq!(store.by_hint.len(), 2);
     }
 
     /// The store: a frame is in one stack, so a new stack takes it from

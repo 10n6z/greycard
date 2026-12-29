@@ -433,6 +433,9 @@ export component App inherits Window {
     callback stack-compare();
     /// Stack bursts: each burst of the folders listed made a stack.
     callback stack-bursts();
+    /// Stack brackets: each exposure bracket of the frames selected, or
+    /// of the folders listed, made a stack.
+    callback stack-brackets();
     /// Merge to HDR: the frames chosen merged into one linear DNG.
     callback merge-hdr();
     /// Merge to Panorama: the frames chosen stitched into one.
@@ -5214,6 +5217,7 @@ export component App inherits Window {
         else if (what == "stack-remove") { root.stack-remove(); }
         else if (what == "stack-compare") { root.stack-compare(); }
         else if (what == "stack-bursts") { root.stack-bursts(); }
+        else if (what == "stack-brackets") { root.stack-brackets(); }
         else if (what == "version-from-original") { root.version-new-asked(true, true); }
         else if (what == "delete") { root.delete-asked("selection"); }
         else if (what == "queue-remove") { root.queue-menu-remove(); }
@@ -5434,6 +5438,10 @@ export component App inherits Window {
                 MenuItem {
                     title: @tr("Stack bursts");
                     activated => { root.menu-picked("stack-bursts"); }
+                }
+                MenuItem {
+                    title: @tr("Stack brackets");
+                    activated => { root.menu-picked("stack-brackets"); }
                 }
             }
             MenuItem {
@@ -10782,6 +10790,7 @@ export component App inherits Window {
         stack-remove => { root.stack-remove(); root.menu-done(); }
         stack-compare => { root.stack-compare(); root.menu-done(); }
         stack-bursts => { root.stack-bursts(); root.menu-done(); }
+        stack-brackets => { root.stack-brackets(); root.menu-done(); }
         merge-hdr => { root.merge-hdr(); root.menu-done(); }
         merge-pano => { root.merge-pano(); root.menu-done(); }
         merge-focus => { root.merge-focus(); root.menu-done(); }

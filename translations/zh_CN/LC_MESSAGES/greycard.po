@@ -266,6 +266,12 @@ msgstr "比较堆叠"
 msgid "Stack bursts"
 msgstr "堆叠连拍"
 
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Stack bursts"
+msgid "Stack brackets"
+msgstr "堆叠连拍"
+
 #. Menu bar: Edit
 #: crates/greycard-slint/ui/app.slint
 msgid "New version"

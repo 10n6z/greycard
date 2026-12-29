@@ -268,6 +268,12 @@ msgstr "スタックを比較"
 msgid "Stack bursts"
 msgstr "連写をスタック"
 
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Stack bursts"
+msgid "Stack brackets"
+msgstr "連写をスタック"
+
 #. Menu bar: Edit
 #: crates/greycard-slint/ui/app.slint
 msgid "New version"

@@ -249,6 +249,10 @@ msgstr ""
 msgid "Stack bursts"
 msgstr ""
 
+#: crates/greycard-slint/ui/app.slint
+msgid "Stack brackets"
+msgstr ""
+
 #. Menu bar: Edit
 #: crates/greycard-slint/ui/app.slint
 msgid "New version"

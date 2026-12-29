@@ -270,6 +270,12 @@ msgstr "Comparar pila"
 msgid "Stack bursts"
 msgstr "Apilar ráfagas"
 
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Stack bursts"
+msgid "Stack brackets"
+msgstr "Apilar ráfagas"
+
 #. Menu bar: Edit
 #: crates/greycard-slint/ui/app.slint
 msgid "New version"

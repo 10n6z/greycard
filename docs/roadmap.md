@@ -591,8 +591,9 @@ What we mean to build, in no order within a theme.
       channel at a time (§747)
 - [ ] A luminance range mask on a merge with headroom: lightness
       reads under the reference frame's, 0.49 of it at 3 stops (§741)
-- [ ] A bracket finder: a burst whose EXIF exposures step marked as a
-      bracket, so the merge can be asked of a whole card (§523)
+- [ ] The merge asked of every bracket's stack at once, so a whole
+      card is merged in one step: the brackets are found and stacked
+      (§1124), each still merged by hand (§523)
 - [ ] A bracketed panorama in one step: the selection's frames
       grouped into brackets by their exposure steps, each bracket
       merged, and the results stitched; today each bracket is merged
