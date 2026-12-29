@@ -2576,6 +2576,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       full disk is reported without the path (§1108)
 - [ ] A focus stack takes a failed reading of free memory for the whole
       memory (a review, 2026-12-28)
+- [ ] A panorama's memory is reckoned low on a Mac: three 102 MP frames
+      to 223 MP peaked at 17.1 GB against about 9.3 GB reckoned; being
+      investigated (§1108, the owner's M5, 2026-12-28)
 
 ### Export and interop with other apps
 
@@ -2947,6 +2950,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       a roots view is read is 60 to 280 ms on the window's thread.
       Nothing was timed on a real slow disk, and the compare's fallback
       when no thread can be had has no test (2026-12-28)
+- [ ] A Best fill with the learned denoiser on, on a 102 MP raw, ran
+      4.62 GiB short of memory after letting 3.29 GiB go: 19 GB held and
+      7.8 GB of swap on a 24 GB Mac; the fill should wait for room or
+      refuse (the owner's M5, 2026-12-28)
 
 ### Platforms, packaging, and code health
 
