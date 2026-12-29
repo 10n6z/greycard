@@ -6865,6 +6865,115 @@ fn a_failed_frame_makes_the_export_job_fail_until_dismissed() {
     crate::testing::remove_dir_retry(&dir);
 }
 
+/// The set done, frame by frame as `each` came back, with their tally.
+/// Counted here and not in the set, which the state's own worker is
+/// failing meanwhile: the frames have no files.
+fn set_through(app: &App, state: &Rc<Shared>, set: &Arc<queue::Set>, each: Vec<queue::Done>) {
+    let counted = queue::Set::new(3, None, set.settings.clone(), set.on_exists);
+    for (i, done) in each.into_iter().enumerate() {
+        if !matches!(done, queue::Done::Canceled) {
+            frame_started(app, set, i);
+        }
+        counted.record(&format!("IMG_000{i}.CR3"), &done);
+        frame_back(app, state, set, i, done);
+    }
+    let tally = counted.tally();
+    let set = set.clone();
+    deliver(app, Outcome::SetDone { set, tally });
+}
+
+fn failed_for(why: &str) -> queue::Done {
+    queue::Done::Failed {
+        message: why.into(),
+    }
+}
+
+/// Every frame an export could not write is on its row of the open jobs
+/// list with its reason, after the next export has ended and until its
+/// own × takes it off.
+#[test]
+fn the_jobs_list_keeps_which_frames_failed_and_why() {
+    use crate::testing::{all_by_id, bounds_of, settle};
+    let app = crate::testing::window(3);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+    let shown = || -> Vec<String> {
+        settle(&app);
+        all_by_id(&app, "JobLine::failures-text")
+            .iter()
+            .map(|t| t.accessible_label().unwrap().to_string())
+            .collect()
+    };
+
+    // One among many: its reason under a line that only counts.
+    let (set, one_dir) = export_three(&app, &state, "export-failures-one");
+    let went = vec![written(0), failed_for("disk full"), written(2)];
+    set_through(&app, &state, &set, went);
+    app.set_jobs_shown(true);
+    let one = "IMG_0001.CR3: disk full";
+    assert_eq!(shown(), [one]);
+    let line = app.get_jobs().row_data(0).unwrap().line;
+    assert!(line.ends_with(", 1 failed"), "{line}");
+
+    // All of them, in a second export: both rows are there to read.
+    let (set, all_dir) = export_three(&app, &state, "export-failures-all");
+    let went = vec![
+        failed_for("not a raw"),
+        failed_for("disk full"),
+        failed_for("two\nlines"),
+    ];
+    set_through(&app, &state, &set, went);
+    let all = "IMG_0000.CR3: not a raw\nIMG_0001.CR3: disk full\nIMG_0002.CR3: two lines";
+    assert_eq!(shown(), [one, all]);
+    let line = app.get_jobs().row_data(1).unwrap().line;
+    assert!(line.ends_with(", 3 failed"), "no log to see: {line}");
+    let (words, row) = (
+        bounds_of(&all_by_id(&app, "JobLine::failures-text")[1]),
+        bounds_of(&all_by_id(&app, "TopBar::job-line")[1]),
+    );
+    assert!(words.0.y + words.1.height < row.0.y + row.1.height);
+    let dismiss = bounds_of(&all_by_id(&app, "JobLine::dismiss-button")[1]);
+    assert_eq!(dismiss.0.y, row.0.y, "the × by the name");
+
+    // A third that goes whole leaves them, and goes by itself.
+    let (set, good_dir) = export_three(&app, &state, "export-failures-none");
+    set_through(&app, &state, &set, (0..3).map(written).collect());
+    i_slint_backend_testing::mock_elapsed_time(crate::jobs::LINGER * 2);
+    assert_eq!(shown(), [one, all]);
+
+    let first = app.get_jobs().row_data(0).unwrap().id;
+    app.invoke_job_dismissed(first);
+    assert_eq!(shown(), [all]);
+    for dir in [one_dir, all_dir, good_dir] {
+        crate::testing::remove_dir_retry(&dir);
+    }
+}
+
+/// The frames a Stop passed over are no failures: the row goes by
+/// itself. One that had failed before the Stop keeps the row, naming
+/// that frame alone.
+#[test]
+fn a_stopped_export_keeps_only_what_failed_before_the_stop() {
+    let app = crate::testing::window(3);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+    for (first, phase, failures) in [
+        (written(0), "stopped", ""),
+        (failed_for("disk full"), "failed", "IMG_0000.CR3: disk full"),
+    ] {
+        let (set, dir) = export_three(&app, &state, "export-failures-stop");
+        app.invoke_export_stop();
+        let went = vec![first, queue::Done::Canceled, queue::Done::Canceled];
+        set_through(&app, &state, &set, went);
+        let rows = app.get_jobs();
+        let row = rows.row_data(rows.row_count() - 1).unwrap();
+        assert_eq!(
+            (row.phase.as_str(), row.failures.as_str()),
+            (phase, failures)
+        );
+        assert!(row.line.starts_with("Export stopped: "), "{}", row.line);
+        crate::testing::remove_dir_retry(&dir);
+    }
+}
+
 /// Another kind of work's row reaches its own Stop: an import's, camera
 /// match's and an archive copy's; work that runs to its end (a catalog's
 /// write) has none, and its row stops nothing.

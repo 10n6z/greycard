@@ -610,9 +610,6 @@ What we mean to build, in no order within a theme.
 - [ ] The export's folder opened in the file manager when it is done:
       an action on the finished export's message, or a checkbox in the
       Export menu that opens it each time (the owner, 2026-12-28)
-- [ ] A frame whose export failed leaves the queue (§213) with its
-      reason only in the status line, when it is the one failure, and
-      in the log; nowhere to read why afterwards
 - [ ] A list of marks so text and a logo go on one export; a plate
       or shadow behind text; a bundled font so exports match across
       machines (§157)

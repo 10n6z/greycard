@@ -491,6 +491,7 @@ fn sample_jobs(app: &App) {
         can_stop: id == 1,
         waiting,
         can_dismiss: false,
+        failures: Default::default(),
     };
     let rows = vec![
         row(

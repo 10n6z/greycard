@@ -194,6 +194,7 @@ design note behind it.
 
 ### Export
 
+- An export's failed frames stay on the jobs list, each named with its reason, until dismissed ([§1118](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1118-export-failures-kept.md)).
 - The Export menu's Output folder reads "Beside each original" until a folder is chosen, with Reset to go back, and Subfolder is made inside it. Thanks to @Bokehlicious (PR 1094, [§1107](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1107-a-subfolder-in-the-output-folder.md))!
 - Exports from the queue and the command line no longer write over a file greycard did not make, and **Keep both** always adds a new file ([§1024](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1024-an-export-writes-over-only-what-it-made.md)).
 - An export no longer writes through a link found at its name: the link counts as a file greycard did not make, and **Overwrite** replaces the link itself ([§1028](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1028-a-path-in-an-opened-folder.md)).

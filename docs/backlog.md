@@ -2709,6 +2709,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       written beside under a new name because we cannot prove the one
       there is ours: the notice saying so goes after 5 s; hold it for
       that one case (issue 1009's review)
+- [ ] A failed export's reason on the jobs list can show a full path or
+      the worker's panic text, as the status line did; `Set::record`
+      copies the whole failure list for every frame, and a failed row
+      holds its whole set until its × (§1118, read 2026-12-28)
+- [ ] A failed export's row stays after the same frames are exported
+      again and go through; the export card still says "(see the log)"
+      where the jobs list now holds the reasons (§1118)
 
 ### Speed and memory
 

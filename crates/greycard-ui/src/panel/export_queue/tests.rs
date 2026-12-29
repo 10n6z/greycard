@@ -542,7 +542,18 @@ fn a_failed_frame_does_not_stop_the_queue() {
         },
     );
     frame(&app, &state, 1, exported("/nowhere/out/IMG_0001.jpg"));
-    finish(&app, &state);
+    // The tally said here, not the set's own, which the state's worker
+    // counts its own tries in.
+    let set = state.borrow().work.queue_run.as_ref().unwrap().set.clone();
+    let tally = queue::Tally {
+        exported: 1,
+        failed: vec![("IMG_0000.CR3".into(), "not a raw".into())],
+        ..queue::Tally::default()
+    };
+    let set = set.unwrap();
+    crate::panel::deliver::deliver(&app, Outcome::SetDone { set, tally });
+    let row = app.get_jobs().row_data(0).unwrap();
+    assert_eq!(row.failures, "IMG_0000.CR3: not a raw", "read afterwards");
     let st = state.borrow();
     assert_eq!(
         st.work.export_queue.len(),

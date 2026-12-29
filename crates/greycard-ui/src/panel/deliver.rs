@@ -2309,14 +2309,10 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 .filter(|(of, _, _)| Arc::ptr_eq(of, &set) && set.total == 1)
                 .map(|(_, line, held)| (line, held));
             let held = one.as_ref().is_some_and(|(_, held)| *held);
-            let line = one.map(|(line, _)| line).unwrap_or_else(|| {
-                queue::finished_line(
-                    &tally,
-                    set.total,
-                    &set.place(),
-                    set.started.elapsed().as_secs_f64(),
-                )
-            });
+            let seconds = set.started.elapsed().as_secs_f64();
+            let line = one
+                .map(|(line, _)| line)
+                .unwrap_or_else(|| queue::finished_line(&tally, set.total, &set.place(), seconds));
             // Said on the terminal without -v when not all went.
             if tally.failed.is_empty() && tally.canceled == 0 {
                 tracing::info!("export: {line}");
@@ -2340,7 +2336,15 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 }
             }
             if let Some(id) = st.work.jobs.of_set(&set) {
-                st.work.jobs.finish(id, set.is_canceled(), line.clone());
+                // Its row lists the failures under its line, to be read
+                // after the card has gone or the next set has ended.
+                let said = if tally.failed.is_empty() {
+                    line.clone()
+                } else {
+                    queue::finished_counts(&tally, set.total, &set.place(), seconds)
+                };
+                st.work.jobs.keep_failures(id, &tally.failed);
+                st.work.jobs.finish(id, set.is_canceled(), said);
                 st.work.jobs.show(app);
             }
             // The queue's entry: what is left of it kept, and the next

@@ -385,7 +385,8 @@ card, with a bar, its count and a **Stop** that does the same.
 Each export is also a job on the jobs list, at the right of the top
 bar: its frames and where they go, how far it has got, and a square
 that stops it as Esc does. An export where a frame did not
-go stays on the list, in red, until its **×** dismisses it.
+go stays on the list, in red, until its **×** dismisses it or you quit.
+Its row names each frame that failed and says why.
 
 If an edit uses something this computer has not got, such as a
 Subject mask whose model is not downloaded, the file is still written
@@ -424,7 +425,8 @@ When it runs:
   stays queued and is named in the status line.
 - A destination folder or a watermark PNG that is not there stops the
   queue, with the reason. Nothing in it is lost.
-- A frame that fails leaves the queue. The status line names it.
+- A frame that fails leaves the queue. The jobs list names it and
+  says why.
 - It does not ask before replacing files: each batch uses the **If it
   exists** choice it was queued with.
 

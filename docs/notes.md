@@ -1129,3 +1129,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1115. A grey profile is read](notes/1115-grey-profile-read.md) (2026-12-28)
 - [§1116. Enlarging in the export](notes/1116-enlarging-in-the-export.md) (2026-12-28)
 - [§1117. Pick, reject, and unflag keys that can be changed](notes/1117-rebindable-flag-keys.md) (2026-12-28)
+- [§1118. An export's failures kept on the jobs list](notes/1118-export-failures-kept.md) (2026-12-28)
