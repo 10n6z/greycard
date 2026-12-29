@@ -100,6 +100,7 @@ design note behind it.
 
 ### Develop
 
+- Showing the Original with \\ or in the split view now keeps its true colors when the edit uses a DCP camera profile (issue 843).
 - With Film on, Auto white balance, the Neutral dropper, and Defringe's Pick hue read the picture from before the film. Thanks to @Bokehlicious (PR 1112, [§1106](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1106-white-balance-under-a-film.md))!
 - Undo and Redo keep the mask you had chosen, where the panel could move to the one beside it. Thanks to @Bokehlicious (PR 1113)!
 - Files left in the denoiser's cache when greycard closes or crashes mid-write are now removed after a day. Thanks to @voida6 (PR 1071)!

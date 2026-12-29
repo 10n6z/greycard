@@ -1426,6 +1426,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Fit this camera's look, for a folder with no JPEGs beside its
       raws: the index path counts subfolders' frames when it splits
       recipes (PR 1102's review)
+- [ ] A mask's white controls used while the Original shows read through
+      the edit's profile by the code, with no test of their own; and the
+      Original under a real DCP has not been seen by eye (issue 843, a
+      review, 2026-12-29)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -2068,9 +2072,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Dehaze at +100 turns the sky bright cyan on a second Adreno X1-85,
       under DX12 as under Vulkan: the same photo under --cpu-ops tells
       our math from the chip's (issue 951)
-- [ ] The backslash's Original paler than History's Original row on a
-      GFX 100S raw, in 0.14.1 and 0.15.0, with no preset or XMP:
-      reproduce on the reporter's raw (issue 843)
 - [ ] The Film tab on a JPEG or TIFF shows NEGATIVE alone and does not
       say that FILM needs a raw; it wants words (issue 1093)
 - [ ] Four lines (§1088): levels drawn on two facades of a corner are

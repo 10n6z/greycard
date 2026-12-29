@@ -1551,3 +1551,41 @@ pub(crate) fn toast_kind(app: &App) -> Option<crate::ToastKind> {
     let last = items.row_count().checked_sub(1)?;
     items.row_data(last).map(|t| t.kind)
 }
+
+/// The open frame as a raw edited through a DCP whose matrix is not the
+/// file's own, its develop up at As shot. The white a develop through
+/// the file's own profile lands with. The DCP is the one already read,
+/// with no file of it on disk.
+pub(crate) fn edited_through_a_dcp(app: &App, state: &Rc<Shared>) -> crate::worker::WhiteBase {
+    use crate::worker::WhiteBase;
+    use greycard_core::color::{WhitePoint, profile_from_frame, resolve_white_balance};
+    let frame = crate::panel::viewport::tests::daylight_frame();
+    let own = profile_from_frame(&frame).unwrap();
+    let mut other = frame.clone();
+    other.calibrations[0].color_matrix = vec![0.8, -0.1, -0.1, -0.4, 1.3, 0.1, 0.0, -0.2, 0.9];
+    let dcp = profile_from_frame(&other).unwrap();
+    let white = |profile| {
+        let shot = resolve_white_balance(&frame, profile, WhitePoint::AsShot).unwrap();
+        WhiteBase::from(&shot, 1.0)
+    };
+    let (owns, dcps) = (white(&own), white(&dcp));
+    app.set_as_shot(true);
+    let mut st = state.borrow_mut();
+    let mut edit = st.develop.edit.clone();
+    edit.camera.profile = greycard_edit::camera::ProfileChoice::Named("Body Vivid".into());
+    crate::panel::edit::show_edit(&st, &edit, app, None);
+    st.develop.white_profile = Some(("Body Vivid".into(), dcp));
+    st.develop.edit = edit;
+    st.develop.base_white = Some(dcps);
+    st.develop.frame = Some((std::sync::Arc::new(frame), Box::new(own)));
+    owns
+}
+
+/// Whether `m` leaves a picture as it is.
+pub(crate) fn is_identity(m: &greycard_core::color::Matrix3) -> bool {
+    m.iter().enumerate().all(|(r, row)| {
+        row.iter()
+            .enumerate()
+            .all(|(c, v)| (v - if r == c { 1.0 } else { 0.0 }).abs() < 1e-5)
+    })
+}

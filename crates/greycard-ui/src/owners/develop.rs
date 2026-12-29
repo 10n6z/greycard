@@ -550,11 +550,12 @@ pub(crate) struct Develop {
     /// from it, drawn in place of `look` while it stands.
     pub(crate) look_hover: RefCell<panel::look_preview::Hover>,
     /// The profile the white balance is solved through, and the name
-    /// it was resolved for: the edit's DCP when it names one that
-    /// reads, else the file's own. The develop converts temperature
-    /// and tint through the chosen profile's matrices, so the panel's
-    /// preview and the neutral dropper have to use the same ones or
-    /// they answer for a camera the picture was not developed as.
+    /// it was resolved for: the edit's DCP (the Original's, for drawing
+    /// it) when it names one that reads, else the file's own. The
+    /// develop converts temperature and tint through the chosen
+    /// profile's matrices, so the panel's preview and the neutral
+    /// dropper have to use the same ones or they answer for a camera
+    /// the picture was not developed as.
     pub(crate) white_profile: Option<(String, CameraProfile)>,
     /// The handles' positions on the view, one model for the life of
     /// the window: replaced, the handle under the pointer would be
