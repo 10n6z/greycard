@@ -785,6 +785,13 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The Import menu's To as one list, the roots and then Choose...,
       and a chosen folder that is in no root said so, with an offer to
       add it (issue 898)
+- [ ] A setting, off by default, that has a rating key pressed again
+      clear the rating, as the label keys do: over a selection, only
+      when every frame has that rating (issue 1188, 2026-12-29)
+- [ ] A start with With subfolders left on opens the folder that was
+      open with its subfolders, through the library; today it opens the
+      last photo's own folder from the disk and shows the switch off
+      (`start_open`, `tree::show`; issue 1190, 2026-12-29)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -919,6 +926,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A larger Export view with previews, or Export as a page of its
       own, beside the quick Export menu and on the same preset tree;
       chaminaud's concept, opengeek's sketch (PR 908, 2026-12-29)
+- [ ] The IPTC fields of a frame's XMP that greycard does not know,
+      carried into its exports: data mining (`plus:DataMining`) first,
+      the contact's address and phone, headline, credit line, source,
+      job title, and instructions; named one by one, or passed through
+      as they are (issue 1182, 2026-12-29)
 
 ### Speed and memory
 
