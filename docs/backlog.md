@@ -2956,10 +2956,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       a roots view is read is 60 to 280 ms on the window's thread.
       Nothing was timed on a real slow disk, and the compare's fallback
       when no thread can be had has no test (2026-12-28)
-- [ ] A Best fill with the learned denoiser on, on a 102 MP raw, ran
-      4.62 GiB short of memory after letting 3.29 GiB go: 19 GB held and
-      7.8 GB of swap on a 24 GB Mac; the fill should wait for room or
-      refuse (the owner's M5, 2026-12-28)
+- [ ] A fill short of shared memory: a session's first fill may load the
+      UNet twice; an export on a Mac gets no room figure; 16 GB machines
+      do not yet run one session at a time (24 MP is 1.7 GiB short
+      there); none of it run on a Mac, the log's loads figure wanted
+      (§1111)
 
 ### Platforms, packaging, and code health
 

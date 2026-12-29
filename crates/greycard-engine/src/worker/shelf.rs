@@ -2028,6 +2028,69 @@ mod tests {
         assert_eq!(one_base.pairs(), 0);
     }
 
+    /// The pair in use let go for a removal short of room on unified
+    /// memory: its bytes go, the base the round starts from stays the
+    /// very picture it was, and a move of the strength after makes the
+    /// base a develop at that strength makes. With room, on a card, with
+    /// no removal in the edit or its retouch off, nothing goes. With the
+    /// denoiser's stand-in, so it runs without ONNX Runtime, where the
+    /// worker's own test of it does not.
+    #[test]
+    fn a_pair_let_go_for_a_removal_leaves_the_base_as_it_was() {
+        use super::super::unified::{Here, let_go_pair};
+        use crate::memory::{Beside, Gpu, Uses};
+        use greycard_edit::retouch::{Method, Patch, Retouch};
+        let input = crate::walk::Input::Raw(raw(32, 24));
+        let mut removal = learned(0.5);
+        removal.retouch = Retouch {
+            enabled: true,
+            patches: vec![Patch {
+                id: 1,
+                method: Method::Fill,
+                points: vec![[0.5, 0.5]],
+                radius: 0.1,
+                remove: true,
+                ..Default::default()
+            }],
+        };
+        let mut lama = removal.clone();
+        lama.retouch.patches[0].remove = false;
+        let mut off = removal.clone();
+        off.retouch.enabled = false;
+        for (what, gib, unified, edit, goes) in [
+            ("short", 8, true, &removal, true),
+            ("room", 64, true, &removal, false),
+            ("card", 8, false, &removal, false),
+            ("lama", 8, true, &lama, false),
+            ("retouch off", 8, true, &off, false),
+        ] {
+            let mut b = cpu_points(FrameKept::walked_with(
+                &input,
+                &learned(0.5),
+                0,
+                &mut Network,
+            ));
+            let base = b.kept.picture(Keep::Base).unwrap().clone();
+            let (held, pair) = (b.kept.bytes(), b.kept.pair_bytes());
+            assert_eq!(pair, 2 * base.data.len() as u64 * 4);
+            let here = Here {
+                ram: Some(gib << 30),
+                unified: Some(unified),
+            };
+            let beside = Beside::of(gib << 30, 32 * 24, Gpu::Unified, Uses::NONE, 0, 0);
+            let went = let_go_pair(Some(&mut b), edit, here, Some(beside));
+            assert_eq!(went, if goes { pair } else { 0 }, "{what}");
+            assert_eq!(b.kept.bytes(), held - went, "{what}");
+            assert_eq!(b.kept.holds(Keep::Pair), !goes, "{what}");
+            assert!(
+                Arc::ptr_eq(b.kept.picture(Keep::Base).unwrap(), &base),
+                "{what}"
+            );
+            let from = move_strength(&mut b, &input, 0.3);
+            assert_eq!(from, (!goes).then_some(Keep::Pair), "{what}");
+        }
+    }
+
     /// A frame left with its denoiser off goes on the shelf without the
     /// pair it kept for the switch back on, however much room there is.
     #[test]
@@ -2510,8 +2573,9 @@ mod tests {
     /// in tiles, `O` one at a time and in tiles), with how many of the
     /// shelf's bases are let go for what it is still short of. Best and
     /// Fast choose alike: the room is all the choice reads, and the
-    /// 4-step UNet is the same graph's size. No cell is refused, none
-    /// lets go of the UNet where the machine's way keeps it, no cell
+    /// 4-step UNet is the same graph's size. No cell is refused, the
+    /// UNet is let go only at 102 MP on 24 GB, which fits no other way
+    /// (16 GB, whose own way runs the decoder in tiles, keeps it), no cell
     /// whose way fits the room changes, and none is ever more than the
     /// machine's way. A discrete card's way is the machine's whatever
     /// the room. A run at 512 lets no more go than one at 1024, cell by
@@ -2571,14 +2635,10 @@ mod tests {
                     assert!(Way::LADDER.contains(&now));
                     let at = |w| Way::LADDER.iter().position(|&l| l == w).unwrap();
                     assert!(at(now) >= at(master));
-                    assert!(
-                        !master.memory.keeps_unet() || now.memory.keeps_unet(),
-                        "{gib} GB, {pixels} px"
-                    );
                     // The way is the machine's wherever the shelf covers it,
                     // and where the machine's is the floor.
-                    let floor = if master.memory.keeps_unet() {
-                        Way::LADDER[2]
+                    let floor = if master.vae == Vae::Whole {
+                        Way::FRUGAL
                     } else {
                         master
                     };
@@ -2609,13 +2669,13 @@ mod tests {
         // Columns: 12, 24, 45, 61, and 102 MP. The open frame at 53 a
         // pixel since its upload is three planes (57 when the branch was
         // written) lets one base fewer go at 12 and 24 MP on 24 GB and
-        // at 102 MP on 32 GB; no way changes.
+        // at 102 MP on 32 GB; no way changed then.
         assert_eq!(
             table,
             [
                 " 8 GB O: O7 O3 O0 O0 O0",
                 "16 GB T: T22 T11 T5 T4 T0",
-                "24 GB W: W3 W4 W5 W5 T3",
+                "24 GB W: W3 W4 W5 W5 O3",
                 "32 GB R: R0 R0 R0 R0 R2",
                 "48 GB R: R0 R0 R0 R0 R0",
                 "64 GB R: R0 R0 R0 R0 R0",

@@ -1278,6 +1278,57 @@ fn the_worker_frees_a_resting_pair_in_place_for_a_fill() {
     assert_eq!(s.back_on(), (false, 0));
 }
 
+/// A removal under the denoiser on unified memory: the pair in use goes
+/// in place where the machine has no room for both, and a move of the
+/// strength after makes it again from the answer on the disk; with room,
+/// off unified memory, and before LaMa's fill it stays.
+#[test]
+fn the_worker_frees_a_pair_in_use_for_a_removal_short_of_room() {
+    use super::unified::Here;
+    let machine = |gib: u64, unified| Here {
+        ram: Some(gib * GIB),
+        unified: Some(unified),
+    };
+    for (what, here, remove, kept) in [
+        ("short", machine(8, true), true, false),
+        ("room", machine(64, true), true, true),
+        ("card", machine(8, false), true, true),
+        ("lama", machine(8, true), false, true),
+    ] {
+        let name = format!("pair-fill-{what}");
+        let Some(s) = Switched::new(&name, 64 * GIB, false, |_| {}) else {
+            return;
+        };
+        s.worker.machine_by_test(here);
+        s.develop(&s.on, 3);
+        let mut filled = s.on.clone();
+        filled.retouch = greycard_edit::retouch::Retouch {
+            enabled: true,
+            patches: vec![greycard_edit::retouch::Patch {
+                id: 1,
+                method: greycard_edit::retouch::Method::Fill,
+                points: vec![[0.5, 0.3]],
+                radius: 0.05,
+                feather: 0.2,
+                remove,
+                ..Default::default()
+            }],
+        };
+        s.develop(&filled, 4);
+        let mut moved = filled.clone();
+        moved.noise.learned_strength = 0.4;
+        let report = s.develop(&moved, 5);
+        assert_eq!(
+            matches!(report, LearnedReport::Kept),
+            kept,
+            "{what}: {report:?}"
+        );
+        assert_eq!(s.pairs(), 0, "{what}: freed in place");
+        assert!(s.worker.stop());
+        crate::testing::remove_dir_retry(&s.dir);
+    }
+}
+
 /// The frame left and opened again: the shelf has its base without the
 /// pair, given to be freed off the worker.
 #[test]

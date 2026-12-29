@@ -1122,3 +1122,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1108. A panorama as large as memory allows](notes/1108-a-panorama-as-large-as-memory-allows.md) (2026-12-28)
 - [§1109. A Best fill's borrowed detail](notes/1109-a-best-fills-borrowed-detail.md) (2026-12-28)
 - [§1110. The selection in the Grid and the filmstrip](notes/1110-the-selection-in-the-grid-and-the-filmstrip.md) (2026-12-28)
+- [§1111. A fill short of shared memory](notes/1111-a-fill-short-of-shared-memory.md) (2026-12-29)

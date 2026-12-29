@@ -2620,13 +2620,24 @@ pub(super) fn run(
                     // still short, on unified memory: the remove reads
                     // the machine once it is loaded, so the first fill's
                     // is fitted too.
-                    ai.set_fill_room(unified::beside_of(
-                        unified::Here::of(here_by_test).fill_ram(),
+                    let here = unified::Here::of(here_by_test);
+                    let beside = unified::beside_of(
+                        here.fill_ram(),
                         opened_path.as_deref(),
                         unified::kept_frame(base.as_ref()),
                         shelf.as_ref(),
                         gpu.as_ref(),
-                    ));
+                    );
+                    // The learned pair of a frame with its denoiser on goes
+                    // too, before any of the shelf's bases, where the room
+                    // is short of it and the removal.
+                    unified::let_go_pair(
+                        base.as_mut(),
+                        &due.edit,
+                        here.or_by(gpu.as_ref()),
+                        beside,
+                    );
+                    ai.set_fill_room(beside);
                     ai.set_fill_available(unified::available_now(available_by_test));
                     let lent = Arc::new(Mutex::new(shelf.take()));
                     ai.set_shelf_let_go(Some(unified::shelf_let_go(&lent, opened_path.clone())));

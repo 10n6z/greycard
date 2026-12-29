@@ -58,6 +58,54 @@ pub(super) fn take_lent(lent: &Arc<Mutex<Option<Shelf>>>) -> Option<Shelf> {
     lent.lock().unwrap_or_else(|e| e.into_inner()).take()
 }
 
+/// Whether the open frame's learned pair, `pair` bytes, goes before a
+/// removal with `beside` free of the machine: where a removal run the
+/// machine's own way, `peak` bytes at its most, with what the frame's
+/// work takes meanwhile, does not fit beside the pair. The account does
+/// not count the pair of a frame whose denoiser is on (24 bytes a pixel,
+/// 2.3 GiB at 102 MP), and it goes before the shelf's bases do: a move of
+/// the strength makes it again, from the denoiser's answer on the disk.
+pub(super) fn pair_goes(pair: u64, beside: crate::memory::Beside, peak: u64) -> bool {
+    pair > 0 && beside.room < peak.saturating_add(beside.during).saturating_add(pair)
+}
+
+/// The open frame's learned pair let go, freed here, before a round of
+/// its fills with a removal in it on unified memory short of the room
+/// ([`pair_goes`]); never one with no base kept after it, which the round
+/// starts from. The bytes that went. A pair resting with the denoiser off
+/// goes before every round, asked or not.
+pub(super) fn let_go_pair(
+    base: Option<&mut FrameKept>,
+    edit: &greycard_edit::Edit,
+    here: Here,
+    beside: Option<crate::memory::Beside>,
+) -> u64 {
+    let (Some(base), Some(beside), Some(peak)) = (base, beside, here.removal_peak()) else {
+        return 0;
+    };
+    let removes = edit.retouch.enabled
+        && edit
+            .retouch
+            .patches
+            .iter()
+            .any(|p| p.remove && p.method == greycard_edit::retouch::Method::Fill);
+    if !removes || !base.kept.holds(crate::stages::Keep::Base) {
+        return 0;
+    }
+    let pair = base.kept.pair_bytes();
+    if !pair_goes(pair, beside, peak) {
+        return 0;
+    }
+    drop(base.kept.drop_pair());
+    tracing::info!(
+        "a removal on unified memory, {} GiB free beside the editor and {} wanted: the open frame's learned pair let go, {} GiB",
+        crate::ai::gib_said(beside.room.saturating_sub(pair)),
+        crate::ai::gib_said(peak.saturating_add(beside.during)),
+        crate::ai::gib_said(pair)
+    );
+    pair
+}
+
 /// The worker's other models (`slots`, the masks', a person's, a
 /// set's) taken, in that order, to lend to the open frame's for a round
 /// of its fills ([`crate::ai::Ai::lend_others`]).
@@ -116,6 +164,39 @@ impl Here {
     pub(super) fn fitted_ram(self) -> Option<u64> {
         self.ram
             .filter(|_| greycard_ai::remove::fits_room(self.unified))
+    }
+
+    /// This machine, its GPU counted as sharing the memory where no
+    /// adapter was asked for the models yet and the engine's own device
+    /// does (`gpu`): the first removal of a session.
+    pub(super) fn or_by(self, gpu: Option<&greycard_gpu::Context>) -> Self {
+        let shares = || (super::shelf::Gpu::of(gpu) == super::shelf::Gpu::Unified).then_some(true);
+        Here {
+            unified: self.unified.or_else(shares),
+            ..self
+        }
+    }
+
+    /// What a removal takes at its most on this machine by the machine's
+    /// own way ([`greycard_ai::remove::policy`]), where its way is fitted
+    /// to the room ([`Here::fitted_ram`]).
+    pub(super) fn removal_peak(self) -> Option<u64> {
+        use greycard_ai::remove::{APPLE, MAX, Machine, Way, policy};
+        let ram = self.fitted_ram()?;
+        let machine = Machine::sized(Some(ram), self.unified, APPLE);
+        let var = |name| std::env::var(name).ok();
+        let p = policy(
+            Some(machine),
+            var("GREYCARD_REMOVE_RESIDENT").as_deref(),
+            var("GREYCARD_REMOVE_TILED").as_deref(),
+        );
+        Some(
+            Way {
+                memory: p.memory,
+                vae: p.vae,
+            }
+            .peak(MAX),
+        )
     }
 
     /// The machine's memory for a round of fills, whatever its GPU: the
@@ -237,5 +318,45 @@ mod tests {
         // A test's machine where it set one, none where it did not.
         assert_eq!(Here::of(Some(unified)), unified);
         assert_eq!(Here::of(None), Here::default());
+    }
+
+    /// The open frame's learned pair goes before a removal that would not
+    /// fit beside it: the owner's 102 MP frame on a 24 GB Mac, the shelf
+    /// full or empty. With room for both it stays, as it does where there
+    /// is none to let go.
+    #[test]
+    fn a_learned_pair_goes_only_where_a_removal_does_not_fit_beside_it() {
+        use crate::memory::{Beside, Gpu, Uses};
+        let here = |gib: u64| Here {
+            ram: Some(gib * G),
+            unified: Some(true),
+        };
+        let goes = |gib: u64, px: u64, shelf: u64, pair: u64| {
+            let beside = Beside::of(gib * G, px, Gpu::Unified, Uses::NONE, shelf, shelf);
+            pair_goes(pair, beside, here(gib).removal_peak().expect("unified"))
+        };
+        let (large, small) = (8736 * 11648, 6000 * 4000);
+        for shelf in [0, 329 * G / 100] {
+            assert!(goes(24, large, shelf, 24 * large), "{shelf}");
+        }
+        assert!(!goes(24, large, 0, 0), "no pair");
+        assert!(!goes(24, small, 0, 24 * small));
+        assert!(!goes(64, large, 4 * G, 24 * large));
+        // To the byte.
+        let beside = Beside {
+            room: 12 * G,
+            during: G,
+            need: G,
+            shelf: 0,
+        };
+        assert!(!pair_goes(2 * G, beside, 9 * G));
+        assert!(pair_goes(2 * G + 1, beside, 9 * G));
+        // On a card the way is not fitted, and nothing is asked.
+        let card = Here {
+            unified: Some(false),
+            ..here(24)
+        };
+        assert_eq!(card.removal_peak(), None);
+        assert_eq!(card.or_by(None), card);
     }
 }

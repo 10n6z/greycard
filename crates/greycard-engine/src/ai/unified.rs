@@ -196,6 +196,22 @@ pub fn lets_go_before(left: Option<u64>, next: u64, room: Option<u64>, kept: boo
     kept && matches!((left, room), (Some(l), Some(r)) if l.saturating_add(next) > r)
 }
 
+/// Whether a removal run in `way`, of `next` bytes at its peak, wants
+/// ONNX Runtime's WebGPU context to itself: one session at a time, and
+/// that for want of `room`, whether fitted down to it (`lets_unet_go`) or
+/// past the room even so. Its figure holds only where each of its
+/// sessions gives back what it took, and none does while another model's
+/// lives; those load again in about a second. Never where the UNet is
+/// kept open, which would go with them, nor with room or none known.
+pub fn goes_alone(
+    way: greycard_ai::remove::Way,
+    lets_unet_go: bool,
+    next: u64,
+    room: Option<u64>,
+) -> bool {
+    !way.memory.keeps_unet() && room.is_some_and(|r| lets_unet_go || next > r)
+}
+
 /// On unified memory, where the card's free figure is never known and
 /// [`give_back_card`] lets nothing go: the remove's sessions let go at
 /// `moment` where [`unified_release`] says they are needed, with
@@ -399,8 +415,10 @@ impl Ai {
     /// still past the room: as many as cover the shortfall, no more.
     /// Where the last removal ran other graphs and what it left would
     /// not fit beside this one's ([`lets_go_before`]), every WebGPU
-    /// session goes first. Elsewhere, or with no room known, the remove
-    /// is as it was and nothing goes.
+    /// session goes first; and so where the way fitted is one session at a
+    /// time for want of room ([`goes_alone`]), since what a session lets go
+    /// is given back only once no other lives. Elsewhere, or with no room
+    /// known, the remove is as it was and nothing goes.
     pub(super) fn fit_removal(&mut self, patch: &Patch, size: usize) {
         let name = patch.name();
         let Some(remove) = self.remove.as_ref() else {
@@ -435,6 +453,7 @@ impl Ai {
         remove.fit_to(room, size);
         let way = remove.way();
         let unified = remove.fits();
+        let lets_unet_go = remove.lets_unet_go();
         #[cfg(any(test, feature = "testing"))]
         self.ways_by_test.push(way);
         if !unified {
@@ -453,6 +472,18 @@ impl Ai {
             if busy {
                 tracing::info!(
                     "fill {name}: another thread's model is running, its sessions kept; what the last removal left goes once it lets them go"
+                );
+            }
+        } else if goes_alone(way, lets_unet_go, next, room)
+            && let Some(alive) = self.context_kept()
+        {
+            tracing::info!(
+                "fill {name}: {} GiB free for it on unified memory, and {alive} open, beside which ONNX Runtime's WebGPU context would keep each of its three sessions' memory: every WebGPU session let go first",
+                gib_said(room.unwrap_or(0))
+            );
+            if self.let_go_context() {
+                tracing::info!(
+                    "fill {name}: another thread's model is running, its sessions kept: the removal holds what each of its own leaves"
                 );
             }
         }
@@ -475,6 +506,13 @@ impl Ai {
             gib_said(short),
             gib_said(bytes)
         );
+        let left = short.saturating_sub(bytes);
+        if left > 0 {
+            tracing::info!(
+                "fill {name}: {} GiB short still, with nothing more to let go: it runs all the same",
+                gib_said(left)
+            );
+        }
     }
 
     /// What keeps ONNX Runtime's one WebGPU context alive beside the
