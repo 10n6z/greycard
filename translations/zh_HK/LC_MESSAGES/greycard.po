@@ -2019,6 +2019,14 @@ msgid "Full"
 msgstr "全尺寸"
 
 # draft
+#. Export menu: makes the export larger than the picture
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+#| msgid "Enlarge {}"
+msgid "Enlarge"
+msgstr "放大{}色輪"
+
+# draft
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Pixels"
 msgstr "像素"
@@ -2117,13 +2125,13 @@ msgstr "無：直接放入輸出資料夾"
 
 # draft
 #: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Saved in {} beside each original."
-msgstr "儲存在每張原始相片旁的 {} 中。"
+msgid "Saved in {} in the Output folder."
+msgstr "儲存在輸出資料夾的 {} 中。"
 
 # draft
 #: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Saved in {} in the Output folder."
-msgstr "儲存在輸出資料夾的 {} 中。"
+msgid "Saved in {} beside each original."
+msgstr "儲存在每張原始相片旁的 {} 中。"
 
 # draft
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -2250,10 +2258,7 @@ msgid "Output folder"
 msgstr "輸出資料夾"
 
 # draft
-#. Export menu: destination next to each original
 #: crates/greycard-slint/ui/panel/deliver.slint
-#: crates/greycard-ui/src/export_menu.rs
-#: crates/greycard-ui/src/export_queue.rs
 msgid "Beside each original"
 msgstr "位於每張原始相片旁"
 
@@ -4022,8 +4027,8 @@ msgid ""
 "Fits a look per camera and picture style to its JPEGs. Groups under 20 "
 "frames borrow or are skipped."
 msgstr ""
-"依相機和相片風格，根據其 JPEG 擬合風格。不足 20 張的群組會借用其他群組的風格"
-"，或被略過。"
+"依相機和相片風格，根據其 JPEG 擬合風格。不足 20 張的群組會借用其他群組的風"
+"格，或被略過。"
 
 # draft
 #: crates/greycard-slint/ui/panel/match-sheet.slint
@@ -5836,8 +5841,8 @@ msgid ""
 "no file chooser: no desktop portal answered; install xdg-desktop-portal-gtk "
 "or zenity"
 msgstr ""
-"無法開啟檔案選擇器：沒有桌面入口程式回應；請安裝 xdg-desktop-portal-gtk 或 ze"
-"nity"
+"無法開啟檔案選擇器：沒有桌面入口程式回應；請安裝 xdg-desktop-portal-gtk 或 "
+"zenity"
 
 # draft
 #: crates/greycard-ui/src/chooser.rs
@@ -5972,6 +5977,14 @@ msgid "{format}, quality {quality}"
 msgstr "{format}，質素 {quality}"
 
 # draft
+#. Export menu: an export made larger than the picture, by 1.25x, 1.5x, or 2x
+#: crates/greycard-ui/src/export_menu.rs
+#, fuzzy
+#| msgid "Enlarge {}"
+msgid "Enlarged {}"
+msgstr "放大{}色輪"
+
+# draft
 #: crates/greycard-ui/src/export_menu.rs
 msgid "{n} px"
 msgstr "{n} px"
@@ -5983,16 +5996,16 @@ msgid "{}, next to each original"
 msgstr "{}，位於每張原始相片旁"
 
 # draft
-#. Export menu: subfolder destination inside the folder chosen
-#: crates/greycard-ui/src/export_menu.rs
-msgid "{}, in the Output folder"
-msgstr "{}，在輸出資料夾中"
-
-# draft
 #. Export menu: original/unresized output
 #: crates/greycard-ui/src/export_menu.rs
 msgid "Full size"
 msgstr "全尺寸"
+
+# draft
+#. Export menu: subfolder destination inside the folder chosen
+#: crates/greycard-ui/src/export_menu.rs
+msgid "{}, in the Output folder"
+msgstr "{}，在輸出資料夾中"
 
 # draft
 #: crates/greycard-ui/src/export_queue.rs
@@ -9633,11 +9646,6 @@ msgstr "已取消匯出"
 
 # draft
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid " beside each original"
-msgstr "，位於每張原始相片旁"
-
-# draft
-#: crates/greycard-ui/src/panel/deliver.rs
 msgid "Export to a folder"
 msgstr "匯出到資料夾"
 
@@ -11836,8 +11844,8 @@ msgid ""
 "Licenses: {}; each full text sits beside its model in the store. Asked once; "
 "Download all is also in Settings, Models."
 msgstr ""
-"授權：{}；每個模型的完整授權文字位於模型庫中的模型旁。只詢問一次；「全部下載"
-"」也可在「設定 > 模型」中找到。"
+"授權：{}；每個模型的完整授權文字位於模型庫中的模型旁。只詢問一次；「全部下"
+"載」也可在「設定 > 模型」中找到。"
 
 # draft
 #: crates/greycard-ui/src/panel/models.rs
@@ -13172,8 +13180,8 @@ msgstr "取樣時菲林已關閉；點擊中性色的部分；按 Esc 結束"
 # draft
 #: crates/greycard-ui/src/panel/viewport.rs
 msgid ""
-"defringe and Film are off while picking; zoom to 1:1 and click a fringe; "
-"Esc to finish"
+"defringe and Film are off while picking; zoom to 1:1 and click a fringe; Esc "
+"to finish"
 msgstr "取樣時去色邊和菲林已關閉；縮放到 1:1 並點擊色邊；按 Esc 結束"
 
 # draft
@@ -14402,3 +14410,7 @@ msgstr "正在檢查..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
+
+# draft
+#~ msgid " beside each original"
+#~ msgstr "，位於每張原始相片旁"

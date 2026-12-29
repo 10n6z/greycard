@@ -1864,18 +1864,14 @@ msgstr "子資料夾"
 msgid "None: directly to output folder"
 msgstr "無：直接放入輸出資料夾"
 
-#: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Saved in {} in the Output folder."
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Saved in {} beside each original."
-msgstr "儲存在每張原始相片旁的 {} 中。"
-
 # draft
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Saved in {} in the Output folder."
 msgstr "儲存在輸出資料夾的 {} 中。"
+
+#: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Saved in {} beside each original."
+msgstr "儲存在每張原始相片旁的 {} 中。"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "If it exists"
@@ -1986,18 +1982,9 @@ msgid "Output folder"
 msgstr "輸出資料夾"
 
 # draft
-#. Export menu: destination next to each original
 #: crates/greycard-slint/ui/panel/deliver.slint
-#: crates/greycard-ui/src/export_menu.rs
-#: crates/greycard-ui/src/export_queue.rs
 msgid "Beside each original"
 msgstr "位於每張原始相片旁"
-
-#: crates/greycard-slint/ui/panel/deliver.slint
-#, fuzzy
-#| msgid " beside each original"
-msgid "Beside each original"
-msgstr "，位於每張原始相片旁"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Add to queue"
@@ -5300,12 +5287,6 @@ msgid "{}, next to each original"
 msgstr "{}，位於每張原始相片旁"
 
 # draft
-#. Export menu: subfolder destination inside the folder chosen
-#: crates/greycard-ui/src/export_menu.rs
-msgid "{}, in the Output folder"
-msgstr "{}，在輸出資料夾中"
-
-# draft
 #. Export menu: original/unresized output
 #: crates/greycard-ui/src/export_menu.rs
 msgid "Full size"
@@ -5314,10 +5295,8 @@ msgstr "全尺寸"
 # draft
 #. Export menu: subfolder destination inside the folder chosen
 #: crates/greycard-ui/src/export_menu.rs
-#, fuzzy
-#| msgid "Output folder"
 msgid "{}, in the Output folder"
-msgstr "輸出資料夾"
+msgstr "{}，在輸出資料夾中"
 
 # draft
 #: crates/greycard-ui/src/export_queue.rs
@@ -11686,25 +11665,9 @@ msgstr "取樣時底片已關閉；按一下中性色的部分；按 Esc 結束"
 # draft
 #: crates/greycard-ui/src/panel/viewport.rs
 msgid ""
-"defringe and Film are off while picking; zoom to 1:1 and click a fringe; "
-"Esc to finish"
-msgstr "取樣時去除色邊和底片已關閉；縮放到 1:1 並按一下色邊；按 Esc 結束"
-
-#: crates/greycard-ui/src/panel/viewport.rs
-#, fuzzy
-#| msgid "click something neutral; Esc to finish"
-msgid "Film is off while picking; click something neutral; Esc to finish"
-msgstr "按一下中性色的部分；按 Esc 結束"
-
-#: crates/greycard-ui/src/panel/viewport.rs
-#, fuzzy
-#| msgid ""
-#| "defringe is off while picking; zoom to 1:1 and click a fringe; Esc to "
-#| "finish"
-msgid ""
 "defringe and Film are off while picking; zoom to 1:1 and click a fringe; Esc "
 "to finish"
-msgstr "取樣時去除色邊已關閉；縮放到 1:1 並按一下色邊；按 Esc 結束"
+msgstr "取樣時去除色邊和底片已關閉；縮放到 1:1 並按一下色邊；按 Esc 結束"
 
 #: crates/greycard-ui/src/panel/viewport.rs
 msgid "click something neutral; Esc to finish"

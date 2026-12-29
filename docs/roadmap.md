@@ -1481,7 +1481,7 @@ Blocked on something outside the code: a file, a hand run, an upstream answer. E
       filter's flag chips share the frame menu's verbs ("Pick",
       "Reject"): a "flag" context of their own
 - [ ] The draft catalogs (de, es, it, ja, ko, pl, pt_BR, zh_CN,
-      zh_TW) read by native speakers; each has its glossary and the
+      zh_HK, zh_TW) read by native speakers; each has its glossary and the
       choices most in doubt listed for the reader. Spanish first in
       doubt: "sección" for a section of the develop panel, where a
       reader expected "herramienta" (a tester, 2026-12-02); changed
