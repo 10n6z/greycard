@@ -7,6 +7,7 @@ design note behind it.
 
 ### Interface
 
+- The keys for Pick, Reject, and Unflag can be changed in Settings > Keys, and their Shift forms follow. Thanks to @cyberspeck (PR 1142, [§1117](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1117-rebindable-flag-keys.md))!
 - **Alt** plus wheel or mouse side buttons steps frames in Develop too, and stays in Develop ([§1012](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1012-alts-frame-step-in-develop.md)).
 - Double-clicking a thumbnail in Library's filmstrip opens the photo in the Loupe or Develop, as the grid's setting says. Thanks to @alanqchen (PR 878, [§1022](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1022-a-double-click-in-the-filmstrip.md))!
 - A learned shape still being found shows a throbber in its row, and masks made for other frames after a paste show as a job. Thanks to @TobiasGrothmann (PR 750, [§1020](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1020-a-mask-that-is-not-made-yet.md))!
@@ -19,6 +20,8 @@ design note behind it.
 
 ### Develop
 
+- Film gains Kodak Vision 2383 and 2393 prints and Vision3 200T and 500T, with their tungsten and projector lights. Thanks to @ToSMaverick (PR 1118, [§1113](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1113-k75p-and-t-illuminants.md))!
+- Camera match in This folder fits Fujifilm looks from X RAW Studio JPEGs saved beside the raws. Thanks to @fmontagut (PR 1102, [§1112](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1112-external-jpeg-camera-match.md))!
 - A Best or Fast fill of a large hole borrows fine detail from round it, so it looks less soft on large raws ([§1109](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1109-a-best-fills-borrowed-detail.md)).
 - On 12 cores, the move into the working space with a camera profile takes a tenth less time. Thanks to @Ragua1 (PR 1134, [§1102](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1102-one-pass-into-the-working-space.md))!
 - On Windows with an Intel NPU, the learned denoiser runs on the NPU where that is quicker, once Intel's OpenVINO provider is downloaded from the offer. Thanks to @MarkoG21 (PR 791, [§1011](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1011-the-learned-denoiser-on-an-intel-npu.md))!
@@ -62,6 +65,7 @@ design note behind it.
 
 ### Export
 
+- The Export menu can enlarge an export 1.25, 1.5, or 2 times its full size, up to 200 megapixels. Thanks to @Ragua1 (PR 1123, [§1116](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1116-enlarging-in-the-export.md))!
 - Exports of pictures with strong colors finish faster: six raws with Saturation up take 14% less time. Thanks to @Ragua1 (PR 1138, [§1105](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1105-the-gamut-edge-by-a-secant.md))!
 - An export cut short by a quit, a crash, or a full disk no longer leaves a damaged file under its final name. Thanks to @Bokehlicious (PR 868, [§1021](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1021-an-export-lands-whole.md))!
 - `{title}` in an export's Name writes the frame's title, or the original file name for a frame without one. Thanks to @julianajuliano (PR 922, [§1045](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1045-a-title-naming-token.md))!
@@ -100,6 +104,8 @@ design note behind it.
 
 ### Develop
 
+- A deleted Quick Brush mask comes back on Undo with the size, feather, and opacity it was last set to. Thanks to @Bokehlicious (PR 1114)!
+- A grey picture with a grey profile, such as a Gray Gamma 2.2 export, opens with its own tones; its previews are made again. Thanks to @Ragua1 (PR 1144, [§1115](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1115-grey-profile-read.md))!
 - On a Mac short of memory, a Best fill lets go of more before it runs, so a large raw should no longer push the machine into swap ([§1111](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1111-a-fill-short-of-shared-memory.md)).
 - Showing the Original with \\ or in the split view now keeps its true colors when the edit uses a DCP camera profile (issue 843).
 - With Film on, Auto white balance, the Neutral dropper, and Defringe's Pick hue read the picture from before the film. Thanks to @Bokehlicious (PR 1112, [§1106](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1106-white-balance-under-a-film.md))!

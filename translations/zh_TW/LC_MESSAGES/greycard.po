@@ -1773,6 +1773,13 @@ msgstr "長邊"
 msgid "Full"
 msgstr "全尺寸"
 
+#. Export menu: makes the export larger than the picture
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+#| msgid "Enlarge {}"
+msgid "Enlarge"
+msgstr "放大{}色輪"
+
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Pixels"
 msgstr "像素"
@@ -5273,6 +5280,13 @@ msgstr[0] "；{n} 張相機 JPEG 在其 RAW 檔案刪除時留在原處（{name}
 #: crates/greycard-ui/src/export_menu.rs
 msgid "{format}, quality {quality}"
 msgstr "{format}，品質 {quality}"
+
+#. Export menu: an export made larger than the picture, by 1.25x, 1.5x, or 2x
+#: crates/greycard-ui/src/export_menu.rs
+#, fuzzy
+#| msgid "Enlarge {}"
+msgid "Enlarged {}"
+msgstr "放大{}色輪"
 
 # draft
 #: crates/greycard-ui/src/export_menu.rs

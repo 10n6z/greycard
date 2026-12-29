@@ -106,9 +106,6 @@ What we mean to build, in no order within a theme.
       13 ΔE00 from its preview without it (§808). An Oppo's linear
       DNG, likely a gain table with no tone curve as a Galaxy's is
       (§839), wants checking on a file (issue 222)
-- [ ] A picture with a grey ICC profile read by its curve, not as
-      sRGB: it changes how such pictures already in a library develop
-      (§751)
 - [ ] A toned monochrome look (sepia, a split tone) passing a
       saturated color's part outside sRGB with its color, as a grey
       look did: told by its output varying little at one luminance;
@@ -126,10 +123,9 @@ What we mean to build, in no order within a theme.
       by a clean-room decoder from someone who has not read the DNG
       SDK's source, each fact's source written down; until then `.cube`
       is the way in (issue 334)
-- [ ] Fit this camera's look from a JPEG beside the raw (a maker's
-      desktop render such as X RAW Studio, Digital Photo Professional,
-      or NX Studio) as well as the embedded one, checked against an
-      embedded JPEG first (pixls 61420, 2026-12-20; issue 1059)
+- [ ] Fit this camera's look from a JPEG beside the raw for makers
+      other than Fujifilm (Digital Photo Professional, NX Studio);
+      X RAW Studio's are in (§1112; pixls 61420, issue 1059)
 
 ### Raw development: cameras, lenses, and image quality
 

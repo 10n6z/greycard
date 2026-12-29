@@ -1176,8 +1176,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       denoiser's kept results (linear DNGs, up to 8 GB), saved masks,
       and fills, each with what it holds and a Clear; a tester asked
       for the denoiser's to go after an export (pixls)
-- [ ] The pick, reject, and unflag keys rebindable in Settings >
-      Keys, their Shift forms following (discussion 59, 2026-11-28)
 - [ ] A key that opens the next section in Develop, and one that jumps
       to a section by name, such as Light or Curves (issue 535)
 - [ ] The grid's subfolder tiles sized to their labels, not half a
@@ -2685,8 +2683,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A lossless JPEG XL too big for memory is begun anyway (13
       times the pixels, 7 GB at 102 MP): refuse it, which needs
       words, or encode in strips (§1053)
-- [ ] A grey profile on a PNG, TIFF, or JPEG XL is read as sRGB's
-      curve (§1053)
 - [ ] A JPEG XL's Format row is two rows of three in the export menu
       and Settings, not yet seen on a screen (§1053)
 - [ ] A cjxl effort 9 lossless file that names no level can be

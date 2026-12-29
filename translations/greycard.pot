@@ -1670,6 +1670,11 @@ msgstr ""
 msgid "Full"
 msgstr ""
 
+#. Export menu: makes the export larger than the picture
+#: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Enlarge"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Pixels"
 msgstr ""
@@ -4918,6 +4923,11 @@ msgstr[1] ""
 #. Export menu: format and quality
 #: crates/greycard-ui/src/export_menu.rs
 msgid "{format}, quality {quality}"
+msgstr ""
+
+#. Export menu: an export made larger than the picture, by 1.25x, 1.5x, or 2x
+#: crates/greycard-ui/src/export_menu.rs
+msgid "Enlarged {}"
 msgstr ""
 
 #: crates/greycard-ui/src/export_menu.rs
