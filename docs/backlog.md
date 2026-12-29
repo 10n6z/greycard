@@ -306,6 +306,13 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Facial skin, then Eyes and Eyebrows, looked for on each face up
       close as Iris and Lips are, so a group photo's faces leave out
       eyes, brows, and lips (issue 1143)
+- [ ] AI masks found on one neutral picture whatever the edit,
+      brightened when it is dark, white balance as shot, no curves or
+      look, so an edit does not change them; measured first, People on
+      dark photos to begin with (discussion 1153)
+- [ ] Find AI masks for the selected photos when asked, a mark on photos
+      whose masks are missing or out of date, and later a setting to
+      find them only then and a choice at export (issue 1152)
 
 ### Develop tools and film
 
@@ -786,8 +793,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       as ReeStack's "In focus: 18–53 (of 1–79)", for picking the frames
       to merge (issue 508)
 - [ ] A second frame laid over the picture with a blend mode and
-      opacity, as darktable's composite and Snapseed's Double Exposure
-      (pixls 61420, 2026-12-18)
+      opacity, as darktable's composite and Snapseed's Double Exposure;
+      or several, each with its own mode (Add, Average, Lighten,
+      Darken) and place, keeping its own edit (pixls 61420, issue 1149)
 
 ### Export and interop with other apps
 
@@ -896,6 +904,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       (PR 908, 2026-12-28)
 - [ ] A text and a PNG watermark on one export, each with its own
       place, size, margin, and opacity (issue 1126, 2026-12-28)
+- [ ] The event typed once at import: an Event field and an {event}
+      token for Folders and Name, then kept with the photo as IPTC's
+      Event Name, for an export's name too, and written into exports
+      only when asked (issue 1150)
 
 ### Speed and memory
 
@@ -1043,6 +1055,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       test's own writing through greycard export, over the whole range
       of each Light slider, and holds the 16-bit results to kept ones on
       Linux (PR 1096)
+- [ ] greycard does not start on some Macs with OpenCore Legacy Patcher:
+      wgpu 30 asks for Metal shader language 3.2 by the macOS version
+      and the patched compiler stops at 3.1; a patched wgpu-hal that
+      steps down, until a release has wgpu PR 10725 (issue 1151)
 
 ### The interface
 
@@ -1293,6 +1309,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A film chosen and then switched off has no reset arrow until Film
       is on again; Reset to Original still clears it (a review,
       2026-12-28)
+- [ ] The color grading wheels drawn more saturated, so the hues are
+      easier to tell apart, with the tint's ring and the Hue sliders'
+      tracks to match (issue 1155)
+- [ ] A held key on a click of a section's title: one folds every
+      section of the tab, another all but the one clicked; beside the
+      menu's Fold all (issue 913)
 
 ## Leftovers
 
