@@ -20,6 +20,63 @@ thread_local! {
         const { RefCell::new(None) };
 }
 
+/// A look folder of the test's own under the build folder, with the
+/// window's looks off its thread, and both put back as it goes.
+pub(crate) struct LooksHere(pub(crate) Scratch);
+
+impl LooksHere {
+    pub(crate) fn new(what: &str) -> LooksHere {
+        let at = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/scratch")
+            .join(format!("looks-{what}-{}", std::process::id()));
+        std::fs::create_dir_all(at.join("looks")).unwrap();
+        let here = LooksHere(Scratch::at(at));
+        LOOK_STORE.with(|s| *s.borrow_mut() = Some(here.dir()));
+        crate::panel::assets::OFF_THREAD.set(true);
+        here
+    }
+
+    pub(crate) fn dir(&self) -> std::path::PathBuf {
+        self.0.join("looks")
+    }
+
+    pub(crate) fn put(&self, name: &str) {
+        let path = self.dir().join(format!("{name}.cube"));
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(
+            path,
+            "LUT_3D_SIZE 2\n".to_string() + &"0.5 0.5 0.5\n".repeat(8),
+        )
+        .unwrap();
+    }
+
+    /// Until the walk asked has another listing than `than` held; its
+    /// answer is then taken in as the event loop would.
+    pub(crate) fn come(&self, state: &Rc<Shared>, app: &App, than: u64) {
+        let since = std::time::Instant::now();
+        while greycard_edit_io::looks::held_in(&self.dir()).is_none_or(|l| l.generation == than) {
+            assert!(since.elapsed().as_secs() < 60, "no listing came");
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        crate::panel::assets::looks_came(&mut state.borrow_mut(), app);
+    }
+
+    /// Until a walk begun after `asked` is done.
+    pub(crate) fn walked(&self, asked: std::time::Instant) {
+        while !greycard_edit_io::looks::walked_since(&self.dir(), asked) {
+            assert!(asked.elapsed().as_secs() < 60, "no walk came");
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
+}
+
+impl Drop for LooksHere {
+    fn drop(&mut self) {
+        crate::panel::assets::OFF_THREAD.set(false);
+        LOOK_STORE.with(|s| *s.borrow_mut() = None);
+    }
+}
+
 /// The windows a test's thread has shown, hidden as the thread ends.
 /// A shown window is held by the backend, and with it every callback
 /// and the state and worker they hold, so none would drop: each

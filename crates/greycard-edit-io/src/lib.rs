@@ -6,6 +6,7 @@
 //! [`Stores`]. The edit itself, its sidecar, and its migrations are
 //! `greycard-edit`'s; this crate reads files into them.
 
+pub mod disk;
 pub mod geotag;
 pub mod gpx;
 pub mod key;

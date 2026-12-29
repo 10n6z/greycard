@@ -1795,6 +1795,66 @@ fn run_looks(queue: &std::sync::Mutex<LookQueue>, mut pass: impl FnMut(Wanted)) 
     }
 }
 
+/// Run `work` on a thread named `name`, and hand what it made to `land`
+/// on the window's: for the looks' files, on a share that may hang. A
+/// test runs both here and now, unless it says otherwise
+/// ([`OFF_THREAD`]) and lands them itself ([`land_next`]). The error is
+/// a thread that would not start, and nothing was done.
+pub(crate) fn off_thread<T: Send + 'static>(
+    st: &mut State,
+    app: &App,
+    name: &'static str,
+    work: impl FnOnce() -> T + Send + 'static,
+    land: impl FnOnce(&mut State, &App, T) + Send + 'static,
+) -> std::io::Result<()> {
+    if asked_at_once() {
+        land(st, app, work());
+        return Ok(());
+    }
+    #[cfg(test)]
+    let hand_over = {
+        let to = LANDINGS.with(|(to, _)| to.clone());
+        move |landing: Landing| drop(to.send(landing))
+    };
+    #[cfg(not(test))]
+    let hand_over = {
+        let weak = app.as_weak();
+        move |landing: Landing| {
+            let _ = weak.upgrade_in_event_loop(|app| {
+                if let Some(state) = STATE.with(|s| s.borrow().clone()) {
+                    landing(&mut state.borrow_mut(), &app);
+                }
+            });
+        }
+    };
+    std::thread::Builder::new()
+        .name(name.into())
+        .spawn(move || {
+            let made = work();
+            hand_over(Box::new(move |st, app| land(st, app, made)));
+        })
+        .map(drop)
+}
+
+type Landing = Box<dyn FnOnce(&mut State, &App) + Send>;
+
+#[cfg(test)]
+thread_local! {
+    /// What this test's threads have to land ([`off_thread`]).
+    static LANDINGS: (std::sync::mpsc::Sender<Landing>, std::sync::mpsc::Receiver<Landing>) =
+        std::sync::mpsc::channel();
+}
+
+/// The next of this test's threads to be done, landed as the event loop
+/// would.
+#[cfg(test)]
+pub(crate) fn land_next(state: &Rc<Shared>, app: &App) {
+    let landing = LANDINGS
+        .with(|(_, from)| from.recv_timeout(std::time::Duration::from_secs(60)))
+        .expect("a thread's answer");
+    landing(&mut state.borrow_mut(), app);
+}
+
 /// Whether a look at the look directory, or at what the keys are made
 /// under, runs on the thread that asks: in a test, unless it says
 /// otherwise ([`OFF_THREAD`]).
@@ -1977,6 +2037,85 @@ pub(crate) struct LooksKept {
     /// The start's walk of the directory is under way: nothing is known
     /// missing yet, nor the directory empty.
     pub(crate) awaiting: bool,
+    /// Every table file of the listing, those that will not read too.
+    pub(crate) files: std::sync::Arc<Vec<greycard_edit_io::looks::File>>,
+    /// Delete or Rename pressed for a look the listing has no file of.
+    asked: Option<SheetAsked>,
+}
+
+impl LooksKept {
+    /// The generation of the listing taken, 0 for none yet.
+    pub(crate) fn generation(&self) -> u64 {
+        self.from
+    }
+}
+
+/// The sheets on the chosen look.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum LookSheet {
+    Remove,
+    Rename,
+}
+
+/// A sheet asked for a look the listing held has no file of: only a walk
+/// begun since can say it has none.
+struct SheetAsked {
+    sheet: LookSheet,
+    name: String,
+    at: std::time::Instant,
+}
+
+/// How long after it was asked for a sheet may still come up by itself:
+/// later, the user is at something else.
+const SHEET_WAITS: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// The chosen look's sheet, asked for: up at once over the listing held
+/// (`open`), and the directory walked behind it for what has changed
+/// since, which the sheet then takes in (`look_remove::listed`,
+/// `look_rename::listed`). With no file of the look in the listing the
+/// walk's answer is waited for, and nothing said before it.
+pub(crate) fn look_sheet(st: &mut State, app: &App, sheet: LookSheet, name: &str) {
+    if crate::panel::look_remove::has_files(st, name) {
+        open_look_sheet(st, app, sheet, name);
+    } else {
+        st.develop.looks_kept.asked = Some(SheetAsked {
+            sheet,
+            name: name.to_string(),
+            at: std::time::Instant::now(),
+        });
+    }
+    looks_wanted(st, app);
+}
+
+fn open_look_sheet(st: &mut State, app: &App, sheet: LookSheet, name: &str) {
+    match sheet {
+        LookSheet::Remove => crate::panel::look_remove::open(st, app, name),
+        LookSheet::Rename => crate::panel::look_rename::open(st, app, name),
+    }
+}
+
+/// A walk is over: the sheet waiting for it ([`look_sheet`]) comes up,
+/// or the look is said to have no file. A walk from before it was asked
+/// for has only the first to say.
+fn look_sheet_awaited(st: &mut State, app: &App) {
+    let Some(asked) = st.develop.looks_kept.asked.take() else {
+        return;
+    };
+    if app.get_look_name() != asked.name || app.invoke_sheet_open() {
+        return;
+    }
+    if crate::panel::look_remove::has_files(st, &asked.name) {
+        if asked.at.elapsed() < SHEET_WAITS {
+            open_look_sheet(st, app, asked.sheet, &asked.name);
+        }
+    } else if crate::panel::look_remove::store()
+        .is_some_and(|dir| greycard_edit_io::looks::walked_since(&dir, asked.at))
+    {
+        // Says that there is none.
+        open_look_sheet(st, app, asked.sheet, &asked.name);
+    } else {
+        st.develop.looks_kept.asked = Some(asked);
+    }
 }
 
 /// The panel's looks replaced by `listing`, and the chosen table asked
@@ -1985,10 +2124,10 @@ pub(crate) struct LooksKept {
 /// again for a table it holds.
 fn set_looks(st: &mut State, listing: &greycard_edit_io::looks::Listing) {
     st.develop.looks = listing.entries.to_vec();
-    st.develop.looks_kept = LooksKept {
-        from: listing.generation,
-        awaiting: false,
-    };
+    let kept = &mut st.develop.looks_kept;
+    kept.from = listing.generation;
+    kept.awaiting = false;
+    kept.files = listing.files.clone();
     st.develop.look_for = None;
 }
 
@@ -2004,25 +2143,32 @@ pub(crate) fn take_looks(st: &mut State) -> bool {
     held.is_some()
 }
 
+/// The editor has itself changed the look directory (a look renamed or
+/// deleted): the list shows it at once, with nothing walked here, the
+/// chosen table is asked for again, and the directory is walked behind
+/// it for whatever else has changed.
+pub(crate) fn looks_changed(
+    st: &mut State,
+    app: &App,
+    store: &Path,
+    made: &[(PathBuf, PathBuf)],
+    gone: &[PathBuf],
+) {
+    greycard_edit_io::looks::changed_in(store, made, gone);
+    take_looks(st);
+    st.develop.look_for = None;
+    show_looks_again(st, app);
+    crate::edited::looks_moved(st);
+    looks_wanted(st, app);
+    app.window().request_redraw();
+}
+
 /// The look directory walked on this thread, and its listing taken: for
-/// a step that acts on the files as they are now (Delete, Rename, a
-/// fit's end), never for showing the list.
+/// a capture, which waits for its picture, and a test's setup.
 pub(crate) fn looks_now(st: &mut State) {
     match crate::panel::look_remove::store() {
         Some(dir) => set_looks(st, &greycard_edit_io::looks::refresh_in(&dir)),
         None => st.develop.looks.clear(),
-    }
-}
-
-/// [`looks_now`] as a sheet opens on the chosen look: a listing other
-/// than the one on show is shown, and the keys asked after, here. The
-/// next walk finds it held already, and would say nothing of it.
-pub(crate) fn looks_for_sheet(st: &mut State, app: &App) {
-    let was = (st.develop.looks_kept.from, st.develop.looks_kept.awaiting);
-    looks_now(st);
-    if was != (st.develop.looks_kept.from, false) {
-        show_looks_again(st, app);
-        crate::edited::looks_moved(st);
     }
 }
 
@@ -2074,7 +2220,11 @@ pub(crate) fn looks_came(st: &mut State, app: &App) {
         // A table put there or replaced by hand is the edits' that name
         // it.
         crate::edited::looks_moved(st);
+        crate::panel::look_remove::listed(st, app);
+        crate::panel::look_rename::listed(st, app);
+        crate::panel::camera_match::listed(st, app);
     }
+    look_sheet_awaited(st, app);
 }
 
 /// [`look_at_looks`], its answer taken at once in a test.

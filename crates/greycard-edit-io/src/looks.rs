@@ -12,12 +12,16 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use greycard_core::lut::{self, Info, Lut3d};
 use greycard_core::profile_folder::{self, BOUNDS, Bounds};
 use greycard_edit::DisplayCurve;
-use greycard_edit::look::{Entry, LookLut, LutChoice, MadeFor, entry_of, gate, is_a_name};
+use greycard_edit::look::{
+    Entry, LookLut, LutChoice, MadeFor, Place, beside, entry_of, folder_part, gate, is_a_name,
+};
+
+use crate::disk::touched;
 
 /// Where the look tables live: `$XDG_DATA_HOME/greycard/looks` when
 /// that is set, else `greycard/looks` under the platform's data
@@ -56,6 +60,7 @@ pub fn folder_of(name: &str, dir: &Path) -> Option<PathBuf> {
         return Some(dir.to_path_buf());
     };
     let inside = profile_folder::join(dir, folder)?;
+    touched();
     let real = std::fs::canonicalize(&inside).ok()?;
     let plain = profile_folder::join(&std::fs::canonicalize(dir).ok()?, folder)?;
     (real == plain).then_some(inside)
@@ -97,6 +102,7 @@ pub(crate) fn tables_in(dir: &Path, name: &str, curve: DisplayCurve) -> Vec<Path
 
 /// [`path_for`] in the directory `dir`, the name already checked.
 fn path_in(dir: &Path, name: &str) -> PathBuf {
+    touched();
     let mut first = None;
     for extension in lut::EXTENSIONS {
         let path = file_in(dir, name, &format!(".{extension}"));
@@ -203,24 +209,52 @@ pub fn list() -> Vec<Entry> {
 
 /// [`list`] in the look directory `dir`.
 pub fn list_in(dir: &Path) -> Vec<Entry> {
-    read_in(dir).0
+    walk_in(dir).0
 }
 
-/// A table file as a walk found it: its length and its clock.
-type Stamp = (PathBuf, u64, Option<SystemTime>);
+/// A table file as a walk found it, one that will not read included.
+#[derive(Clone, Debug, PartialEq)]
+pub struct File {
+    /// Its path under the look directory without the extension, so a
+    /// variant's with its curve.
+    pub name: String,
+    pub path: PathBuf,
+    len: u64,
+    clock: Option<SystemTime>,
+}
 
-/// [`list_in`], and every table file's length and clock, those that
-/// will not read included.
-fn read_in(dir: &Path) -> (Vec<Entry>, Vec<Stamp>) {
+/// The looks of [`list_in`], and every table file they were read from.
+/// Nothing is held or waited for: a rename or a fit on a thread of its
+/// own reads the directory as it is now with it.
+pub fn walk_in(dir: &Path) -> (Vec<Entry>, Vec<File>) {
     let found = files_in(dir);
     let mut out: Vec<Entry> = Vec::new();
-    let mut stamps = Vec::new();
+    let mut files = Vec::new();
+    // Whether each folder met is the look directory's own ([`folder_of`]).
+    let mut own: HashMap<Option<&str>, bool> = HashMap::new();
     for (name, path) in &found {
-        let Some((len, stamp, info)) = header(path) else {
+        let link = std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink());
+        let Some((len, clock, info)) = header(path) else {
             continue;
         };
-        stamps.push((path.clone(), len, stamp));
-        out.extend(info.map(|info| entry_of(name, path.clone(), info)));
+        files.push(File {
+            name: name.clone(),
+            path: path.clone(),
+            len,
+            clock,
+        });
+        let own = *own
+            .entry(folder_part(name))
+            .or_insert_with(|| folder_of(name, dir).is_some());
+        let place = match (own, link) {
+            (false, _) => Place::Elsewhere,
+            (true, true) => Place::Link,
+            (true, false) => Place::Own,
+        };
+        out.extend(info.map(|info| Entry {
+            place,
+            ..entry_of(name, path.clone(), info)
+        }));
     }
     // The headers of files that have gone are let go, so what is kept
     // is never more than one listing's worth.
@@ -228,8 +262,15 @@ fn read_in(dir: &Path) -> (Vec<Entry>, Vec<Stamp>) {
         let listed: HashSet<&Path> = found.iter().map(|(_, path)| path.as_path()).collect();
         headers.retain(|path, _| !path.starts_with(dir) || listed.contains(path.as_path()));
     }
-    out.sort_by_cached_key(|e| e.name.to_lowercase());
-    (out, stamps)
+    in_order(&mut out, &mut files);
+    (out, files)
+}
+
+/// The looks by name, case aside, a look's tables by their files' names;
+/// and the files by their paths.
+fn in_order(entries: &mut [Entry], files: &mut [File]) {
+    entries.sort_by_cached_key(|e| (e.name.to_lowercase(), e.path.clone()));
+    files.sort_by(|a, b| a.path.cmp(&b.path));
 }
 
 /// The directory's looks as last walked, kept for the window to show
@@ -242,12 +283,19 @@ pub struct Listing {
     /// whether to show the list, and read the chosen table, again.
     pub generation: u64,
     pub entries: Arc<Vec<Entry>>,
+    pub files: Arc<Vec<File>>,
 }
 
-/// A listing and the files it was made from.
+/// What is held of a directory.
+#[derive(Default)]
 struct Held {
-    listing: Listing,
-    stamps: Vec<Stamp>,
+    /// `None` until the first walk of it is done.
+    listing: Option<Listing>,
+    /// When the walk that ended last began.
+    walked: Option<Instant>,
+    /// How many changes of ours it has had ([`changed_in`]): a walk that
+    /// began before one is made again.
+    changes: u64,
 }
 
 /// The listing of each directory walked: in the editor, the one
@@ -273,7 +321,71 @@ pub fn walks_here() -> usize {
 /// the first [`refresh_in`] of it is done.
 pub fn held_in(dir: &Path) -> Option<Listing> {
     let held = HELD.lock().ok()?;
-    held.get(dir).map(|h| h.listing.clone())
+    held.get(dir)?.listing.clone()
+}
+
+/// Whether a walk of `dir` begun after `asked` is done, so what is held
+/// says what was there then. Never a walk.
+pub fn walked_since(dir: &Path, asked: Instant) -> bool {
+    HELD.lock().is_ok_and(|held| {
+        held.get(dir)
+            .and_then(|h| h.walked)
+            .is_some_and(|began| began >= asked)
+    })
+}
+
+/// The editor has itself changed `dir`: each file of `made` is there
+/// under its second name too, and those of `gone` are not there. The
+/// listing held says so at once, with nothing read, and a walk out
+/// since before cannot bring back what is gone: it is made again before
+/// it is held.
+pub fn changed_in(dir: &Path, made: &[(PathBuf, PathBuf)], gone: &[PathBuf]) {
+    let mut held = HELD.lock().unwrap_or_else(|e| e.into_inner());
+    let held = held.entry(dir.to_path_buf()).or_default();
+    held.changes += 1;
+    let Some(listing) = &mut held.listing else {
+        return;
+    };
+    let mut entries = listing.entries.to_vec();
+    let mut files = listing.files.to_vec();
+    for (from, to) in made {
+        let Some(stem) = to.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        if files.iter().any(|f| f.path == *to) {
+            continue;
+        }
+        if let Some(f) = files.iter().find(|f| f.path == *from).cloned() {
+            files.push(File {
+                name: beside(&f.name, stem),
+                path: to.clone(),
+                ..f
+            });
+        }
+        if let Some(e) = entries.iter().find(|e| e.path == *from).cloned() {
+            let bare = e
+                .variant
+                .and_then(|c| stem.strip_suffix(&format!(".{}", c.key())))
+                .unwrap_or(stem);
+            entries.push(Entry {
+                name: beside(&e.name, bare),
+                path: to.clone(),
+                ..e
+            });
+        }
+    }
+    entries.retain(|e| !gone.contains(&e.path));
+    files.retain(|f| !gone.contains(&f.path));
+    in_order(&mut entries, &mut files);
+    *listing = Listing {
+        generation: next_generation(),
+        entries: Arc::new(entries),
+        files: Arc::new(files),
+    };
+}
+
+fn next_generation() -> u64 {
+    GENERATION.fetch_add(1, Ordering::Relaxed) + 1
 }
 
 /// The directory `dir` walked and its listing held. One that finds
@@ -285,31 +397,94 @@ pub fn held_in(dir: &Path) -> Option<Listing> {
 /// file would be looked at anyway, and with its header kept that look
 /// is all a file costs.
 pub fn refresh_in(dir: &Path) -> Listing {
+    #[cfg(any(test, feature = "testing"))]
+    stall::never_here(dir);
     let _turn = WALKING.lock().unwrap_or_else(|e| e.into_inner());
-    let started = std::time::Instant::now();
-    // Walked with the held listing let go of, so [`held_in`] never
-    // waits on a disk.
-    let (entries, stamps) = read_in(dir);
-    let mut held = HELD.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(h) = held.get(dir)
-        && h.stamps == stamps
-        && *h.listing.entries == entries
-    {
-        return h.listing.clone();
+    loop {
+        let started = Instant::now();
+        let changes = held_mut(|held| held.get(dir).map_or(0, |h| h.changes));
+        #[cfg(any(test, feature = "testing"))]
+        stall::wait(dir);
+        // Walked with the held listing let go of, so [`held_in`] never
+        // waits on a disk.
+        let (entries, files) = walk_in(dir);
+        let kept = held_mut(|held| {
+            let held = held.entry(dir.to_path_buf()).or_default();
+            // Changed by the editor since the walk began: what it found
+            // may be from before.
+            if held.changes != changes {
+                return None;
+            }
+            held.walked = Some(started);
+            if let Some(l) = &held.listing
+                && *l.files == files
+                && *l.entries == entries
+            {
+                return Some(l.clone());
+            }
+            log::info!("looks: {} read in {:.0?}", entries.len(), started.elapsed());
+            let listing = Listing {
+                generation: next_generation(),
+                entries: Arc::new(entries),
+                files: Arc::new(files),
+            };
+            held.listing = Some(listing.clone());
+            Some(listing)
+        });
+        if let Some(listing) = kept {
+            return listing;
+        }
     }
-    log::info!("looks: {} read in {:.0?}", entries.len(), started.elapsed());
-    let listing = Listing {
-        generation: GENERATION.fetch_add(1, Ordering::Relaxed) + 1,
-        entries: Arc::new(entries),
-    };
-    held.insert(
-        dir.to_path_buf(),
-        Held {
-            listing: listing.clone(),
-            stamps,
-        },
-    );
-    listing
+}
+
+fn held_mut<T>(with: impl FnOnce(&mut HashMap<PathBuf, Held>) -> T) -> T {
+    with(&mut HELD.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
+/// A walk that does not return, for a test: a share that hangs.
+#[cfg(any(test, feature = "testing"))]
+pub mod stall {
+    use super::*;
+    use std::sync::Condvar;
+    use std::thread::ThreadId;
+
+    /// The directories whose walks wait, and the thread that has them
+    /// wait: the test's window.
+    static STALLED: Mutex<Vec<(PathBuf, ThreadId)>> = Mutex::new(Vec::new());
+    static MOVED: Condvar = Condvar::new();
+
+    /// While it is held, a walk of the directory waits after it has
+    /// begun, and one asked of this thread panics.
+    pub struct Stall(PathBuf);
+
+    pub fn walks_of(dir: &Path) -> Stall {
+        lock().push((dir.to_path_buf(), std::thread::current().id()));
+        Stall(dir.to_path_buf())
+    }
+
+    impl Drop for Stall {
+        fn drop(&mut self) {
+            lock().retain(|(dir, _)| *dir != self.0);
+            MOVED.notify_all();
+        }
+    }
+
+    fn lock() -> std::sync::MutexGuard<'static, Vec<(PathBuf, ThreadId)>> {
+        STALLED.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub(super) fn never_here(dir: &Path) {
+        let here = std::thread::current().id();
+        let asked = lock().iter().any(|(d, t)| d == dir && *t == here);
+        assert!(!asked, "a walk that hangs, on the window's thread");
+    }
+
+    pub(super) fn wait(dir: &Path) {
+        let mut stalled = lock();
+        while stalled.iter().any(|(d, _)| d == dir) {
+            stalled = MOVED.wait(stalled).unwrap_or_else(|e| e.into_inner());
+        }
+    }
 }
 
 /// Every look file under `dir`, those that will not read included, by
@@ -323,6 +498,7 @@ pub fn files_in(dir: &Path) -> Vec<(String, PathBuf)> {
 
 fn files_within(dir: &Path, bounds: Bounds) -> Vec<(String, PathBuf)> {
     WALKS.with(|w| w.set(w.get() + 1));
+    touched();
     let kind = profile_folder::Kind {
         extensions: &lut::EXTENSIONS,
         what: "looks",
@@ -367,6 +543,7 @@ pub fn info(path: &Path) -> Option<Info> {
 /// [`info`] with the length and the clock the file has now; `None` for
 /// what is no file.
 fn header(path: &Path) -> Option<(u64, Option<SystemTime>, Option<Info>)> {
+    touched();
     let meta = std::fs::metadata(path).ok().filter(|m| m.is_file())?;
     let (len, stamp) = (meta.len(), meta.modified().ok());
     let settled = stamp
@@ -424,6 +601,7 @@ static CACHE: LazyLock<Mutex<HashMap<PathBuf, Cached>>> =
 /// A file that is missing, or that will not read, is remembered as
 /// such, so the warning is said once rather than on every develop.
 pub fn load(path: &Path) -> Option<Arc<Lut3d>> {
+    touched();
     let stamped = match std::fs::metadata(path) {
         // A pipe or a device an edit names is no table, and is never
         // opened: reading one may never end.
@@ -869,5 +1047,68 @@ mod tests {
         assert_eq!(refresh_in(&dir).generation, gone.generation);
         std::fs::rename(&away, &dir).unwrap();
         assert_eq!(names(&refresh_in(&dir)), ["Film/Two"]);
+    }
+
+    /// A rename or a removal of ours is in the listing held at once, by
+    /// its names and nothing read; the walk after it agrees, and one that
+    /// was out since before does not bring the old name back.
+    #[test]
+    fn a_change_of_ours_is_held_at_once_and_an_older_walk_does_not_undo_it() {
+        let scratch = greycard_core::testing::Scratch::new("looks-changed");
+        let dir = scratch.join("looks");
+        let film = dir.join("Film");
+        std::fs::create_dir_all(&film).unwrap();
+        let cube = |file: &str, comment: &str| {
+            let path = film.join(file);
+            std::fs::write(&path, format!("{comment}{}", flat_cube([0.5; 3]))).unwrap();
+            path
+        };
+        let own = cube("Neon.cube", "");
+        let agx = cube("Neon.agx.cube", "# display_curve: agx\n");
+        cube("Mono.cube", "");
+        cube("Broken.cube", "LUT_3D_SIZE none\n");
+        let names = |l: &Listing| -> Vec<(String, bool)> {
+            l.entries
+                .iter()
+                .map(|e| (e.name.clone(), e.variant.is_some()))
+                .collect()
+        };
+        let first = refresh_in(&dir);
+        assert_eq!(first.files.len(), 4, "the one that will not read too");
+
+        // Out since before the rename.
+        let stalled = stall::walks_of(&dir);
+        let walk = std::thread::spawn({
+            let dir = dir.clone();
+            move || refresh_in(&dir)
+        });
+        let made = [
+            (own.clone(), film.join("Glow.cube")),
+            (agx.clone(), film.join("Glow.agx.cube")),
+        ];
+        for (from, to) in &made {
+            greycard_core::testing::rename_retry(from, to);
+        }
+        let touches = crate::disk::touches_here();
+        changed_in(&dir, &made, &[own, agx]);
+        let held = held_in(&dir).unwrap();
+        assert_eq!(crate::disk::touches_here(), touches);
+        assert_ne!(held.generation, first.generation);
+        let want = [
+            ("Film/Glow".to_string(), true),
+            ("Film/Glow".to_string(), false),
+            ("Film/Mono".to_string(), false),
+        ];
+        let mut got = names(&held);
+        got.sort_by_key(|(name, variant)| (name.clone(), !variant));
+        assert_eq!(got, want);
+        assert!(held.files.iter().any(|f| f.name == "Film/Glow.agx"));
+        drop(stalled);
+        let walked = walk.join().unwrap();
+        assert_eq!(*walked.entries, *held.entries);
+        // A hard link or a rename keeps the file's length and clock, so
+        // the walk finds nothing newer to show.
+        assert_eq!(walked.generation, held.generation);
+        assert_eq!(held_in(&dir).unwrap().generation, held.generation);
     }
 }
