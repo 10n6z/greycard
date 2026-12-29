@@ -22,6 +22,7 @@ use greycard_edit::look::{
 };
 
 use crate::disk::touched;
+use crate::kept::Files;
 
 /// Where the look tables live: `$XDG_DATA_HOME/greycard/looks` when
 /// that is set, else `greycard/looks` under the platform's data
@@ -134,6 +135,8 @@ pub(crate) fn under_in(
     if !is_a_name(name) {
         return None;
     }
+    let came_to =
+        |path: Option<PathBuf>| TABLES.named((dir.to_path_buf(), name.to_string(), curve), path);
     let with = |path: &Path, table: Arc<Lut3d>| match lut::Look::new(table, strength) {
         Ok(look) => Some(look),
         Err(e) => {
@@ -146,10 +149,14 @@ pub(crate) fn under_in(
         && let Some(table) = load(&variant)
         && MadeFor::read(&table.comments) == MadeFor::Curve(curve)
     {
-        return with(&variant, table);
+        let look = with(&variant, table);
+        came_to(look.is_some().then_some(variant));
+        return look;
     }
     let own = path_in(dir, name);
-    gate(load(&own).and_then(|t| with(&own, t)), curve)
+    let look = gate(load(&own).and_then(|t| with(&own, t)), curve);
+    came_to(look.is_some().then_some(own));
+    look
 }
 
 /// Whether the look directory has any table of this look's name,
@@ -576,79 +583,45 @@ fn header(path: &Path) -> Option<(u64, Option<SystemTime>, Option<Info>)> {
     Some((len, stamp, info))
 }
 
-/// What a path read to last time.
-enum Cached {
-    /// There was no file to read, and it has been said once.
-    Missing,
-    /// A file of this age and size read to this, or to nothing.
-    Read {
-        stamp: Option<std::time::SystemTime>,
-        len: u64,
-        table: Option<Arc<Lut3d>>,
-    },
-}
+/// How much of the tables read is kept, in bytes: a table of 64 nodes an
+/// axis, about 7 MB as a `.cube`, is 3 MB of it, so a pointer going down
+/// a list finds the last twenty read already. The newest is kept
+/// whatever its size.
+const ROOM: usize = 64 * 1024 * 1024;
 
-/// How many tables are kept at once. One edit names one, and a
-/// filmstrip of files naming different ones is the only way to reach
-/// even a handful; past this the lot is dropped rather than grown.
-const KEEP: usize = 4;
+/// A look as one is asked for: the directory, the name, the curve.
+type Asked = (PathBuf, String, DisplayCurve);
 
-static CACHE: LazyLock<Mutex<HashMap<PathBuf, Cached>>> =
-    LazyLock::new(|| Mutex::new(HashMap::new()));
+static TABLES: LazyLock<Files<Asked, Lut3d>> = LazyLock::new(|| {
+    Files::new("look", ROOM, |t: &Lut3d| {
+        std::mem::size_of_val(t.data.as_slice())
+    })
+});
 
 /// The table in a file, read once and kept until the file changes.
 ///
 /// A file that is missing, or that will not read, is remembered as
 /// such, so the warning is said once rather than on every develop.
 pub fn load(path: &Path) -> Option<Arc<Lut3d>> {
-    touched();
-    let stamped = match std::fs::metadata(path) {
-        // A pipe or a device an edit names is no table, and is never
-        // opened: reading one may never end.
-        Ok(m) if m.is_file() => Some((m.modified().ok(), m.len())),
-        _ => None,
+    TABLES.load(path, Lut3d::load)
+}
+
+/// The look [`look_under_in`] last came to for this name and curve in
+/// `dir`, at the strength asked, with nothing looked at on disk: for the
+/// window's thread. The outer `None` when it has not been read, or is no
+/// longer kept; what is kept may be from before the file changed, so the
+/// caller asks [`look_under_in`] on a thread as well.
+pub fn kept_under_in(dir: &Path, look: &LookLut, curve: DisplayCurve) -> Option<Option<lut::Look>> {
+    let Some(name) = look.acting() else {
+        return Some(None);
     };
-    let mut cache = CACHE.lock().ok()?;
-    match (cache.get(path), &stamped) {
-        (Some(Cached::Missing), None) => return None,
-        (Some(Cached::Read { stamp, len, table }), Some((now, size)))
-            if stamp == now && len == size =>
-        {
-            return table.clone();
-        }
-        _ => {}
-    }
-    if cache.len() >= KEEP {
-        cache.clear();
-    }
-    let Some((stamp, len)) = stamped else {
-        log::warn!("look {}: it is not there", path.display());
-        cache.insert(path.to_path_buf(), Cached::Missing);
-        return None;
-    };
-    let table = match Lut3d::load(path) {
-        Ok(table) => Some(Arc::new(table)),
-        Err(e) => {
-            log::warn!("look {}: {e}", path.display());
-            None
-        }
-    };
-    cache.insert(
-        path.to_path_buf(),
-        Cached::Read {
-            stamp,
-            len,
-            table: table.clone(),
-        },
-    );
-    table
+    let table = TABLES.peek(&(dir.to_path_buf(), name.to_string(), curve))?;
+    Some(table.and_then(|t| lut::Look::new(t, look.strength).ok()))
 }
 
 /// Forget what has been read, so the next develop reads it again.
 pub fn forget() {
-    if let Ok(mut cache) = CACHE.lock() {
-        cache.clear();
-    }
+    TABLES.forget();
 }
 
 #[cfg(test)]
@@ -908,10 +881,7 @@ mod tests {
         let dir = scratch("missing");
         let path = dir.join("Not Here Yet.cube");
         assert!(load(&path).is_none());
-        assert!(matches!(
-            CACHE.lock().unwrap().get(&path),
-            Some(Cached::Missing)
-        ));
+        assert_eq!(TABLES.has(&path), Some(false));
         assert!(load(&path).is_none());
         std::fs::write(&path, flat_cube([0.5, 0.5, 0.5])).unwrap();
         assert!(load(&path).is_some());
@@ -994,7 +964,7 @@ mod tests {
         assert_eq!(listed[0].size, 2);
         // A header read keeps nothing: the table is only built for the
         // one that is chosen.
-        assert!(!CACHE.lock().unwrap().contains_key(&listed[0].path));
+        assert!(TABLES.has(&listed[0].path).is_none());
     }
 
     /// The listing held: none before the first walk, the same one while

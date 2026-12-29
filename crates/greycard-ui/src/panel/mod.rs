@@ -3,6 +3,7 @@ pub(crate) mod assets;
 pub(crate) mod beside;
 pub(crate) mod browser;
 pub(crate) mod bursts;
+pub(crate) mod by_name;
 pub(crate) mod camera_match;
 pub(crate) mod card_loan;
 pub(crate) mod carried;

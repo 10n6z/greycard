@@ -30,6 +30,7 @@ use greycard_core::color::Matrix3;
 use greycard_edit::Edit;
 use slint::ComponentHandle;
 
+use crate::panel::by_name;
 use crate::panel::color::{self, WhiteKey, white_key};
 use crate::panel::deliver::Landed;
 use crate::panel::edit::{current_turn, develop_of, develops_here, edit_to_develop};
@@ -639,7 +640,13 @@ fn draw_original(st: &mut State, app: &App, edit: &Edit, view: &View, width: u32
     let matrix = match &st.develop.beside.matrix {
         Some((o, k, p, m)) if *o == of && *k == key && p == profile => *m,
         _ => {
-            let through = color::profile_of(st, &under.camera);
+            // Still being read: the Original is on its way until it is.
+            let Some(read) = color::original_profile(st, profile) else {
+                st.develop.beside.shown = false;
+                let_image_go(app);
+                return;
+            };
+            let through = color::through(st, read);
             let m = color::white_from(st, through, key, Some(hand.white));
             st.develop.beside.matrix = Some((of.clone(), key, profile.clone(), m));
             m
@@ -649,11 +656,11 @@ fn draw_original(st: &mut State, app: &App, edit: &Edit, view: &View, width: u32
     if let Some(start) = start {
         let read_for = (of.frame.clone(), hand.kind, start);
         if st.develop.beside.look.as_ref().map(|(k, _)| k) != Some(&read_for) {
-            let look = read_look(
-                &read_for.2,
-                hand.kind,
-                st.develop.frame.as_ref().map(|(f, _)| &**f),
-            );
+            let Some(look) = read_look(st, &read_for.2, hand.kind) else {
+                st.develop.beside.shown = false;
+                let_image_go(app);
+                return;
+            };
             st.develop.beside.look = Some((read_for, look));
         }
     }
@@ -692,25 +699,36 @@ fn draw_original(st: &mut State, app: &App, edit: &Edit, view: &View, width: u32
 
 /// The Original's look, read from its edit as the viewport reads the
 /// edit's: the profile's own curve and the look table, the table
-/// skipped under the curve as the export skips it.
-fn read_look(
-    edit: &Edit,
-    kind: finish::Source,
-    frame: Option<&greycard_core::raw::RawFrame>,
-) -> Look {
+/// skipped under the curve as the export skips it. `None` while either
+/// is being read off this thread.
+fn read_look(st: &mut State, edit: &Edit, kind: finish::Source) -> Option<Look> {
+    let profile = color::original_profile(st, &edit.camera.profile);
+    // Both asked for before either is waited on.
+    let look = by_name::look(
+        st,
+        |st| &mut st.develop.by_name.original_look,
+        &edit.look_lut,
+        edit.display_curve,
+    );
+    let (profile, look) = (profile?, look?);
+    let frame = st.develop.frame.as_ref().map(|(f, _)| f);
     let own_curve = frame.and_then(|f| f.own_curve().or_else(|| f.own_tone_curve()));
     let tone = greycard_render::profile_tone::ProfileTone::of(
         edit,
         &greycard_edit::ForFrame {
-            stores: &greycard_edit_io::Stores::user(),
+            stores: &by_name::InHand(profile),
             own_curve,
         },
     );
-    let look = edit
-        .look_lut
-        .look_under(&greycard_edit_io::Stores::user(), edit.display_curve);
     let look = crate::panel::startup::look_shown(look, tone.as_ref(), kind);
-    Look { tone, look }
+    Some(Look { tone, look })
+}
+
+/// The table or the profile the Original was drawn through was from
+/// before its file changed: made again at the next draw.
+pub(crate) fn look_replaced(st: &mut State) {
+    st.develop.beside.look = None;
+    st.develop.beside.matrix = None;
 }
 
 /// The edit's `view` with the Original's look in place of the edit's:
@@ -2442,5 +2460,34 @@ mod tests {
         );
         assert_eq!(line("before-after-layout").chords, &["Shift+Y"]);
         assert_eq!(line("before-after-layout").does, "Side by side or split");
+    }
+
+    /// The Original's look table is read off the window's thread, and the
+    /// Original is not drawn until it is in.
+    #[test]
+    fn the_original_waits_for_its_table_and_the_window_does_not() {
+        use greycard_edit::look::{LookLut, LutChoice};
+        let here = crate::testing::LooksHere::new("beside");
+        here.put("Grey");
+        let app = crate::testing::window(1);
+        let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+        app.invoke_select(0);
+        let edit = Edit {
+            look_lut: LookLut {
+                enabled: true,
+                lut: LutChoice::Named("Grey".into()),
+                strength: 1.0,
+            },
+            ..Edit::default()
+        };
+        let kind = finish::Source::default();
+        let touched = greycard_edit_io::disk::touches_here();
+        assert!(read_look(&mut state.borrow_mut(), &edit, kind).is_none());
+        while state.borrow().develop.by_name.out() {
+            crate::panel::assets::land_next(&state, &app);
+        }
+        let look = read_look(&mut state.borrow_mut(), &edit, kind).expect("in");
+        assert!(look.look.is_some());
+        assert_eq!(greycard_edit_io::disk::touches_here(), touched);
     }
 }

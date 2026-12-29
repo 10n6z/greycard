@@ -2546,6 +2546,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       step over 5,000 stacks is about 4 MB); an undo also changes stacks
       in a folder not on screen, where a rating's undo skips frames not
       listed
+- [ ] A sync, paste, or preset still waiting on its reads when the
+      window closes is only logged; for a moment after a `.dcp` is
+      replaced in place, a pick can still read the old one (§1127)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -3013,16 +3016,15 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       do not yet run one session at a time (24 MP is 1.7 GiB short
       there); none of it run on a Mac, the log's loads figure wanted
       (§1111)
-- [ ] The chosen look's table (and a chosen `.dcp`) is read on the
-      window's thread at the first draw after a choice, rename, delete,
-      or fit, so a share that hangs holds the window there; a look's
-      rename rewrites the presets and the open picture's sidecar on the
-      window's thread; a sync, paste, or preset before the first profile
-      listing waits for the profile folder there (§1125)
 - [ ] Delete look held while a rename is still removing the old files,
       so the old name does not stay in the list; a delete has no Stop,
       and a look of several files can be left with some if one is
       refused (§1125)
+- [ ] A sync that moves the white balance reads each target's raw and
+      `.dcp` on the window's thread; a look's rename rewrites the
+      presets and the open sidecar there, and needs one ordered writer
+      for those saves; requests queued behind a sync that waits on a
+      hung profile folder wait too, up to 60 s (§1127)
 
 ### Platforms, packaging, and code health
 

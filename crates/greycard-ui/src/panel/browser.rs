@@ -3203,6 +3203,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 other_names: _,
                 looks: _,
                 looks_kept: _,
+                by_name: _,
                 look: _,
                 look_for: _,
                 profile_tone: _,

@@ -524,21 +524,23 @@ pub(crate) struct Develop {
     /// as its listing had them (`panel::assets::take_looks`).
     pub(crate) looks: Vec<greycard_edit::look::Entry>,
     pub(crate) looks_kept: panel::assets::LooksKept,
+    /// The files the edit names, read off the window's thread for the
+    /// draw.
+    pub(crate) by_name: panel::by_name::Named,
     /// The look the viewport draws through, and the section it was
-    /// resolved for. Kept here rather than read on every frame: the
-    /// table is on the GPU already, and reading the section is a stat
-    /// of the file. `None` for the section asks for it again, which
-    /// is what a re-listing sets it to.
+    /// asked for: while that one's table is being read, the last one of
+    /// the same frame, or none. `None` for the section has the file
+    /// looked at again, which is what a re-listing sets it to.
     /// It is resolved through the gate for the picture's display
     /// curve, so the curve is part of what it was resolved for: a
     /// fitted table is no look under another curve.
     pub(crate) look: Option<greycard_core::lut::Look>,
     pub(crate) look_for: Option<(greycard_edit::LookLut, greycard_edit::DisplayCurve)>,
     /// The camera profile's tone curve the viewport and the dropper
-    /// render with, and the choice and switch it was resolved for: read
-    /// once, as the look is, rather than through the store on every
-    /// frame. `None` for the key asks for it again, which a re-listing
-    /// of the profiles sets it to.
+    /// render with, and the choice and switch it was made for: made
+    /// once the profile is read, the last one standing in until then.
+    /// `None` for the key makes it again, which a re-listing of the
+    /// profiles sets it to.
     pub(crate) profile_tone: Option<greycard_render::profile_tone::ProfileTone>,
     pub(crate) profile_tone_for: Option<(greycard_edit::camera::ProfileChoice, bool)>,
     /// The look list's groups the user has opened (true) or folded,

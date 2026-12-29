@@ -9,6 +9,7 @@ use greycard_edit::mixer::BANDS;
 use greycard_edit::{Edit, LocalWhite, Tint, WhiteBalance, WhiteShift};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
+use crate::panel::by_name;
 use crate::worker::{WhiteBase, Worker};
 use crate::{App, Shared, State, finish, wheel};
 
@@ -727,7 +728,7 @@ fn render_hue_circle(n: usize) -> slint::SharedPixelBuffer<slint::Rgba8Pixel> {
 pub(crate) type WhiteKey = (bool, f32, f32);
 
 /// The camera profile the panel's edit is converted through
-/// ([`profile_of`]): what its temperature and tint are read by, also
+/// ([`through`]): what its temperature and tint are read by, also
 /// while the frame's Original shows.
 pub(crate) fn white_profile(st: &mut State) -> Option<CameraProfile> {
     kept_profile(st, false)
@@ -740,6 +741,9 @@ fn drawn_profile(st: &mut State) -> Option<CameraProfile> {
 }
 
 /// The edit's profile, or with `drawn` the Original's while it shows.
+/// While the one named is being read off this thread, `None`, or with
+/// `drawn` the last one in hand, which the draw may stand on and no
+/// value may be made from.
 ///
 /// Resolved once per choice and kept. The preview matrices were built
 /// through whichever profile was in hand, so a change throws them
@@ -750,27 +754,57 @@ fn kept_profile(st: &mut State, drawn: bool) -> Option<CameraProfile> {
         Some(original) => &original.camera,
         None => &st.develop.edit.camera,
     };
-    let want = camera.profile.name();
-    if st
-        .develop
-        .white_profile
-        .as_ref()
-        .is_none_or(|(had, _)| had != want)
-    {
-        let want = want.to_string();
-        let profile = profile_of(st, camera);
-        st.develop.white_profile = profile.map(|p| (want, p));
+    let had = st.develop.white_profile.as_ref();
+    if had.is_none_or(|(had, _)| had != camera.profile.name()) {
+        let choice = camera.profile.clone();
+        let original = drawn && crate::panel::original::shown(st).is_some();
+        let read = if original {
+            original_profile(st, &choice)
+        } else {
+            edit_profile(st, &choice)
+        };
+        let Some(read) = read else {
+            let stands = st.develop.white_profile.as_ref().filter(|_| drawn);
+            return stands.map(|(_, p)| p.clone());
+        };
+        let profile = through(st, read);
+        st.develop.white_profile = profile.map(|p| (choice.name().to_string(), p));
         st.develop.white_cache = None;
     }
     st.develop.white_profile.as_ref().map(|(_, p)| p.clone())
 }
 
-/// The profile `camera` converts the open frame through: its DCP when it
-/// names one that reads, else the file's own.
-pub(crate) fn profile_of(st: &State, camera: &greycard_edit::Camera) -> Option<CameraProfile> {
-    camera
-        .profile(&greycard_edit_io::Stores::user())
-        .map(|p| p.camera.clone())
+type Read = Option<std::sync::Arc<greycard_core::color::Profile>>;
+
+/// The profile the edit's camera section names, or `None` while it is
+/// being read (`by_name::profile`).
+fn edit_profile(st: &mut State, choice: &greycard_edit::camera::ProfileChoice) -> Option<Read> {
+    by_name::profile(st, |st| &mut st.develop.by_name.profile, choice)
+}
+
+/// [`edit_profile`] for the frame's Original.
+pub(crate) fn original_profile(
+    st: &mut State,
+    choice: &greycard_edit::camera::ProfileChoice,
+) -> Option<Read> {
+    by_name::profile(st, |st| &mut st.develop.by_name.original_profile, choice)
+}
+
+/// Whether the profile the panel's values are read by is in hand: not
+/// while it is being read. Of a picture, which has none, always.
+pub(crate) fn profile_in_hand(st: &mut State) -> bool {
+    if open_is_picture(st) {
+        return true;
+    }
+    let choice = st.develop.edit.camera.profile.clone();
+    let had = st.develop.white_profile.as_ref();
+    had.is_some_and(|(had, _)| had == choice.name()) || edit_profile(st, &choice).is_some()
+}
+
+/// The profile the open frame is converted through: the DCP read, else
+/// the file's own.
+pub(crate) fn through(st: &State, read: Read) -> Option<CameraProfile> {
+    read.map(|p| p.camera.clone())
         .or_else(|| st.develop.frame.as_ref().map(|(_, p)| (**p).clone()))
 }
 
@@ -1290,6 +1324,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
                 return;
             }
             if app.get_local_wb_on() {
+                // Where it starts is read by the profile: not before that
+                // is in.
+                if !app.get_local_wb_kept() && !profile_in_hand(&mut state.borrow_mut()) {
+                    app.set_local_wb_on(false);
+                    let miss = crate::panel::viewport::NeutralMiss::Waiting;
+                    app.set_status(miss.said(false).into());
+                    return;
+                }
                 if !app.get_local_wb_kept() {
                     start_at_global(&mut state.borrow_mut(), &app);
                 }

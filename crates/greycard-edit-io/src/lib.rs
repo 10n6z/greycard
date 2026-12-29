@@ -9,6 +9,7 @@
 pub mod disk;
 pub mod geotag;
 pub mod gpx;
+pub mod kept;
 pub mod key;
 pub mod lightroom;
 pub mod looks;

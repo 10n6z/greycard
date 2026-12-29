@@ -834,7 +834,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 .unwrap_or_default();
             // The listing held, never a walk of the directory here.
             crate::panel::assets::profiles_opened(&mut st);
-            st.develop.profile_tone_for = None;
+            crate::panel::by_name::frame_opened(&mut st);
             crate::panel::assets::take_looks(&mut st);
             // Looked at on each open, so a look or a profile an edit
             // names, changed by hand since, is caught here too.

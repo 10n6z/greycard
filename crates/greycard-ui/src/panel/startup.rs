@@ -2333,8 +2333,9 @@ fn said(claimed: instance::Claimed) -> Option<instance::Instance> {
 }
 
 /// The camera profile's tone curve `edit` renders with in the display
-/// curve's place, if any (`ProfileTone::of`), resolved once for its
-/// profile and switch and kept, so a frame drawn reads no store.
+/// curve's place, if any (`ProfileTone::of`), made once for its profile
+/// and switch and kept; while the profile is being read off this thread,
+/// the last one of this frame.
 pub(crate) fn profile_tone(
     st: &mut State,
     edit: &Edit,
@@ -2351,10 +2352,23 @@ pub(crate) fn profile_tone(
             .frame
             .as_ref()
             .and_then(|(f, _)| f.own_curve().or_else(|| f.own_tone_curve()));
+        let profile = if edit.camera.wants_tone_curve() {
+            crate::panel::by_name::profile(
+                st,
+                |st| &mut st.develop.by_name.tone,
+                &edit.camera.profile,
+            )
+        } else {
+            st.develop.by_name.tone.clear();
+            Some(None)
+        };
+        let Some(profile) = profile else {
+            return st.develop.profile_tone.clone();
+        };
         st.develop.profile_tone = greycard_render::profile_tone::ProfileTone::of(
             edit,
             &greycard_edit::ForFrame {
-                stores: &greycard_edit_io::Stores::user(),
+                stores: &crate::panel::by_name::InHand(profile),
                 own_curve,
             },
         );
@@ -2809,6 +2823,11 @@ pub(crate) fn exiting(for_good: bool) {
     // First: a launch from here on starts an editor of its own rather
     // than hand its path to this one, now closing.
     crate::panel::handed::leave();
+    if let Some(state) = STATE.with(|s| s.borrow().clone())
+        && let Ok(st) = state.try_borrow()
+    {
+        crate::rows::log_unlaid(&st);
+    }
     if let Some(hook) = AT_EXIT.with(|h| h.borrow_mut().take()) {
         hook();
     }
@@ -3144,9 +3163,9 @@ pub(crate) fn show_overlays(app: &App, clipping: bool, remembered: &settings::Se
     app.set_peaking(remembered.peaking);
 }
 
-/// Whether the picture on screen waits for nothing the worker was asked
-/// for besides its develop: a mask, a part, a landscape, or the corners
-/// past the edge. A shape the worker answered by failing, for the file
+/// Whether the picture on screen waits for nothing asked for besides its
+/// develop: a mask, a part, a landscape, the corners past the edge, or
+/// the look and profile it names. A shape the worker answered by failing, for the file
 /// open now, is answered.
 pub(crate) fn nothing_to_come(st: &State) -> bool {
     st.develop.asked.iter().all(|(key, shape)| {
@@ -3157,6 +3176,7 @@ pub(crate) fn nothing_to_come(st: &State) -> bool {
     }) && st.develop.part_pending.is_none()
         && st.develop.landscape_pending.is_none()
         && !crate::panel::corners::coming(st)
+        && !st.develop.by_name.out()
 }
 
 /// What the frame loop hands [`develop_view`] beside the window and

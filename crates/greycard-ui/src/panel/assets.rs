@@ -1617,6 +1617,7 @@ thread_local! {
 pub(crate) fn set_profiles(st: &mut State, entries: Vec<greycard_edit::camera::Entry>) {
     st.develop.profiles = entries;
     st.develop.profile_tone_for = None;
+    st.develop.by_name.profiles_moved();
     let kept = &mut st.develop.profiles_kept;
     *kept.filtered.get_mut() = None;
     kept.logged.get_mut().clear();
@@ -1626,7 +1627,7 @@ pub(crate) fn set_profiles(st: &mut State, entries: Vec<greycard_edit::camera::E
 /// listing held now, so a look that finds nothing new leaves it.
 #[cfg(test)]
 pub(crate) fn hand_profiles(st: &mut State, entries: Vec<greycard_edit::camera::Entry>) {
-    let held = greycard_edit_io::profiles::refresh(false, &[]);
+    let held = profile_store().map(|d| greycard_edit_io::profiles::refresh_in(&d, false, &[]));
     st.develop.profiles_kept.from = held.map_or(0, |l| l.generation);
     set_profiles(st, entries);
 }
@@ -1691,10 +1692,24 @@ fn filtered(
     (shown, hidden)
 }
 
+/// The profile directory: the user's, or a test's own.
+pub(crate) fn profile_store() -> Option<PathBuf> {
+    #[cfg(test)]
+    if let Some(dir) = crate::testing::PROFILE_STORE.with(|s| s.borrow().clone()) {
+        return Some(dir);
+    }
+    greycard_edit_io::profiles::store_dir()
+}
+
+/// The listing held for it, never a walk.
+fn profiles_held() -> Option<greycard_edit_io::profiles::Listing> {
+    greycard_edit_io::profiles::held_in(&profile_store()?)
+}
+
 /// Take the directory's listing when it is newer than the one the
 /// panel holds; true when it was. Never walks the directory.
 fn take_listing(st: &mut State) -> bool {
-    let Some(listing) = greycard_edit_io::profiles::held() else {
+    let Some(listing) = profiles_held() else {
         return false;
     };
     if listing.generation == st.develop.profiles_kept.from {
@@ -1912,7 +1927,10 @@ fn look(app: &App, force: bool, files: Vec<PathBuf>) {
             PROFILE_LOOKS.with(|n| n.set(n.get() + 1));
             PROFILE_LOOKED.with(|l| *l.borrow_mut() = (force, files.clone()));
         }
-        greycard_edit_io::profiles::refresh(force, &files);
+        // A test off its thread makes the walk itself.
+        if let (true, Some(dir)) = (asked_at_once(), profile_store()) {
+            greycard_edit_io::profiles::refresh_in(&dir, force, &files);
+        }
         return;
     }
     let weak = app.as_weak();
@@ -2016,16 +2034,19 @@ pub(crate) fn profiles_shown(st: &mut State, app: &App) {
 /// The profile directory for a sync, a paste, or a preset, which fit
 /// a named profile to each frame's body: the listing held, the
 /// directory looked at for a change off the window's thread as on an
-/// open. Before the start's read is done there is none held, and this
-/// waits for it.
+/// open. Never a walk here: what carries a named profile waits for the
+/// first listing before it is laid (`rows::after_profiles`).
 pub(crate) fn profiles_for_sync(app: &App) -> Vec<greycard_edit::camera::Entry> {
-    match greycard_edit_io::profiles::held() {
-        Some(listing) => {
-            look(app, false, Vec::new());
-            listing.entries.to_vec()
-        }
-        None => greycard_edit_io::profiles::list(),
-    }
+    look(app, false, Vec::new());
+    profiles_held()
+        .map(|l| l.entries.to_vec())
+        .unwrap_or_default()
+}
+
+/// The directory, before its first listing is in: `None` once it is, and
+/// with no directory, where there is nothing to wait for.
+pub(crate) fn profiles_unlisted() -> Option<PathBuf> {
+    profile_store().filter(|dir| greycard_edit_io::profiles::held_in(dir).is_none())
 }
 
 /// What the LOOK list keeps of the listing it shows.
@@ -2119,9 +2140,9 @@ fn look_sheet_awaited(st: &mut State, app: &App) {
 }
 
 /// The panel's looks replaced by `listing`, and the chosen table asked
-/// for again: `greycard_edit_io::looks::load` hands back the same table
-/// unless its size or its clock moved, and the renderer uploads nothing
-/// again for a table it holds.
+/// for again off this thread: `greycard_edit_io::looks::load` hands back
+/// the same table unless its size or its clock moved, and the renderer
+/// uploads nothing again for a table it holds.
 fn set_looks(st: &mut State, listing: &greycard_edit_io::looks::Listing) {
     st.develop.looks = listing.entries.to_vec();
     let kept = &mut st.develop.looks_kept;
@@ -2129,6 +2150,7 @@ fn set_looks(st: &mut State, listing: &greycard_edit_io::looks::Listing) {
     kept.awaiting = false;
     kept.files = listing.files.clone();
     st.develop.look_for = None;
+    st.develop.by_name.looks_moved();
 }
 
 /// Take the look directory's listing when it is another than the one

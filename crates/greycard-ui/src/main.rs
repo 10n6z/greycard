@@ -1205,6 +1205,7 @@ impl State {
                 other_names: Vec::new(),
                 looks: Vec::new(),
                 looks_kept: Default::default(),
+                by_name: Default::default(),
                 look: None,
                 look_for: None,
                 profile_tone: None,

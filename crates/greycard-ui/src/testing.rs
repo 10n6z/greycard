@@ -20,6 +20,13 @@ thread_local! {
         const { RefCell::new(None) };
 }
 
+thread_local! {
+    /// The profile directory a test reads in place of the one its
+    /// process has, as [`LOOK_STORE`] is for the looks.
+    pub(crate) static PROFILE_STORE: RefCell<Option<std::path::PathBuf>> =
+        const { RefCell::new(None) };
+}
+
 /// A look folder of the test's own under the build folder, with the
 /// window's looks off its thread, and both put back as it goes.
 pub(crate) struct LooksHere(pub(crate) Scratch);
