@@ -1142,3 +1142,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1128. Every model counts shared memory](notes/1128-every-model-counts-shared-memory.md) (2026-12-29)
 - [§1129. An HDR merge asks for its memory](notes/1129-an-hdr-merge-asks-for-its-memory.md) (2026-12-29)
 - [§1130. An anamorphic desqueeze](notes/1130-an-anamorphic-desqueeze.md) (2026-12-29)
+- [§1131. Fujifilm Dynamic Range, white balance shift, and Camera Match measurements](notes/1131-fujifilm-dr-and-wb-shift-measurements.md) (2026-12-29)
