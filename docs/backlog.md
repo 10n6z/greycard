@@ -1004,6 +1004,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
       the full one is made, by itself and with no setting, so stepping
       through large raws on a slow machine is not a wait at each (issue
       1175, asked as a lock on the preview's resolution)
+- [ ] After the masks' light moves before the film (PR 1011): a held
+      Exposure drag with a mask's light on makes the lit picture anew
+      each move and loses the scene kept on the card, so keep the lit
+      picture between moves; and with a Luminance or Color mask, each
+      look slider moved while a film-off dropper is out asks for one
+      extra develop (found reviewing PR 1011, 2026-12-30)
 
 ### Platforms, packaging, and code health
 
