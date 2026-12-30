@@ -978,6 +978,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       slider turned by the wheel lags more (the owner's M5, 2026-12-28)
 - [ ] The Develop panel's own scrolling stutters while Film is on and
       develops run (the owner's M5, 2026-12-28)
+- [ ] In Develop, a quick reduced picture of a frame just opened while
+      the full one is made, by itself and with no setting, so stepping
+      through large raws on a slow machine is not a wait at each (issue
+      1175, asked as a lock on the preview's resolution)
 
 ### Platforms, packaging, and code health
 
