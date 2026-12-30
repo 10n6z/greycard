@@ -3574,3 +3574,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       description and convert in the window only where the compositor
       passes sRGB through (read from Mutter 51.2 and KWin sources, not
       measured)
+- [ ] Tethering on Windows (§1136) is compiled only and has never run
+      there: the first run on a real Windows machine tells whether the
+      COM calls work, which device info layout arrives, whether
+      parameters go as VT_UI4, and whether Cancel frees a silent call;
+      testers get --list and --info only until the owner's Canon passes
+- [ ] In the Windows tether transport a cancel sent after 20 s of
+      silence can land late and hit the next command
+      (transport/relay.rs, Shared::cancel in wpd.rs): settle it before
+      --follow goes to any tester (§1136's review)
+- [ ] The Windows tether transport reports no events, and --winusb finds
+      only cameras that are part of a composite device (§1136)

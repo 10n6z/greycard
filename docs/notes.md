@@ -1147,3 +1147,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1133. Every bracket merged in one step](notes/1133-merge-every-bracket.md) (2026-12-29)
 - [§1134. A film's print from the picture before it](notes/1134-a-film-print-from-the-picture-before-it.md) (2026-12-29)
 - [§1135. A fill gives way to a develop](notes/1135-a-fill-gives-way-to-a-develop.md) (2026-12-29)
+- [§1136. Tethering on Windows through the system's camera driver](notes/1136-tether-on-windows-through-wpd.md) (2026-12-29)
