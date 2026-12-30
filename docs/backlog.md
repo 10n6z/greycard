@@ -3528,8 +3528,3 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] `a_share_back_with_a_pass_stuck_for_good_…` times out under load:
       1 in 30 at load 20, on master before the stack undo too (the
       indexer's timeout)
-- [ ] `a_look_gone_a_moment_ago_is_not_called_deleted` fails by timing
-      (a Mac run, PR 1200, 2026-12-29): `LooksHere::come` takes any new
-      listing, so a walk that caught One.cube half written lets it
-      return before the walk that finds the folder gone; wait with
-      `walked` for one begun after the rename (read, not run)
