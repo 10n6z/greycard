@@ -552,6 +552,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The brush Size sliders (Heal, Clone, and the mask brushes)
       logarithmic, so small sizes get more of the travel (issue 54,
       2026-12-28)
+- [ ] Sensor dust found and shown as circles on the picture, a
+      Sensitivity slider choosing how many, then healed in one history
+      step; the detection first, then the interface (issue 1178,
+      2026-12-30; yzukerman builds it)
 
 ### Library, sidecars, culling, and search
 
