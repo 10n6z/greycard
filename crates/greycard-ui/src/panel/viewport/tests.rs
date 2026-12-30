@@ -7298,8 +7298,12 @@ fn a_one_and_a_half_ui_scale_at_100_is_not_past_1_to_1() {
 /// written from the geometry's own description rather than its code:
 /// the stretch and the shear about the plane's center, the keystone at
 /// its strength, then the fine turn, the quarter turns, and the
-/// mirror, about the source's center.
-fn plane_to_source(g: &Geometry, (w, h): (f64, f64), r: (f64, f64)) -> (f64, f64) {
+/// mirror, about the source's center; then the desqueezed long side
+/// back to the source's.
+fn plane_to_source(g: &Geometry, (sw, sh): (f64, f64), r: (f64, f64)) -> (f64, f64) {
+    let by = f64::from(g.desqueeze);
+    let (fx, fy) = if sh > sw { (1.0, by) } else { (by, 1.0) };
+    let (w, h) = (sw * fx, sh * fy);
     let (pw, ph) = if g.turns % 2 == 1 { (h, w) } else { (w, h) };
     // The tilts' row, scaled by the strength.
     let shown = f64::from(g.strength) / 100.0;
@@ -7327,13 +7331,12 @@ fn plane_to_source(g: &Geometry, (w, h): (f64, f64), r: (f64, f64)) -> (f64, f64
         _ => (y, -x),
     };
     let x = if g.flip { -x } else { x };
-    (w / 2.0 + x, h / 2.0 + y)
+    ((w / 2.0 + x) / fx, (h / 2.0 + y) / fy)
 }
 
 /// A view's center carried from one frame laid out to another, under
-/// random turns, mirrors, angles, keystones, stretches, shears, and
-/// crops, shown cropped
-/// or whole: wherever the new frame holds it unclamped, it is over
+/// random turns, mirrors, angles, keystones, stretches, shears,
+/// desqueezes, and crops, shown cropped or whole: wherever the new frame holds it unclamped, it is over
 /// the same source pixel, measured by [`plane_to_source`].
 #[test]
 fn a_carried_center_stays_over_the_same_source_pixel() {
@@ -7359,6 +7362,7 @@ fn a_carried_center_stays_over_the_same_source_pixel() {
             stretch: rnd(-30.0, 30.0),
             shear: rnd(-10.0, 10.0),
             strength: rnd(0.0, 100.0),
+            desqueeze: [1.0, 1.33, 2.0][rnd(0.0, 3.0) as usize % 3],
             crop: (rnd(0.0, 1.0) < 0.5).then(|| Crop {
                 x: rnd(0.0, 1.0 - w),
                 y: rnd(0.0, 1.0 - h),

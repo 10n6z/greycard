@@ -2899,7 +2899,7 @@ fn views_as_drawn_before(
                 pixel: scale,
                 center: (center.0 * scale, center.1 * scale),
                 on_grid: true,
-                matrix: geometry.matrix(),
+                matrix: geometry.matrix(tw, th),
                 plane: geometry.plane_size(tw, th),
                 frame_origin: frame.origin,
                 frame_size: frame.size,

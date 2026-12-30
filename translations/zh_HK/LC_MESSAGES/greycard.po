@@ -1802,6 +1802,19 @@ msgstr "延展"
 msgid "Shear"
 msgstr "傾斜"
 
+#. Perspective section: undoes the squeeze of an anamorphic lens
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Desqueeze"
+msgstr ""
+
+# draft
+#. Perspective section: the box for a squeeze not in the list
+#: crates/greycard-slint/ui/panel/crop.slint
+#, fuzzy
+#| msgid "Custom aspect"
+msgid "Custom desqueeze"
+msgstr "自訂長寬比"
+
 # draft
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Reset all"
@@ -8777,14 +8790,14 @@ msgstr[0] "{n} 張 RAW 沒有固定的相片風格，未分入群組。"
 
 # draft
 #: crates/greycard-ui/src/panel/camera_match.rs
-#: crates/greycard-ui/src/panel/look_rename.rs
-msgid "There is a look called \"{new}\" already."
-msgstr "已有名為「{new}」的風格。"
+msgid "Another group is already named \"{new}\"."
+msgstr "已有另一個群組名為「{new}」。"
 
 # draft
 #: crates/greycard-ui/src/panel/camera_match.rs
-msgid "Another group is already named \"{new}\"."
-msgstr "已有另一個群組名為「{new}」。"
+#: crates/greycard-ui/src/panel/look_rename.rs
+msgid "There is a look called \"{new}\" already."
+msgstr "已有名為「{new}」的風格。"
 
 # draft
 #: crates/greycard-ui/src/panel/camera_match.rs
@@ -11157,6 +11170,7 @@ msgstr "已停止：預覽快取已滿"
 
 # draft
 #: crates/greycard-ui/src/panel/local_previews.rs
+#: crates/greycard-ui/src/panel/look_rename.rs
 msgid "stopped"
 msgstr "已停止"
 
@@ -11524,11 +11538,6 @@ msgstr "風格資料夾中現在沒有 {old} 的檔案；未重新命名任何�
 
 # draft
 #: crates/greycard-ui/src/panel/look_rename.rs
-msgid "{old} is its name already"
-msgstr "{old} 已經是它的名稱"
-
-# draft
-#: crates/greycard-ui/src/panel/look_rename.rs
 msgid "{old} was not renamed: {why}"
 msgstr "{old} 未重新命名：{why}"
 
@@ -11549,6 +11558,11 @@ msgstr "正在將 {old} 重新命名為 {new}..."
 
 # draft
 #: crates/greycard-ui/src/panel/look_rename.rs
+msgid "Renaming: the edits are being read and written..."
+msgstr "正在重新命名：正在讀取和寫入編輯..."
+
+# draft
+#: crates/greycard-ui/src/panel/look_rename.rs
 msgid "not renamed: a capture, an export, or a timing run never renames"
 msgstr "未重新命名：截圖、匯出或計時執行時一律不重新命名"
 
@@ -11559,8 +11573,8 @@ msgstr "未重新命名：仍在讀取資料夾的編輯"
 
 # draft
 #: crates/greycard-ui/src/panel/look_rename.rs
-msgid "Renaming: the edits are being read and written..."
-msgstr "正在重新命名：正在讀取和寫入編輯..."
+msgid "{old} is its name already"
+msgstr "{old} 已經是它的名稱"
 
 # draft
 #: crates/greycard-ui/src/panel/mask.rs

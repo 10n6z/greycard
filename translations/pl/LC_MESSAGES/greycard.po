@@ -1616,6 +1616,18 @@ msgstr "Rozciągnięcie"
 msgid "Shear"
 msgstr "Pochylenie"
 
+#. Perspective section: undoes the squeeze of an anamorphic lens
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Desqueeze"
+msgstr ""
+
+#. Perspective section: the box for a squeeze not in the list
+#: crates/greycard-slint/ui/panel/crop.slint
+#, fuzzy
+#| msgid "Custom aspect"
+msgid "Custom desqueeze"
+msgstr "Własne proporcje"
+
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Reset all"
 msgstr "Resetuj wszystko"
@@ -8089,15 +8101,15 @@ msgstr[0] "{n} plik raw nie ma stałego stylu obrazu i nie jest zgrupowany."
 msgstr[1] "{n} pliki raw nie mają stałego stylu obrazu i nie są zgrupowane."
 msgstr[2] "{n} plików raw nie ma stałego stylu obrazu i nie jest zgrupowanych."
 
-#: crates/greycard-ui/src/panel/camera_match.rs
-#: crates/greycard-ui/src/panel/look_rename.rs
-msgid "There is a look called \"{new}\" already."
-msgstr "Look o nazwie \"{new}\" już istnieje."
-
 # draft
 #: crates/greycard-ui/src/panel/camera_match.rs
 msgid "Another group is already named \"{new}\"."
 msgstr "Inna grupa ma już nazwę \"{new}\"."
+
+#: crates/greycard-ui/src/panel/camera_match.rs
+#: crates/greycard-ui/src/panel/look_rename.rs
+msgid "There is a look called \"{new}\" already."
+msgstr "Look o nazwie \"{new}\" już istnieje."
 
 #: crates/greycard-ui/src/panel/camera_match.rs
 msgid "No library yet: this folder only."
@@ -10508,6 +10520,7 @@ msgstr "zatrzymano: pamięć podręczna podglądów jest pełna"
 
 # draft
 #: crates/greycard-ui/src/panel/local_previews.rs
+#: crates/greycard-ui/src/panel/look_rename.rs
 msgid "stopped"
 msgstr "zatrzymano"
 
@@ -10890,10 +10903,6 @@ msgid "{old} has no file in the look folder now; nothing was renamed"
 msgstr "{old} nie ma już pliku w folderze looków; nie zmieniono żadnej nazwy"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
-msgid "{old} is its name already"
-msgstr "{old} to już jego nazwa"
-
-#: crates/greycard-ui/src/panel/look_rename.rs
 msgid "{old} was not renamed: {why}"
 msgstr "nie zmieniono nazwy {old}: {why}"
 
@@ -10909,6 +10918,10 @@ msgstr "nie zmieniono nazwy {old}: {why}; nic się nie zmieniło"
 msgid "renaming {old} to {new}..."
 msgstr "zmiana nazwy {old} na {new}..."
 
+#: crates/greycard-ui/src/panel/look_rename.rs
+msgid "Renaming: the edits are being read and written..."
+msgstr "Zmiana nazwy: odczyt i zapis edycji..."
+
 # draft
 #: crates/greycard-ui/src/panel/look_rename.rs
 msgid "not renamed: a capture, an export, or a timing run never renames"
@@ -10921,8 +10934,8 @@ msgid "not renamed: the folder's edits were still being read"
 msgstr "nie zmieniono nazwy: edycje folderu były jeszcze odczytywane"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
-msgid "Renaming: the edits are being read and written..."
-msgstr "Zmiana nazwy: odczyt i zapis edycji..."
+msgid "{old} is its name already"
+msgstr "{old} to już jego nazwa"
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "Adjustment {n}"

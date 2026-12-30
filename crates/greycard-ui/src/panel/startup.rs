@@ -3291,7 +3291,7 @@ pub(crate) fn view_of(edit: &Edit, d: Drawn, shown: Shown) -> View {
         grain,
         film_grain,
         output_sharpen,
-        matrix: edit.geometry.matrix(),
+        matrix: edit.geometry.matrix(sw, sh),
         persp: edit.geometry.perspective(sw, sh),
         plane: edit.geometry.plane_size(sw, sh),
         cubic: edit.geometry.resamples(),

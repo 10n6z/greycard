@@ -2115,6 +2115,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       by itself when first switched on for a picture over 10000 px. The
       CPU print takes 1.1 to 1.4 times 35 mm at a panorama's pitch; no
       real stock, real card, or 244 MP picture was tried
+- [ ] Desqueeze leftovers (§1130): a desqueeze along the other side, for
+      a tall panorama, a lens turned in its mount, or a near-square
+      frame; the grid's camera preview shown desqueezed before the
+      edit's own picture is made; paste and sync of Lens from a frame at
+      Off clear a frame's desqueeze; not tried on a real anamorphic raw,
+      a real card, or by hand; the viewport maps, cull sizes, the
+      backslash and beside views, and the pp3 and Lightroom paths were
+      read, not tested
 
 ### Library, sidecars, culling, and search
 

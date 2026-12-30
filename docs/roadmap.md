@@ -398,9 +398,6 @@ What we mean to build, in no order within a theme.
       table (issue 419)
 - [ ] Edits made to every selected frame as they are made, the
       sections chosen once (issue 110, 2026-11-09)
-- [ ] An anamorphic desqueeze: the lens's squeeze typed in or picked
-      (1.33, 1.5, 1.8, 2.0), stretching one axis exactly, apart from
-      the perspective's aspect adjust (issue 212)
 - [ ] A preset that carries metadata fields (caption, a manual
       lens's name) beside the develop settings (issue 343)
 - [ ] Presets compared before applying: two or four applied side by
