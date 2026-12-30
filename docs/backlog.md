@@ -2681,6 +2681,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       again (`took_up` in `panel/lightroom.rs`), so a stack found gone
       during it may stay on screen until the next relist; no test runs
       the real path from the writer through the event loop to the window
+- [ ] Two roots of one name told apart in ROOTS by where each is, as
+      Import's To does (PR 1212)
 
 ### Merge: HDR, panorama, and focus stacks
 
