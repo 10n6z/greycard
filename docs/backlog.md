@@ -207,6 +207,16 @@ Requests nobody has agreed to yet. A line here is not a promise.
       fork: either the warp is applied wrongly or the converter already
       straightened the samples (emails, 2026-12-27 and 2026-12-28);
       waits on the file
+- [ ] Denoise leaves color blotches on a Sony a1 II raw at ISO 51200:
+      its red and blue noise comes in clumps 4 to 16 px wide, not
+      independent grains, so the shared noise measure reads red and blue
+      too low and both denoisers leave the clumps. Raising red's and
+      blue's variance by 1.5 cut the 4 px color residue by 30 to 56%
+      (Learned) and 21 to 28% (Profiled) on the frame. To build: measure
+      the clumping and raise the red and blue level only on such frames,
+      with a process bump and a trial of its own for Profiled; whether
+      the camera or the decoder makes the clumps is not known (issue
+      1199, one frame)
 
 ### Masks, fill, and models
 
