@@ -676,6 +676,9 @@ export component App inherits Window {
     // of the viewport, the strip and the panels. G opens it; G,
     // Escape or Return leave it on the frame the selection landed on.
     in-out property <bool> grid-open: false;
+    /// The grid opened or closed: which frame is open in the editor is
+    /// said again, whether or not the filmstrip shows.
+    callback grid-moved();
     /// A cell's side, logical pixels. Rust owns the steps it takes.
     in-out property <length> grid-cell: 176px;
     /// Whether Ctrl and the wheel size the cells (Settings, Library);
@@ -765,6 +768,7 @@ export component App inherits Window {
     /// the same queue ordering the strip's range drives.
     callback grid-range(length, length, int, length);
     changed grid-open => {
+        root.grid-moved();
         if (root.grid-open) {
             root.library-in-loupe = false;
         } else if (root.cull-mode) {

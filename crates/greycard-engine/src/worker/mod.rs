@@ -1118,7 +1118,7 @@ struct Queue {
     edits_changed: Vec<(PathBuf, Option<FileNow>)>,
     /// The open frame's fills made with no model, of this value
     /// (`Ai::fill_by_test`): for a test of the rounds.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testing"))]
     fill_by_test: Option<f32>,
     /// The removals made by a test's own remove, an export's too: for a
     /// test of one put aside.
@@ -1229,7 +1229,7 @@ struct Queue {
     release_left_by_test: bool,
     /// The models' store, and the mask cache beside it, the open
     /// frame's masks are read from and made with, as a test has them.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testing"))]
     models_by_test: Option<greycard_ai::Store>,
     /// The learned denoiser a prefetch asks, in place of the worker's.
     #[cfg(test)]

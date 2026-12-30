@@ -339,9 +339,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       brush: a stroke covers only what is like the spot under its
       center, so a branch or a beak is painted without spilling over
       (issue 1165)
-- [ ] A Fill never starts while the filmstrip is hidden: only the
-      strip's report says a frame is open again after the grid or the
-      Loupe; say it on leaving them (issue 1211, 2026-12-30)
 
 ### Develop tools and film
 
@@ -1377,6 +1374,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Buttons dragged between the side strips and the top bar, removed,
       and brought back, in one stored layout with today's as the
       default; Alan's RFC, in four stages (discussion 1209, 2026-12-30)
+- [ ] Moving the open frame within the view (panel/move_frames.rs) never
+      reopens it under its new path, so its sliders may not develop
+      until it is opened again (found by reading in issue 1211's review,
+      not run); a held fill still shows no words, since fills have no
+      jobs row; with the strip hidden, previews made ahead in the Loupe
+      follow the last rows shown, not the current frame
 
 ## Leftovers
 

@@ -4389,7 +4389,15 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             worker.want_thumbnails(f, l);
             near_shown(&mut st, &worker, first as usize, last as usize);
-            crate::edited::note_editing(&mut st, &app, &worker, false);
+        });
+    }
+    // The grid opened or closed: the editor's frame is left, or back.
+    {
+        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
+        app.on_grid_moved(move || {
+            if let Some(app) = app_weak.upgrade() {
+                crate::edited::note_editing(&mut state.borrow_mut(), &app, &worker);
+            }
         });
     }
     // The grid's layout, asked of the pure arithmetic in `grid` so
@@ -4559,8 +4567,6 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // After the pushes, which clear the queue's order.
             worker.want_thumbnails(st.views.shown[first], st.views.shown[last]);
             near_shown(&mut st, &worker, first, last);
-            // In the grid, no frame is being edited.
-            crate::edited::note_editing(&mut st, &app, &worker, true);
             // The lightbox's tiles follow the cells.
             if st.culling.lightbox.is_some() {
                 crate::lightbox::refresh(&mut st, &app);

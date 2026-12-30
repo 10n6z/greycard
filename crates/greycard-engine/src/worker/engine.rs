@@ -96,17 +96,19 @@ pub(super) fn left_out_words(
 }
 
 /// A test's store of the models, or nothing outside the tests.
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 type TestStore = Option<greycard_ai::Store>;
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "testing")))]
 type TestStore = ();
 
 /// Another set of the worker's models: on a test's store where it gave
 /// one, else the user's.
 fn fresh_ai(store: &TestStore) -> Ai {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testing"))]
     if let Some(s) = store {
+        #[cfg_attr(not(test), allow(unused_mut))]
         let mut ai = Ai::for_test_on_disk(s.clone());
+        #[cfg(test)]
         remove_by_test(&mut ai);
         return ai;
     }
@@ -166,9 +168,9 @@ pub(super) fn run(
         ai.set_elsewhere(vec![b.reducer.clone() as Arc<dyn crate::ai::Elsewhere>]);
     }
     // A test's store, which every model set the worker makes reads.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testing"))]
     let mut test_store: TestStore = None;
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "testing")))]
     let test_store: TestStore = ();
     match greycard_ai::Store::user() {
         Ok(store) => {
@@ -306,6 +308,8 @@ pub(super) fn run(
     // many are left. A develop asked for gives them up; leaving the
     // editor pauses them.
     let mut fills_due: Option<FillsDue> = None;
+    // Whether the log has said they are held, once a leaving.
+    let mut held_said = false;
     // How often in a row a fill of theirs was put aside for a develop: it
     // goes on once the editor is quiet, not between two steps of a slider
     // ([`aside_quiet`]).
@@ -401,7 +405,7 @@ pub(super) fn run(
                 }
                 // The store first, so a test's other seams sent with it
                 // land on the models it makes.
-                #[cfg(test)]
+                #[cfg(any(test, feature = "testing"))]
                 if let Some(store) = q.models_by_test.take() {
                     ai = Ai::for_test_on_disk(store.clone());
                     test_store = Some(store);
@@ -410,7 +414,7 @@ pub(super) fn run(
                 if let Some(d) = q.denoises_by_test.take() {
                     denoises_by_test = Some(d);
                 }
-                #[cfg(test)]
+                #[cfg(any(test, feature = "testing"))]
                 if let Some(v) = q.fill_by_test.take() {
                     ai.fill_by_test = Some(v);
                 }
@@ -612,6 +616,10 @@ pub(super) fn run(
                 if let Some(job) = q.mask_picture.take() {
                     break job;
                 }
+                // The next leaving says its held fills again.
+                if edited.any_open() {
+                    held_said = false;
+                }
                 // The open frame's next fill, before the masks, which a
                 // fill landing would ask for again; an export first, which
                 // makes its own fills in its one walk. Paused while the
@@ -635,6 +643,10 @@ pub(super) fn run(
                         break Job::Fill {
                             generation: due.generation,
                         };
+                    }
+                    if !held_said {
+                        held_said = true;
+                        tracing::info!("fills held: no frame is open in the editor");
                     }
                     ai.release_fills();
                     // The card given back off the queue's lock: a

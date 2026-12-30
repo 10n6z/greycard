@@ -599,7 +599,7 @@ pub(crate) fn enter_cull(st: &mut State, app: &App, compare: usize) {
     // Nor does the highlight fill go on: its words go with the editor.
     crate::panel::deliver::show_fill_pending(app, false);
     if let Some(worker) = crate::WORKER.with(|w| w.borrow().clone()) {
-        worker.set_open_frame(None);
+        crate::edited::note_editing(st, app, &worker);
         crate::panel::browser::previews_ahead(st, &worker);
     }
     // Fitted, as a file opens; at the start the command line's zoom
@@ -675,6 +675,7 @@ pub(crate) fn leave_cull(st: &mut State, app: &App, worker: &Worker, with: Optio
         app.set_status("".into());
         // The camera's scope, which no develop will replace.
         app.set_scope_picture(slint::Image::default());
+        crate::edited::note_editing(st, app, worker);
         return;
     };
     // The camera's picture is kept until the develop lands; only the
@@ -787,6 +788,7 @@ pub(crate) fn leave_cull(st: &mut State, app: &App, worker: &Worker, with: Optio
     app.set_busy(true);
     crate::panel::browser::walked_to(st, c);
     worker.send(crate::panel::browser::open_job(st, app, c, edit));
+    crate::edited::note_editing(st, app, worker);
 }
 
 /// Whatever is in hand put down, as a mode with no tools of its own
@@ -993,6 +995,7 @@ pub(crate) fn to_develop(st: &mut State, app: &App, worker: &Worker) {
         leave_cull(st, app, worker, None);
     } else {
         leave_developed(st, app);
+        crate::edited::note_editing(st, app, worker);
     }
 }
 
