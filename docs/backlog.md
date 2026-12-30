@@ -993,6 +993,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       the full one is made, by itself and with no setting, so stepping
       through large raws on a slow machine is not a wait at each (issue
       1175, asked as a lock on the preview's resolution)
+- [ ] A delete to the trash on macOS in fewer calls: each frame is its
+      own Finder script today, so twenty frames take minutes on an
+      external drive; batch the frames a call, or use the file manager's
+      trash if Put Back survives it; the archive's Remove rejects goes
+      one item at a time too (issue 1221, 2026-12-30)
 
 ### Platforms, packaging, and code health
 
