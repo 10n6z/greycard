@@ -82,6 +82,7 @@ design note behind it.
 
 ### Merge
 
+- Merge to HDR on several bracket stacks, or on frames that hold several brackets, now merges each bracket in turn as one job ([§1133](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1133-merge-every-bracket.md)).
 - An HDR merge checks its memory before it starts, and every merge has the editor give back its own before refusing ([§1129](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1129-an-hdr-merge-asks-for-its-memory.md)).
 - A panorama or focus stack of X-Trans frames developed by Mimizan asks for the memory it really holds, about four times what it asked before.
 - A panorama may now be as large as free memory allows, up to 500 MP, where 100 MP was the most ([§1108](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1108-a-panorama-as-large-as-memory-allows.md)).
