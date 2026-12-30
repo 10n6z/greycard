@@ -804,6 +804,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       and in Settings > Library: keeps the waiting archive writes and
       the sidecars owed to moved frames, sets a damaged file aside as
       .broken; after PR 1161 (issue 1197)
+- [ ] The setting that has a rating key clear on a second press (§1140)
+      covering the pick and reject keys too, over a selection only when
+      every frame has that flag (issue 1188, 2026-12-30)
 
 ### Merge: HDR, panorama, and focus stacks
 
