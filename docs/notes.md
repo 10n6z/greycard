@@ -1161,3 +1161,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1147. A mask's bands after a develop that stopped](notes/1147-a-masks-bands-after-a-develop-that-stopped.md) (2026-12-30)
 - [§1148. A folder naming token for exports](notes/1148-a-folder-naming-token-for-exports.md) (2026-12-30)
 - [§1149. The trash takes frames in batches](notes/1149-the-trash-in-batches.md) (2026-12-30)
+- [§1150. A picture's focus is scored by its color](notes/1150-picture-focus-color.md) (2026-12-30)
