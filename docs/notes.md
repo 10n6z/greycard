@@ -1160,3 +1160,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1146. A mask's bands made again after a fill](notes/1146-a-masks-bands-made-again-after-a-fill.md) (2026-12-30)
 - [§1147. A mask's bands after a develop that stopped](notes/1147-a-masks-bands-after-a-develop-that-stopped.md) (2026-12-30)
 - [§1148. A folder naming token for exports](notes/1148-a-folder-naming-token-for-exports.md) (2026-12-30)
+- [§1149. The trash takes frames in batches](notes/1149-the-trash-in-batches.md) (2026-12-30)
