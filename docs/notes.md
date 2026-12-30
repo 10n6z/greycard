@@ -1153,3 +1153,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1139. A film format picked for a large picture](notes/1139-film-format-for-a-large-picture.md) (2026-12-30)
 - [§1140. A rating key that clears](notes/1140-rating-key-clears.md) (2026-12-30)
 - [§1141. Every settings-like file written whole and synced](notes/1141-settings-files-written-whole.md) (2026-12-30)
+- [§1142. The creator's phone and address, and data mining](notes/1142-contact-and-data-mining.md) (2026-12-30)

@@ -647,7 +647,7 @@ Requests nobody has agreed to yet. A line here is not a promise.
       the copyright for every export are §652 and §658). The fields
       asked for and not yet in (the caption and the location are, and
       the creator, rights, usage terms, and contact since §1096):
-      headline and the creator's address; and by a second
+      headline (the creator's address since §1142); and by a second
       tester the model's name and age, and the model and property
       releases (2026-11-15). Open: the whole IPTC Photo Metadata
       Standard, or a chosen set
@@ -942,10 +942,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       own, beside the quick Export menu and on the same preset tree;
       chaminaud's concept, opengeek's sketch (PR 908, 2026-12-29)
 - [ ] The IPTC fields of a frame's XMP that greycard does not know,
-      carried into its exports: data mining (`plus:DataMining`) first,
-      the contact's address and phone, headline, credit line, source,
-      job title, and instructions; named one by one, or passed through
-      as they are (issue 1182, 2026-12-29)
+      carried into its exports: headline, credit line, source, job
+      title, and instructions; named one by one, or passed through as
+      they are (data mining and the contact's address and phone since
+      §1142; issue 1182, 2026-12-29)
 - [ ] The Event Name and the Digital Source Type of a frame's XMP
       carried into its exports, with the other IPTC fields (issue 1182,
       2026-12-30)
