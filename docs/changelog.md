@@ -121,6 +121,8 @@ design note behind it.
 
 ### Develop
 
+- A Panasonic raw shot in the camera's black and white mode no longer opens with a green cast (issue 984).
+- A Panasonic, Olympus, or OM System JPEG names its lens, so lens corrections can find it; they stay off unless the edit already had them on (issue 343).
 - A float raw with a broken (NaN) photosite no longer develops with a bright blotch there; it is filled from its neighbors ([§1119](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1119-a-float-raws-broken-photosites.md)).
 - A deleted Quick Brush mask comes back on Undo with the size, feather, and opacity it was last set to. Thanks to @Bokehlicious (PR 1114)!
 - A grey picture with a grey profile, such as a Gray Gamma 2.2 export, opens with its own tones; its previews are made again. Thanks to @Ragua1 (PR 1144, [§1115](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1115-grey-profile-read.md))!

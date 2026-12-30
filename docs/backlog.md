@@ -194,11 +194,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       a white channel, not only a camera entry in rawler; the learned
       denoise will not fit it either; one sample in hand, its 6x6
       layout and black levels differ from the X-T5's (discussion 988)
-- [ ] A Lumix LX3 raw opens with a green cast when shot in the camera's
-      black and white mode: the file records blue equal to green, and
-      red as a color frame does (two such frames and a color one
-      compared). Take the white from red alone when a Panasonic raw
-      records blue exactly equal to green; being built (issue 984)
 - [ ] A preset able to carry the learned denoiser's tier alone, a part
       of its own under Noise in the save menu, unchecked at first; the
       blend stays each frame's own (issue 909)
@@ -1703,6 +1698,17 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       merge stays a white dot, since only NaN is repaired; on a mosaic
       it is left to the hot pixel pass. No fuzz target feeds float DNG
       samples, and no real float DNG holding NaN was tried (§1119)
+- [ ] A Panasonic or Olympus JPEG edited before 0.11.0 (§608) has lens
+      corrections on in its sidecar, found no lens then, and is now
+      corrected though the camera mostly corrected it already: few
+      pictures, but silent; a rule at the sidecar read (process under
+      18, lens from the file's note, no EXIF lens) would keep them as
+      they were (issue 343's review)
+- [ ] A Panasonic raw whose custom white balance happens to record blue
+      exactly equal to green loses its tint (the black and white fix of
+      issue 984 takes the white from red alone); rare, and Temp and Tint
+      mend it. Kept previews of such frames on a library a master build
+      already opened are remade only when the edit changes
 
 ### Masks, fill, and models
 

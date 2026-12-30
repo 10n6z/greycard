@@ -1903,9 +1903,12 @@ fn decode_source(source: &RawSource) -> Result<(RawFrame, RawMetadata)> {
     }
     let forward = forward_matrices(decoder.as_ref(), source);
     with_forward_matrices(&mut frame.calibrations, &forward);
-    if let Some(gains) = white_xy_gains(decoder.as_ref(), source, &frame.calibrations) {
-        frame.as_shot_coefficients = Some(gains);
-    }
+    frame.as_shot_coefficients = as_shot_white(
+        decoder.as_ref(),
+        source,
+        frame.as_shot_coefficients,
+        &frame.calibrations,
+    );
     if let Some(stops) = frame.dng.baseline_exposure {
         log::info!("BaselineExposure {stops:.2} EV carried");
     }
@@ -2305,6 +2308,49 @@ fn white_xy_gains(
     crate::color::coefficients_of_white(&profile, f64::from(x), f64::from(y))
         .ok()
         .filter(|g| g.iter().all(|v| v.is_finite() && *v > 0.0))
+}
+
+/// The as-shot gains of a file whose image gives `recorded`: the white
+/// a DNG names by its chromaticity ([`white_xy_gains`]), a Panasonic's
+/// taken from its red alone ([`white_of_red_alone`]), else `recorded`.
+/// The decode and the white read alone both ask here, so they agree.
+fn as_shot_white(
+    decoder: &dyn ::rawler::decoders::Decoder,
+    source: &RawSource,
+    recorded: Option<[f64; 3]>,
+    calibrations: &[Calibration],
+) -> Option<[f64; 3]> {
+    white_xy_gains(decoder, source, calibrations)
+        .or_else(|| white_of_red_alone(decoder.format_hint(), recorded?, calibrations))
+        .or(recorded)
+}
+
+/// The as-shot gains of a Panasonic raw shot in the camera's black and
+/// white mode, which records blue exactly equal to green, and red as a
+/// color frame does: taken as they are, the picture is green. The white
+/// is the one on the locus, with no tint, that gives the recorded red
+/// ([`crate::color::gains_of_red`]). An RW2 or RWL, so a Leica that
+/// Panasonic made is one too; a DNG is not, whoever wrote it. `None`
+/// for any other file, one whose blue is its own, one whose red no
+/// daylight or lamp gives, and one whose three are equal, a white set
+/// so by hand to read the sensor's own levels off the histogram (a red
+/// of one is a warm lamp's on some bodies): those stand as recorded.
+fn white_of_red_alone(
+    hint: ::rawler::decoders::FormatHint,
+    recorded: [f64; 3],
+    calibrations: &[Calibration],
+) -> Option<[f64; 3]> {
+    let [red, green, blue] = recorded;
+    if hint != ::rawler::decoders::FormatHint::RW2 || blue != green || red == green {
+        return None;
+    }
+    let profile = crate::color::profile_from_calibrations(calibrations).ok()?;
+    let gains = crate::color::gains_of_red(&profile, red)?;
+    log::info!(
+        "as-shot blue is recorded equal to green: taken as {:.3}, from red's {red:.3} alone",
+        gains[2]
+    );
+    Some(gains)
 }
 
 /// Put each forward matrix on the calibration of its illuminant; one
@@ -7223,6 +7269,115 @@ pub(super) mod tests {
         assert_eq!(as_shot([1.0, 0.0, 1.0, 1.0]), None);
     }
 
+    /// A raw of the body `make` `model`, 320 by 212 in twelve bits of
+    /// sixteen, its as-shot levels `white`.
+    fn an_old_rw2(make: &str, model: &str, white: [u32; 3]) -> Vec<u8> {
+        let (w, h) = (320u32, 212u32);
+        let (make_at, model_at, data) = (256u32, 272, 512);
+        let text = |s: &str| [s.as_bytes(), b"\0"].concat();
+        let (make, model) = (text(make), text(model));
+        let entries = [
+            (0x0002u16, 4u16, 1u32, w),
+            (0x0003, 4, 1, h),
+            (0x000a, 4, 1, 12),
+            (0x0024, 4, 1, white[0]),
+            (0x0025, 4, 1, white[1]),
+            (0x0026, 4, 1, white[2]),
+            (0x010f, 2, make.len() as u32, make_at),
+            (0x0110, 2, model.len() as u32, model_at),
+            (0x0111, 4, 1, data),
+        ];
+        let mut f = b"IIU\0".to_vec();
+        f.extend_from_slice(&8u32.to_le_bytes());
+        f.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+        for (tag, kind, count, value) in entries {
+            f.extend_from_slice(&tag.to_le_bytes());
+            f.extend_from_slice(&kind.to_le_bytes());
+            f.extend_from_slice(&count.to_le_bytes());
+            f.extend_from_slice(&value.to_le_bytes());
+        }
+        f.resize(make_at as usize, 0);
+        f.extend_from_slice(&make);
+        f.resize(model_at as usize, 0);
+        f.extend_from_slice(&model);
+        f.resize(data as usize, 0);
+        for i in 0..w * h {
+            f.extend_from_slice(&((300 + (i * 37 % 900) as u16) << 4).to_le_bytes());
+        }
+        f
+    }
+
+    /// The as-shot gains of the raw `bytes`, the same from its decode
+    /// and from the white read alone, and their temperature.
+    fn as_shot_both_ways(bytes: &[u8]) -> ([f64; 3], rawcolor::TempTint) {
+        let dir = crate::testing::Scratch::new("as-shot-both-ways");
+        let path = dir.path().join("a.RW2");
+        std::fs::write(&path, bytes).unwrap();
+        let frame = RawlerDecoder.decode_path(&path).unwrap();
+        let white = white_path(&path).unwrap();
+        let gains = frame.as_shot_coefficients.unwrap();
+        assert_eq!(white.as_shot_coefficients, Some(gains));
+        let profile = crate::color::profile_from_frame(&frame).unwrap();
+        let light = crate::color::as_shot_temp_tint(&frame, &profile).unwrap();
+        (gains, light)
+    }
+
+    /// A Lumix LX3's raw shot in the camera's black and white mode
+    /// records blue equal to green: its white is the light with no tint
+    /// that gives its red, which is kept; so is that of the Leica made
+    /// from the same body.
+    #[test]
+    fn a_panasonics_blue_recorded_as_green_is_taken_from_red() {
+        for (make, model) in [("Panasonic", "DMC-LX3"), ("LEICA", "D-LUX 4")] {
+            for (red, kelvin, blue) in [(546, 5100.0, 1.62), (527, 4860.0, 1.66)] {
+                let (gains, light) = as_shot_both_ways(&an_old_rw2(make, model, [red, 263, 263]));
+                let said = format!("{model} {red}: {gains:?} {light:?}");
+                assert!((gains[0] - f64::from(red) / 263.0).abs() < 1e-6, "{said}");
+                assert_eq!(gains[1], 1.0, "{said}");
+                assert!((gains[2] - blue).abs() < 0.015, "{said}");
+                assert!((light.cct - kelvin).abs() < 40.0, "{said}");
+                assert!(light.duv.abs() < 1e-4, "{said}");
+            }
+        }
+    }
+
+    /// A Panasonic's white stands as recorded when its blue is its own,
+    /// one level off green included, and when its red is no light's.
+    #[test]
+    fn a_panasonics_other_whites_stand_as_recorded() {
+        for white in [
+            [548, 263, 437],
+            [546, 263, 264],
+            [546, 263, 262],
+            [263, 263, 263],
+            [2630, 263, 263],
+        ] {
+            let bytes = an_old_rw2("Panasonic", "DMC-LX3", white);
+            let (gains, _) = as_shot_both_ways(&bytes);
+            let recorded = white.map(|v| v as f32 / white[1] as f32);
+            assert_eq!(gains.map(|g| g as f32), recorded, "{white:?}");
+        }
+        // A body whose red at 2500 K is under one, so one is a light's.
+        let (gains, _) = as_shot_both_ways(&an_old_rw2("Panasonic", "DMC-FZ100", [263; 3]));
+        assert_eq!(gains, [1.0; 3]);
+    }
+
+    /// Only a Panasonic raw's: another format's equal blue stands, a
+    /// DNG's among them, and so does one with no matrix to ask.
+    #[test]
+    fn only_a_panasonic_raws_blue_is_taken_from_red() {
+        use ::rawler::decoders::FormatHint;
+        let mut image = a_linear();
+        image.camera_profiles = vec![a_and_d65_profile()];
+        let calibrations = calibrations_of(&image);
+        let recorded = [2.0, 1.0, 1.0];
+        assert!(white_of_red_alone(FormatHint::RW2, recorded, &calibrations).is_some());
+        for hint in [FormatHint::DNG, FormatHint::ARW, FormatHint::ORF] {
+            assert_eq!(white_of_red_alone(hint, recorded, &calibrations), None);
+        }
+        assert_eq!(white_of_red_alone(FormatHint::RW2, recorded, &[]), None);
+    }
+
     #[test]
     fn an_unreadable_file_says_so_without_rawlers_empty_fields() {
         let none = decoder_error(::rawler::RawlerError::Unsupported {
@@ -9958,7 +10113,7 @@ fn white_source(source: &RawSource) -> Result<(CameraWhite, bool)> {
         as_shot_coefficients: if is_monochrome(&image) {
             as_shot_of(&image)
         } else {
-            white_xy_gains(decoder.as_ref(), source, &calibrations).or(as_shot(image.wb_coeffs))
+            as_shot_white(decoder.as_ref(), source, as_shot_of(&image), &calibrations)
         },
         calibrations,
         monochrome: is_monochrome(&image),
