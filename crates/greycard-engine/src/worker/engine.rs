@@ -106,10 +106,39 @@ type TestStore = ();
 fn fresh_ai(store: &TestStore) -> Ai {
     #[cfg(test)]
     if let Some(s) = store {
-        return Ai::for_test_on_disk(s.clone());
+        let mut ai = Ai::for_test_on_disk(s.clone());
+        remove_by_test(&mut ai);
+        return ai;
     }
     let _ = store;
     Ai::new()
+}
+
+/// A remove of a test's own, made on the worker's thread
+/// ([`super::Worker::remove_by_test`]).
+#[cfg(test)]
+pub(super) type RemoveByTest = Arc<dyn Fn() -> greycard_ai::remove::Remove + Send + Sync>;
+
+#[cfg(test)]
+thread_local! {
+    static REMOVE_BY_TEST: std::cell::RefCell<Option<RemoveByTest>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// `ai`'s removals made by the test's remove, if it gave one, on a card
+/// with room for them.
+#[cfg(test)]
+fn remove_by_test(ai: &mut Ai) {
+    let Some(make) = REMOVE_BY_TEST.with(|r| r.borrow().clone()) else {
+        return;
+    };
+    ai.fill_by_test = Some(0.25);
+    ai.free_memory_by_test = Some(64 << 30);
+    ai.set_providers_by_test(vec![
+        greycard_ai::Provider::WebGpu,
+        greycard_ai::Provider::Cpu,
+    ]);
+    ai.set_remove_by_test(make());
 }
 
 pub(super) fn run(
@@ -277,6 +306,10 @@ pub(super) fn run(
     // many are left. A develop asked for gives them up; leaving the
     // editor pauses them.
     let mut fills_due: Option<FillsDue> = None;
+    // How often in a row a fill of theirs was put aside for a develop: it
+    // goes on once the editor is quiet, not between two steps of a slider
+    // ([`aside_quiet`]).
+    let mut asides = 0;
     // The open frame's develop landed sharpened only as far as the
     // window showed it: the whole sharpen is to follow. A develop asked
     // for gives it up, and makes its own.
@@ -380,6 +413,11 @@ pub(super) fn run(
                 #[cfg(test)]
                 if let Some(v) = q.fill_by_test.take() {
                     ai.fill_by_test = Some(v);
+                }
+                #[cfg(test)]
+                if let Some(make) = q.remove_by_test.take() {
+                    REMOVE_BY_TEST.with(|r| *r.borrow_mut() = Some(make));
+                    remove_by_test(&mut ai);
                 }
                 #[cfg(test)]
                 if let Some(f) = q.depth_by_test.take() {
@@ -584,6 +622,15 @@ pub(super) fn run(
                     if edited.any_open() {
                         if let Some(job) = q.exports.pop_front() {
                             break job;
+                        }
+                        // One put aside waits for the develops to settle:
+                        // a UNet opened between two of a drag's would
+                        // hold the next behind it.
+                        let quiet = aside_quiet(asides).checked_sub(edited.idle_for());
+                        if let Some(left) = quiet.filter(|d| !d.is_zero()) {
+                            let left = keep_in.map_or(left, |k| k.min(left));
+                            q = cv.wait_timeout(q, left).expect("worker queue").0;
+                            continue;
                         }
                         break Job::Fill {
                             generation: due.generation,
@@ -1155,6 +1202,9 @@ pub(super) fn run(
         // for them, so another model never loads beside it.
         if matches!(job, Job::Open { .. } | Job::Develop { .. }) {
             fills_due = None;
+        }
+        if matches!(job, Job::Open { .. }) {
+            asides = 0;
         }
         // What takes the settle's place: an open, or a develop of the
         // frame in hand, the Original's aside among them (the window
@@ -2410,6 +2460,10 @@ pub(super) fn run(
                     }
                     fills_due =
                         FillsDue::after(&mut outcome, &edit, turn, round, None, base.as_mut());
+                    // One painted after the last was undone begins at once.
+                    if fills_due.is_none() {
+                        asides = 0;
+                    }
                     shown = ShownTexture::of(&edit, turn, &outcome, base.as_ref()).map(|s| {
                         ShownTexture {
                             quick: round.quick.is_some(),
@@ -2733,10 +2787,13 @@ pub(super) fn run(
                     // A fill whose patch a newer develop of the frame no
                     // longer has (a reset, an undo) is given up between
                     // its parts, rather than hold the window to work
-                    // nobody asks for. Any other develop waits for it, as
-                    // its edit keeps the fill.
+                    // nobody asks for. For any other a removal is put
+                    // aside between its UNet calls, to go on after; LaMa's
+                    // fill, short and with no such place, is waited for.
                     let asked = Arc::clone(&queue);
                     ai.set_fill_wanted(Some(Arc::new(move |patch| still_wanted(&asked.0, patch))));
+                    let asked = Arc::clone(&queue);
+                    ai.set_fill_pauses(Some(Arc::new(move |made| waits_on_fill(&asked.0, made))));
                     // The frame's depth first, which this round's walk
                     // reads from the cache.
                     if due.depth {
@@ -2775,6 +2832,9 @@ pub(super) fn run(
                     );
                     ai.set_card_release(None);
                     ai.set_fill_wanted(None);
+                    ai.set_fill_pauses(None);
+                    let aside = ai.take_fill_put_aside();
+                    asides = if aside { asides + 1 } else { 0 };
                     ai.set_fill_fallback(false);
                     ai.set_fill_room(None);
                     ai.set_fill_available(None);
@@ -2795,8 +2855,16 @@ pub(super) fn run(
                     // Given way to a newer develop in the making of its
                     // highlight fill, or of a fill that develop no longer
                     // has: nothing kept, nothing delivered,
-                    // and the newer develop's rounds take over.
+                    // and the newer develop's rounds take over. One put
+                    // aside is still due: after the Original's develop
+                    // aside no other lists it.
                     if round.gave_way {
+                        if aside {
+                            fills_due = Some(FillsDue {
+                                depth: false,
+                                ..due
+                            });
+                        }
                         return;
                     }
                     // The fills still ahead, before a queue that ends
@@ -3518,8 +3586,9 @@ pub(super) struct Newer<'a>(pub &'a Mutex<Queue>);
 
 /// Whether `patch`'s fill, being made, is still in the edit the window
 /// last asked for: no develop waits, or the one that does has it too.
-/// An open of another frame leaves the fill to finish, which is kept for
-/// the frame's return. None is once the editor is leaving.
+/// An open of another frame leaves LaMa's fill to finish, which is kept
+/// for the frame's return, and has a removal put aside
+/// ([`waits_on_fill`]). None is once the editor is leaving.
 pub(super) fn still_wanted(queue: &Mutex<Queue>, patch: &greycard_edit::retouch::Patch) -> bool {
     let q = queue.lock().expect("worker queue");
     if q.stopping {
@@ -3533,6 +3602,33 @@ pub(super) fn still_wanted(queue: &Mutex<Queue>, patch: &greycard_edit::retouch:
                 })
         }
         _ => true,
+    }
+}
+
+/// Whether a develop waits on the removal in hand, which has made `made`
+/// UNet calls since it was begun or gone on with. For a develop of the
+/// frame it makes one before it is put aside, so it ends however often
+/// one is asked for; for another frame's open it makes none, as nobody
+/// looks at it any more.
+pub(super) fn waits_on_fill(queue: &Mutex<Queue>, made: usize) -> bool {
+    match &queue.lock().expect("worker queue").develop {
+        Some(Job::Open { .. }) => true,
+        Some(Job::Develop { .. } | Job::DevelopHeld { .. } | Job::DevelopAside { .. }) => made > 0,
+        _ => false,
+    }
+}
+
+/// How long the editor is quiet before a fill put aside `asides` times in
+/// a row goes on: none for one that was not, [`super::keep::QUIET`] after
+/// the first, and twice as long after each from there, to eight times it,
+/// as a neighbor's prefetch waits. Where the card does not hold the UNet
+/// each going on opens it again, seconds that a develop asked for
+/// meanwhile waits out: someone who edits every few seconds would wait
+/// more in all than for the fill run through.
+pub(super) fn aside_quiet(asides: u32) -> std::time::Duration {
+    match asides {
+        0 => std::time::Duration::ZERO,
+        n => super::keep::QUIET * (1 << (n - 1).min(3)),
     }
 }
 
@@ -4136,6 +4232,7 @@ fn open_frame_masks_done(ai: &mut Ai) {
     ai.set_fill_fallback(false);
     ai.set_card_release(None);
     ai.set_fill_wanted(None);
+    ai.set_fill_pauses(None);
     ai.set_on_cpu(None);
 }
 

@@ -21,6 +21,7 @@ design note behind it.
 
 ### Develop
 
+- A Fast or Best fill in hand steps aside when you move a slider or open another frame, and goes on after ([§1135](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1135-a-fill-gives-way-to-a-develop.md)).
 - With Film on, Exposure answers sooner, held or released: the print is made on the card from the picture before it ([§1134](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1134-a-film-print-from-the-picture-before-it.md)).
 - On a Canon raw, the white balance presets are now the camera's own, as its file records them ([§1132](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1132-camera-white-balance-presets.md)).
 - Desqueeze a picture shot with an anamorphic lens, by 1.33, 1.5, 1.8, 2, or a number you type (issue 212, [§1130](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1130-an-anamorphic-desqueeze.md)).

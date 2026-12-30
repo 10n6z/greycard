@@ -1250,6 +1250,15 @@ impl Worker {
         cv.notify_one();
     }
 
+    /// The removals made by the remove `make` gives, the open frame's and
+    /// an export's.
+    #[cfg(test)]
+    pub(super) fn remove_by_test(&self, make: super::engine::RemoveByTest) {
+        let (lock, cv) = &*self.queue;
+        lock.lock().expect("worker queue").remove_by_test = Some(make);
+        cv.notify_one();
+    }
+
     /// The open frame's fills made with no model, every value `v`.
     #[cfg(test)]
     pub(super) fn fill_by_test(&self, v: f32) {

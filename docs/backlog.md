@@ -1945,6 +1945,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       said (§1109)
 - [ ] The guide's masks page says that a mask's Shadows and Highlights,
       added to the picture's, stop at the slider's limit (issue 1181)
+- [ ] Three test processes of greycard-ai ended in a crash at exit on a
+      5070 Ti after every test had passed (the unit tests and the remove
+      tests, real model on the card; §1135's run), which fits the exit
+      crash headless.rs describes; not checked without the fill change
 
 ### Develop tools and film
 

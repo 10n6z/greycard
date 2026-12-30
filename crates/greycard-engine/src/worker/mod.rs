@@ -34,6 +34,8 @@ mod edges_tests;
 mod engine;
 mod export;
 #[cfg(test)]
+mod fill_aside_tests;
+#[cfg(test)]
 mod film_drag_tests;
 #[cfg(test)]
 mod film_keep_tests;
@@ -1118,6 +1120,10 @@ struct Queue {
     /// (`Ai::fill_by_test`): for a test of the rounds.
     #[cfg(test)]
     fill_by_test: Option<f32>,
+    /// The removals made by a test's own remove, an export's too: for a
+    /// test of one put aside.
+    #[cfg(test)]
+    remove_by_test: Option<engine::RemoveByTest>,
     /// The open frame's depth made with no model, by this stand-in
     /// (`Ai::depth_by_test`): for a test of the depth's rounds.
     #[cfg(test)]
