@@ -218,7 +218,9 @@ What we mean to build, in no order within a theme.
       projection left alone; then an optional straighten (issue 364)
 - [ ] A JPEG's lens found from its own tags and shown with its
       corrections off, so an old camera's uncorrected JPEG is two
-      clicks from corrected, not a search (issue 343)
+      clicks from corrected, not a search; first Panasonic's and
+      Olympus's, whose maker note we already read for a raw, then older
+      Canons'; a GX85 pair is in hand (issue 343)
 
 ### Masks, fill, and models
 

@@ -189,13 +189,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       a white channel, not only a camera entry in rawler; the learned
       denoise will not fit it either; one sample in hand, its 6x6
       layout and black levels differ from the X-T5's (discussion 988)
-- [ ] A Lumix LX3 raw opens with a green cast: the file itself records
-      blue equal to green under Auto, in its tags and its maker note,
-      and we read it as recorded; other LX3 samples record a normal
-      blue, so no rule is known yet; the reporter's was shot in the
-      camera's black and white mode, and other editors show it green
-      too; two more raws are linked on the issue, one in color, to
-      compare (issue 984)
+- [ ] A Lumix LX3 raw opens with a green cast when shot in the camera's
+      black and white mode: the file records blue equal to green, and
+      red as a color frame does (two such frames and a color one
+      compared). Take the white from red alone when a Panasonic raw
+      records blue exactly equal to green; being built (issue 984)
 - [ ] A preset able to carry the learned denoiser's tier alone, a part
       of its own under Noise in the save menu, unchecked at first; the
       blend stays each frame's own (issue 909)
