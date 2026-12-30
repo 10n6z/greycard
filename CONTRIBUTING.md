@@ -13,10 +13,17 @@ in `docs/notes.md`, one numbered section a decision. Building is in
 
 New to the project? Issues labeled [good first
 issue](https://github.com/jessolmstead/greycard/labels/good%20first%20issue)
-are small, wanted, and need no camera files or special hardware. Each
-one says where to start and what done looks like. Leave a comment
-before you begin, so two people don't do the same one, and ask there
-if you get stuck. If you can't get to it after all, just say so.
+are small, wanted, and need no camera files or special hardware.
+Issues labeled [help
+wanted](https://github.com/jessolmstead/greycard/labels/help%20wanted)
+are larger and need an owner. Each one says where to start and what
+done looks like.
+
+Comment on an issue before you begin and I'll assign it to you, so
+two people don't do the same one. An issue with an assignee is taken;
+so is anything with an open pull request. If a claim goes quiet for
+two weeks I'll free it up, so say so if you need longer, and if you
+can't get to it after all, just say so.
 
 ## Talk before you build
 
