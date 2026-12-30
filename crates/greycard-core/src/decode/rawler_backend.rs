@@ -52,10 +52,12 @@ fn raw_image_of(
     decoder.raw_image(source, params, dummy)
 }
 
-/// Whether the size an RW2 or a DNG claims for its samples is one to
+/// Whether the size a raw's directory claims for its samples is one to
 /// set memory aside for, or why not: read from the directory and by the
 /// tags the decoder itself takes it from. One with no size is the
-/// decoder's to refuse; the other formats are let through.
+/// decoder's to refuse, a CR3's is read from its boxes
+/// ([`cr3_size_believed`]), and a raw whose size is in neither (a CR2,
+/// a CRW, an MRW, an IIQ) is let through.
 fn raw_size_believed(
     decoder: &dyn ::rawler::decoders::Decoder,
     source: &RawSource,
@@ -63,10 +65,9 @@ fn raw_size_believed(
     dummy: bool,
 ) -> std::result::Result<(), String> {
     use ::rawler::decoders::{FormatHint, WellKnownIFD};
-    use ::rawler::tags::TiffCommonTag;
     let hint = decoder.format_hint();
-    if !matches!(hint, FormatHint::RW2 | FormatHint::DNG) {
-        return Ok(());
+    if hint == FormatHint::CR3 {
+        return cr3_size_believed(source);
     }
     let Ok(Some(raw)) = decoder.ifd(source, params, WellKnownIFD::Raw) else {
         return Ok(());
@@ -80,13 +81,54 @@ fn raw_size_believed(
             dng_masks_believed(source)
         };
     }
-    let (Some(w), Some(h)) = (
-        first_of(&raw, TiffCommonTag::PanaWidth),
-        first_of(&raw, TiffCommonTag::PanaLength),
-    ) else {
-        return Ok(());
-    };
-    within_raw_cap(w, h)
+    match claimed_size(hint, &raw) {
+        Some((w, h)) => within_raw_cap(w, h),
+        None => Ok(()),
+    }
+}
+
+/// Whether the images a CR3's boxes describe are each within
+/// [`MAX_RAW_PIXELS`], or why not. The boxes are read again, a few KB
+/// of the `moov` box, since rawler's decoder does not hand out the size.
+fn cr3_size_believed(source: &RawSource) -> std::result::Result<(), String> {
+    match ::rawler::formats::bmff::Bmff::new_buf(source.buf()) {
+        Ok(bmff) => traks_believed(&bmff.filebox.moov.traks),
+        Err(_) => Ok(()),
+    }
+}
+
+/// [`cr3_size_believed`] of the boxes: each trak's `CMP1`, which rawler
+/// takes the raw image's size from.
+fn traks_believed(
+    traks: &[::rawler::formats::bmff::trak::TrakBox],
+) -> std::result::Result<(), String> {
+    traks
+        .iter()
+        .filter_map(|t| t.mdia.minf.stbl.stsd.craw.as_ref()?.cmp1.as_ref())
+        .try_for_each(|c| within_raw_cap(c.f_width.into(), c.f_height.into()))
+}
+
+/// The width and height the directory of a raw other than a DNG claims,
+/// by the tags its format's decoder takes them from.
+fn claimed_size(
+    hint: ::rawler::decoders::FormatHint,
+    raw: &::rawler::formats::tiff::IFD,
+) -> Option<(u64, u64)> {
+    use ::rawler::decoders::{FormatHint, raf::FujiIFD};
+    use ::rawler::tags::TiffCommonTag;
+    match hint {
+        FormatHint::RW2 => {
+            first_of(raw, TiffCommonTag::PanaWidth).zip(first_of(raw, TiffCommonTag::PanaLength))
+        }
+        FormatHint::RAF => first_of(raw, FujiIFD::RawImageFullWidth)
+            .zip(first_of(raw, FujiIFD::RawImageFullHeight)),
+        FormatHint::KDC => {
+            first_of(raw, TiffCommonTag::KdcWidth).zip(first_of(raw, TiffCommonTag::KdcLength))
+        }
+        _ => {
+            first_of(raw, TiffCommonTag::ImageWidth).zip(first_of(raw, TiffCommonTag::ImageLength))
+        }
+    }
 }
 
 /// The most samples a DNG's raw image is let claim, three a pixel for
@@ -184,7 +226,7 @@ fn buffer_size(ifd: &::rawler::formats::tiff::IFD) -> Option<(u64, u64)> {
 }
 
 /// A tag's first value, as rawler's decoders take it.
-fn first_of(ifd: &::rawler::formats::tiff::IFD, tag: ::rawler::tags::TiffCommonTag) -> Option<u64> {
+fn first_of(ifd: &::rawler::formats::tiff::IFD, tag: impl ::rawler::tags::TiffTag) -> Option<u64> {
     ifd.get_entry(tag)
         .filter(|e| e.value.count() > 0)
         .map(|e| e.force_usize(0) as u64)
@@ -815,7 +857,7 @@ pub(crate) fn half_copy_at(path: &Path) -> Option<&'static str> {
             return None;
         }
         file.seek(SeekFrom::Start(at)).ok()?;
-        let mut bytes = vec![0; usize::try_from(n).ok()?];
+        let mut bytes = crate::fs::zeroed(usize::try_from(n).ok()?).ok()?;
         file.read_exact(&mut bytes).ok()?;
         Some(bytes)
     })
@@ -1702,9 +1744,7 @@ fn dng_preview_in_pieces<R: std::io::Read + std::io::Seek>(
     path: &Path,
     want: PreviewSize,
 ) -> std::io::Result<(Option<Preview>, u64)> {
-    let Some(mut sparse) = super::sparse::Sparse::new(file, len) else {
-        return Ok((None, 0));
-    };
+    let mut sparse = super::sparse::Sparse::new(file, len)?;
     let complete = super::sparse::fetch_tiff(&mut sparse)?;
     // Judged on the pieces it reads, as the whole file would be, so the
     // pieces never answer where the whole file is refused.
@@ -1794,9 +1834,7 @@ fn read_preview_ends(path: &Path) -> std::io::Result<Option<(Filled, u64)>> {
             Ok(read_ends_of(&mut file, len, end, 0)?.map(|(buf, read)| (buf.into_filled(), read)))
         }
         Some("3fr") => {
-            let Some(mut sparse) = super::sparse::Sparse::new(file, len) else {
-                return Ok(None);
-            };
+            let mut sparse = super::sparse::Sparse::new(file, len)?;
             if !super::sparse::fetch_metadata(&mut sparse)? {
                 return Ok(None);
             }
@@ -4622,6 +4660,108 @@ pub(super) mod tests {
         let _ = stance_path(&path);
         let _ = probe_and_stance_counted(&path);
         let _ = preview_path(&path);
+    }
+
+    /// Each format's claimed size is read by its decoder's own tags and
+    /// held to the one cap: at it the size stands, past it it does not.
+    #[test]
+    fn a_raws_claimed_size_is_read_by_its_formats_tags() {
+        use ::rawler::decoders::FormatHint;
+        use ::rawler::formats::tiff::reader::{GenericTiffReader, TiffReader};
+        let sized = |hint, tags: [u16; 2], w: u32, h: u32| {
+            let mut f = b"II*\0\x08\0\0\0\x02\0".to_vec();
+            for (tag, value) in tags.into_iter().zip([w, h]) {
+                f.extend(tag.to_le_bytes());
+                f.extend(4u16.to_le_bytes());
+                f.extend(1u32.to_le_bytes());
+                f.extend(value.to_le_bytes());
+            }
+            f.extend(0u32.to_le_bytes());
+            let tiff =
+                GenericTiffReader::new(&mut std::io::Cursor::new(f), 0, 0, None, &[]).unwrap();
+            claimed_size(hint, tiff.root_ifd())
+        };
+        let image = [0x0100, 0x0101];
+        for (hint, tags) in [
+            (FormatHint::RW2, [0x0002, 0x0003]),
+            (FormatHint::RAF, [0xf001, 0xf002]),
+            (FormatHint::KDC, [0xfd00, 0xfd01]),
+            (FormatHint::NEF, image),
+            (FormatHint::ARW, image),
+            (FormatHint::TFR, image),
+        ] {
+            let at = sized(hint, tags, 1 << 15, 1 << 15).unwrap();
+            assert_eq!(at, (1 << 15, 1 << 15), "{hint:?}");
+            assert_eq!(within_raw_cap(at.0, at.1), Ok(()));
+            let (w, h) = sized(hint, tags, u32::MAX, u32::MAX).unwrap();
+            assert!(within_raw_cap(w, h).is_err(), "{hint:?}");
+        }
+        assert_eq!(sized(FormatHint::RAF, image, 10, 10), None);
+    }
+
+    /// The cap is looked at for a format other than an RW2 or a DNG
+    /// before rawler is asked for its image.
+    #[test]
+    fn a_3fr_past_the_pixel_cap_is_refused_before_the_decoder() {
+        let tfr = |w: u32, h: u32| {
+            let entries = [
+                (0x0100u16, 4u16, 1u32, w),
+                (0x0101, 4, 1, h),
+                (0x010f, 2, 11, 256),
+                (0x0110, 2, 4, 272),
+                (0x0111, 4, 1, 512),
+                (0xc61d, 4, 1, 65535),
+            ];
+            let mut f = b"II*\0\x08\0\0\0\x06\0".to_vec();
+            for (tag, kind, count, value) in entries {
+                f.extend(tag.to_le_bytes());
+                f.extend(kind.to_le_bytes());
+                f.extend(count.to_le_bytes());
+                f.extend(value.to_le_bytes());
+            }
+            f.resize(256, 0);
+            f.extend(b"Hasselblad\0");
+            f.resize(272, 0);
+            f.extend(b"X1D\0");
+            f.resize(1024, 0);
+            f
+        };
+        assert_eq!(refused_ahead(&tfr(1 << 15, 1 << 15)), [None, None]);
+        for r in refused_ahead(&tfr(1 << 15, (1 << 15) + 1)) {
+            assert!(r.is_some_and(|r| r.contains("1073 megapixels")));
+        }
+    }
+
+    /// A CR3's claimed size is read from its image's `CMP1` box and held
+    /// to the same cap, whichever trak it is in.
+    #[test]
+    fn a_cr3s_claimed_size_is_read_from_its_boxes() {
+        use ::rawler::formats::bmff::ext_cr3::{cmp1::Cmp1Box, craw::CrawBox};
+        use ::rawler::formats::bmff::{BoxHeader, ReadBox, trak::TrakBox};
+        let trak = |w: u32, h: u32| {
+            let mut body = vec![0; 8];
+            body.extend(w.to_be_bytes());
+            body.extend(h.to_be_bytes());
+            body.resize(52, 0);
+            let mut file = std::io::Cursor::new(crate::testing::heif::boxed(b"CMP1", &body));
+            let header = BoxHeader::parse(&mut file).unwrap();
+            let mut trak = TrakBox::default();
+            trak.mdia.minf.stbl.stsd.craw = Some(CrawBox {
+                cmp1: Some(Cmp1Box::read_box(&mut file, header).unwrap()),
+                ..CrawBox::default()
+            });
+            trak
+        };
+        let side = 1 << 15;
+        assert_eq!(traks_believed(&[]), Ok(()));
+        assert_eq!(
+            traks_believed(&[TrakBox::default(), trak(side, side)]),
+            Ok(())
+        );
+        for (w, h) in [(side, side + 1), (u32::MAX, u32::MAX)] {
+            let said = traks_believed(&[trak(6000, 4000), trak(w, h)]);
+            assert!(said.is_err_and(|e| e.contains("1073 megapixels")));
+        }
     }
 
     /// A strip list longer than the walk reads gives no raw data, and
@@ -10150,8 +10290,8 @@ pub enum MosaicRead {
 /// [`probe_path`] and the kind of mosaic, on one decoder, with the
 /// ends of the file to read given, and the bytes read: the metadata
 /// read and then the image's description without a sample, the file
-/// opened and its format found once. The library's index reads these
-/// and the maker's style from fewer bytes: [`index_read_path`]. A
+/// opened and its format found once. What [`index_read_path`], which
+/// reads these and the maker's style from fewer bytes, is held to. A
 /// failed metadata read fails the whole, as `probe_path` does; a
 /// description that will not read costs only the mosaic
 /// ([`MosaicRead::Unknown`]), so a raw keeps its camera, ISO, date and
@@ -10162,6 +10302,7 @@ pub enum MosaicRead {
 /// other format whole into memory. Ends that give no mosaic, or an
 /// error, or a panic, fall back to the whole file. An error for a file
 /// whose name is not a raw's, before a byte of it is read.
+#[cfg(test)]
 fn probe_and_mosaic_with(path: &Path, ends: Ends) -> Result<(Probe, MosaicRead, u64)> {
     not_raw(path)?;
     let mut tried = 0;
@@ -10241,23 +10382,7 @@ fn index_read_with(path: &Path, fetch: Pieces) -> Result<(IndexRead, u64)> {
     crate::kept::note_read(path);
     let file = std::fs::File::open(path)?;
     let len = file.metadata()?.len();
-    let Some(mut sparse) = super::sparse::Sparse::new(file, len) else {
-        let (probe, mosaic, read) = probe_and_mosaic_with(path, cr3_ends)?;
-        let frame = super::camera_frame_path(path).ok().flatten();
-        let style = super::style::CameraStyle::read(path);
-        let sequence = super::sequence_path(path);
-        return Ok((
-            (
-                probe,
-                mosaic,
-                style,
-                frame,
-                super::CameraRating::default(),
-                sequence,
-            ),
-            read,
-        ));
-    };
+    let mut sparse = super::sparse::Sparse::new(file, len)?;
     // The head first, in one read: the style and the pieces both start
     // there.
     let _ = sparse.fetch(0, super::sparse::HEAD);
@@ -11191,9 +11316,7 @@ fn keep_for_rating(path: &Path, pieces: &std::sync::Arc<Filled>) {
 fn read_pieces(path: &Path, pieces: Pieces) -> std::io::Result<Option<(Filled, u64)>> {
     let file = std::fs::File::open(path)?;
     let len = file.metadata()?.len();
-    let Some(mut sparse) = super::sparse::Sparse::new(file, len) else {
-        return Ok(None);
-    };
+    let mut sparse = super::sparse::Sparse::new(file, len)?;
     // rawler's box parser, which the CR3's walk runs, panics on some
     // damaged heads; that is a file read on, as an error is.
     let known = match guarded(|| None, || Ok(pieces(&mut sparse)?)) {
@@ -11311,7 +11434,7 @@ fn read_ends_of(
         return Ok(None);
     };
     // From the pool, all zeros: the gap is never written.
-    let mut buf = super::buffers::global().take(size);
+    let mut buf = super::buffers::global().take(size)?;
     file.seek(SeekFrom::Start(0))?;
     file.read_exact(buf.write(0..head as usize))?;
     file.seek(SeekFrom::Start(len - tail))?;

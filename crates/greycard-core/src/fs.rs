@@ -107,6 +107,33 @@ fn regular(path: &Path) -> io::Result<(std::fs::File, std::fs::Metadata)> {
     Ok((file, meta))
 }
 
+/// `len` zeros, as `vec![0; len]` gives them: a large buffer is pages of
+/// the system's nobody has touched. An error where they cannot be had,
+/// for a length a file claims and nobody has read.
+pub fn zeroed(len: usize) -> io::Result<Vec<u8>> {
+    if len == 0 {
+        return Ok(Vec::new());
+    }
+    let none = || io::Error::from(io::ErrorKind::OutOfMemory);
+    let layout = std::alloc::Layout::array::<u8>(len).map_err(|_| none())?;
+    // SAFETY: the layout's size is not zero, seen above.
+    let at = unsafe { std::alloc::alloc_zeroed(layout) };
+    if at.is_null() {
+        return Err(none());
+    }
+    // SAFETY: `at` is the global allocator's, of `len` bytes at a `u8`'s
+    // alignment, all of them zeros and so initialized, and nobody else's.
+    Ok(unsafe { Vec::from_raw_parts(at, len, len) })
+}
+
+/// An empty buffer with room for `len` bytes, as `Vec::with_capacity`
+/// makes one. An error where the room cannot be had.
+pub fn with_room(len: usize) -> io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    bytes.try_reserve_exact(len)?;
+    Ok(bytes)
+}
+
 /// The bytes of the regular file at `path` ([`open_regular`]), `most` of
 /// them at the most: a larger one is our refusal ([`is_refused`]) of kind
 /// `FileTooLarge`, its size asked first and the read stopped there
@@ -130,10 +157,8 @@ fn read_to(mut file: impl io::Read, len: u64, most: u64) -> io::Result<Option<Ve
     if len > most {
         return Ok(None);
     }
-    let mut bytes = Vec::new();
     let room = usize::try_from(len).unwrap_or(usize::MAX);
-    bytes.try_reserve_exact(room)?;
-    bytes.resize(room, 0);
+    let mut bytes = zeroed(room)?;
     let mut at = 0;
     while at < room {
         match file.read(&mut bytes[at..]) {
@@ -465,6 +490,21 @@ pub fn sync_is_unsupported(e: &io::Error) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A length no memory holds is an error; any other is so many zeros.
+    #[test]
+    fn a_buffer_is_so_many_zeros_or_an_error() {
+        for len in [0, 1, 4097, 1 << 20] {
+            assert_eq!(zeroed(len).unwrap(), vec![0; len]);
+            let room = with_room(len).unwrap();
+            assert!(room.is_empty() && room.capacity() >= len);
+        }
+        for len in [usize::MAX, usize::MAX / 2] {
+            let none = Some(io::ErrorKind::OutOfMemory);
+            assert_eq!(zeroed(len).err().map(|e| e.kind()), none);
+            assert_eq!(with_room(len).err().map(|e| e.kind()), none);
+        }
+    }
 
     /// A full flush refused as unsupported is replaced by the plain
     /// one; a real error from the full flush, or from the plain one,
