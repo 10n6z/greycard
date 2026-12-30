@@ -1156,3 +1156,7 @@ in its section; the roadmap and the changelog only point at it.
 - [§1142. The creator's phone and address, and data mining](notes/1142-contact-and-data-mining.md) (2026-12-30)
 - [§1143. Mimizan's search and factors, four sets at a time](notes/1143-mimizans-search-four-sets-at-a-time.md) (2026-12-30)
 - [§1144. The sharpen's blurs for a known number of taps](notes/1144-the-sharpens-blurs-for-known-taps.md) (2026-12-30)
+- [§1145. A menu item gives up a shortcut the window reads as another's](notes/1145-menu-shortcut-follows-window.md) (2026-12-30)
+- [§1146. A mask's bands made again after a fill](notes/1146-a-masks-bands-made-again-after-a-fill.md) (2026-12-30)
+- [§1147. A mask's bands after a develop that stopped](notes/1147-a-masks-bands-after-a-develop-that-stopped.md) (2026-12-30)
+- [§1148. A folder naming token for exports](notes/1148-a-folder-naming-token-for-exports.md) (2026-12-30)

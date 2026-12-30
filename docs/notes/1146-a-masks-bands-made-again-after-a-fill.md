@@ -1,4 +1,4 @@
-# A mask's bands made again after a fill
+# §1146. A mask's bands made again after a fill (2026-12-30)
 
 A mask's Texture, Clarity, Structure, and Dehaze put back what a removal
 had taken out: a ghost of the object, at -100 as at +100, and none at 0.
