@@ -3532,3 +3532,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       \\?\UNC form after a start on the last folder, as elsewhere in the
       app; it works, and Explorer or Edit in may still refuse it (the
       plain-form fix covers drive letters only)
+- [ ] The MONITOR profile may be applied twice on Wayland where the
+      compositor converts for the screen itself: KWin when the output's
+      color source is ICC or EDID, and GNOME 50 and later in a monitor's
+      sdr-native mode (off by default); read the output's image
+      description and convert in the window only where the compositor
+      passes sRGB through (read from Mutter 51.2 and KWin sources, not
+      measured)
