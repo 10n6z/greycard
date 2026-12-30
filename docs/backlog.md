@@ -3693,3 +3693,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       typed by hand, so every new level breaks them (twice on
       2026-12-30): take it from `levels::KNOWN + 1`, as
       `sidecar/floors_tests.rs` does
+- [ ] The output sharpen's GPU test fails on an M1 Pro at a zero amount
+      ('no amount, no change'), seen twice by a contributor; run it on
+      the owner's Mac (PR 679, 2026-12-30)
