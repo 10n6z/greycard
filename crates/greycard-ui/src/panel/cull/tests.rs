@@ -215,7 +215,7 @@ impl Kept {
     }
 
     fn canonical(&self, cell: usize) -> String {
-        std::fs::canonicalize(&self.files[cell])
+        dunce::canonicalize(&self.files[cell])
             .unwrap()
             .to_string_lossy()
             .into_owned()
@@ -683,7 +683,7 @@ fn start_on(files: Vec<PathBuf>, last: Option<PathBuf>) -> Option<String> {
     let st = state.borrow();
     let path = st.path_of(st.launch.select_at_start?);
     Some(
-        std::fs::canonicalize(path)
+        dunce::canonicalize(path)
             .unwrap()
             .to_string_lossy()
             .into_owned(),

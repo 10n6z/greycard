@@ -3615,7 +3615,9 @@ pub(crate) fn remember_last_file(st: &mut State) {
     let Some(path) = st.current.and_then(|i| st.path_at(i)) else {
         return;
     };
-    let Ok(path) = std::fs::canonicalize(path) else {
+    // Without Windows' `\\?\` prefix: the next launch lists the folder
+    // this names, and every path in its list begins as this one does.
+    let Ok(path) = dunce::canonicalize(path) else {
         return;
     };
     // The develop's file is the last one now: a frame chosen before it
@@ -3654,7 +3656,8 @@ pub(crate) fn launch_paths(
     last: &str,
     open: &str,
 ) -> (String, Option<PathBuf>, Option<PathBuf>) {
-    let last = (!last.is_empty()).then(|| PathBuf::from(last));
+    // Up to 0.15 the last file was written with Windows' `\\?\` prefix.
+    let last = (!last.is_empty()).then(|| dunce::simplified(Path::new(last)).to_path_buf());
     let last_dir = last
         .as_deref()
         .and_then(Path::parent)
@@ -3867,7 +3870,7 @@ pub(crate) fn keep_last_file(st: &mut State, app: &App) {
     st.culling.owed = None;
     // Gone since it was chosen (moved, deleted): the file keeps the
     // last it had, and a launch falls back from a file gone.
-    let Ok(path) = std::fs::canonicalize(&owed) else {
+    let Ok(path) = dunce::canonicalize(&owed) else {
         return;
     };
     let path = path.to_string_lossy().into_owned();
@@ -4742,6 +4745,7 @@ mod tests {
         /// under it, on the last frame.
         fn leave_the_year_open(&self) {
             let text = |p: &Path| p.to_string_lossy().into_owned();
+            // As 0.15 wrote it: on Windows, with the `\\?\` prefix.
             let last = std::fs::canonicalize(&self.frames[2]).unwrap();
             settings::Settings::change(|s| {
                 s.folder_tree_subfolders = true;
@@ -4835,6 +4839,21 @@ mod tests {
     fn current(state: &Rc<crate::Shared>) -> Option<PathBuf> {
         let st = state.borrow();
         st.current.and_then(|i| st.path_at(i)).cloned()
+    }
+
+    /// A last file kept with Windows' `\\?\` prefix, as 0.15 wrote it,
+    /// is read without it, so the folder listed from it is plain too.
+    #[test]
+    fn a_last_file_kept_verbatim_is_read_plain() {
+        let dir = crate::testing::scratch_dir("start-verbatim");
+        let photo = dir.join("a.CR3");
+        std::fs::write(&photo, b"").unwrap();
+        let kept = std::fs::canonicalize(&photo).unwrap();
+        #[cfg(windows)]
+        assert!(kept.to_string_lossy().starts_with(r"\\?\"), "{kept:?}");
+        let last = super::launch_paths("", &kept.to_string_lossy(), "").1;
+        assert_eq!(last, Some(photo));
+        crate::testing::remove_dir_retry(&dir);
     }
 
     /// The window over a start: the last run left a folder open with

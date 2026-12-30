@@ -3528,3 +3528,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] `a_share_back_with_a_pass_stuck_for_good_…` times out under load:
       1 in 30 at load 20, on master before the stack undo too (the
       indexer's timeout)
+- [ ] On Windows a frame on a network share keeps its path in the long
+      \\?\UNC form after a start on the last folder, as elsewhere in the
+      app; it works, and Explorer or Edit in may still refuse it (the
+      plain-form fix covers drive letters only)
