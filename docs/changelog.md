@@ -21,6 +21,7 @@ design note behind it.
 
 ### Develop
 
+- On a Canon raw, the white balance presets are now the camera's own, as its file records them ([§1132](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1132-camera-white-balance-presets.md)).
 - Desqueeze a picture shot with an anamorphic lens, by 1.33, 1.5, 1.8, 2, or a number you type (issue 212, [§1130](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1130-an-anamorphic-desqueeze.md)).
 - On a Mac or an integrated GPU, the denoiser and the AI masks now count the memory they share with the system, and make room or take smaller tiles when short (issue 181, [§1128](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1128-every-model-counts-shared-memory.md)).
 - Film has a Format, from 35 mm to 8 × 10: on a larger format the grain and glow are finer against the frame, which keeps a large picture sharp ([§1122](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1122-film-format.md)).

@@ -378,8 +378,6 @@ What we mean to build, in no order within a theme.
       than the mixer's eight bands: one skin tone or one sky without
       its neighbors. A color-range mask does the picking already
       (the owner, 2026-11-29)
-- [ ] White balance presets from the camera's own, where a maker
-      note carries them (Canon, Nikon), under the fixed six (§636)
 - [ ] A Compress slider in the Light section: the guide plane of §85
       pulled toward mid grey by a strength, so bright regions come
       down and dark ones up together and the texture inside each rides

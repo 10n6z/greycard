@@ -1446,6 +1446,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       the edit's profile by the code, with no test of their own; and the
       Original under a real DCP has not been seen by eye (issue 843, a
       review, 2026-12-29)
+- [ ] Camera white balance presets leftovers (§1132): Nikon has no
+      preset table we could read in a Z6III or D800 file, a Coolpix NRW
+      not looked at; no CR2 and no CR3 body older than the R5 read, so
+      Flash's row there is unknown; reduced-size CR2s keep the fixed
+      six; a pick on a raw that never decodes waits forever; the fuzz
+      target compiled, not run; not tried by hand in the window
 
 ### Raw development: cameras, lenses, and image quality
 
