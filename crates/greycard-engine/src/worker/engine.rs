@@ -1100,10 +1100,11 @@ pub(super) fn run(
                     );
                     gpu = Some(ctx);
                     // What the open frame kept on a device before is of
-                    // no use on this one.
+                    // no use on this one, nor what a held slider's did.
                     if let Some(b) = base.as_mut() {
                         b.kept.forget_device();
                     }
+                    held_frame = None;
                 }
                 Err(e) => tracing::warn!("engine ops stay on the CPU: {e}"),
             }
@@ -2832,11 +2833,20 @@ pub(super) fn run(
                     if ended
                         && let Outcome::Developed {
                             image: Developed::Halves(halves),
+                            settles,
                             ..
                         } = &outcome
                         && let Some(b) = base.as_mut()
                     {
                         b.for_edges = Some(halves.clone());
+                        // And a film's print, which a save's pictures are
+                        // made of, with no texture left to read; the
+                        // picture before it goes, as where the CPU
+                        // printed it with a device lent.
+                        if gpu.is_some() && b.meta.source.is_film() && !settles {
+                            b.kept.take_working(crate::stages::Keep::Developed);
+                            b.printed = Some(halves.clone());
+                        }
                     }
                     shown = ShownTexture::of(&due.edit, turn, &outcome, base.as_ref());
                     after_develop(

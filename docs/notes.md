@@ -1145,3 +1145,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1131. Fujifilm Dynamic Range, white balance shift, and Camera Match measurements](notes/1131-fujifilm-dr-and-wb-shift-measurements.md) (2026-12-29)
 - [§1132. The camera's own white balance presets](notes/1132-camera-white-balance-presets.md) (2026-12-29)
 - [§1133. Every bracket merged in one step](notes/1133-merge-every-bracket.md) (2026-12-29)
+- [§1134. A film's print from the picture before it](notes/1134-a-film-print-from-the-picture-before-it.md) (2026-12-29)

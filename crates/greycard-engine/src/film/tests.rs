@@ -8,7 +8,7 @@ fn test_pack() -> Arc<Pack> {
 
 /// The real pack, where `GREYCARD_FILM_DATA` names one: for the ignored
 /// tests that check what only its stocks can say.
-fn real_pack() -> Arc<Pack> {
+pub(crate) fn real_pack() -> Arc<Pack> {
     let dir = std::env::var_os(greycard_film::DATA_ENV)
         .unwrap_or_else(|| panic!("{} names no film pack", greycard_film::DATA_ENV));
     Arc::new(Pack::open(std::path::Path::new(&dir)).expect("the film pack reads"))
@@ -78,6 +78,34 @@ pub(super) fn note_print(print: Print, size: (usize, usize)) {
 /// asked, in order, each at the size it printed at.
 pub(crate) fn take_prints() -> Vec<Noted> {
     PRINTS.with(|p| std::mem::take(&mut *p.borrow_mut()))
+}
+
+thread_local! {
+    static LAPS: std::cell::RefCell<Vec<(&'static str, f64)>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Where the last print on the device on this thread spent its time.
+pub(super) fn note_laps(parts: Vec<(&'static str, f64)>) {
+    LAPS.with(|l| *l.borrow_mut() = parts);
+}
+
+pub(crate) fn take_laps() -> Vec<(&'static str, f64)> {
+    LAPS.with(|l| std::mem::take(&mut *l.borrow_mut()))
+}
+
+thread_local! {
+    static MADE: Cell<usize> = const { Cell::new(0) };
+}
+
+/// A held slider's film made for the device.
+pub(super) fn note_made() {
+    MADE.with(|m| m.set(m.get() + 1));
+}
+
+/// How many were made on this thread since this was last asked.
+pub(crate) fn take_made() -> usize {
+    MADE.with(|m| m.replace(0))
 }
 
 /// Whether the held build has begun, and whether it is let go.

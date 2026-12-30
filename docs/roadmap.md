@@ -334,7 +334,7 @@ What we mean to build, in no order within a theme.
 
 - [ ] With Film on, the six tone sliders act on the scene, before the film
       (issue 1004, agreed there; iblazhko builds it, asked on the issue
-      2026-12-28, and we take the film print's speed): Contrast, Shadows, Midtones, Highlights,
+      2026-12-28; the film print's speed is in, §1134): Contrast, Shadows, Midtones, Highlights,
       Whites, and Blacks do the same job with Film on or off, global and
       in a mask, and §1013's print readings go. The Film section gains a
       slider for going past paper white, and perhaps one for going below

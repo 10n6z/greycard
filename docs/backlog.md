@@ -2133,6 +2133,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       a real card, or by hand; the viewport maps, cull sizes, the
       backslash and beside views, and the pp3 and Lightroom paths were
       read, not tested
+- [ ] The film print's blurs through shared memory, set aside in §1134
+      as slower on lavapipe, ran about 10 % quicker on a 5070 Ti (a
+      whole 24 MP print 72 against 80 ms): worth reopening, timed on
+      real cards only
+- [ ] A film export on the GPU differs from --cpu-ops in scattered
+      single pixels with grain on (12,000 of 305 million samples past 1
+      % on a 102 MP frame; it looks like grain tipping, not proved, and
+      predates §1134)
 
 ### Library, sidecars, culling, and search
 
