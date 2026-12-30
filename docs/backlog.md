@@ -1994,6 +1994,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       5070 Ti after every test had passed (the unit tests and the remove
       tests, real model on the card; §1135's run), which fits the exit
       crash headless.rs describes; not checked without the fill change
+- [ ] On lavapipe the learned X-Trans denoiser's balanced and best tiers
+      fail with an ONNX Runtime error in a Conv (the ignored model
+      tests; master does it too, the fast tier passes), and on a 5070 Ti
+      processes that used the models often crash as they exit after
+      their tests pass, old builds included (card runs of PRs 1203 to
+      1206, 2026-12-30)
 
 ### Develop tools and film
 
