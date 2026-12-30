@@ -201,6 +201,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
       other makers it renames (Canon, Nikon, Panasonic, Olympus, Pentax,
       and Samsung), as PR 1065 does for Sony; first find a lens that
       misses its lensfun entry for it (issue 975)
+- [ ] A DNG made by Adobe's converter from a Panasonic S5 raw is said to
+      show a straight line curved, where the RW2 shows it straight, and
+      straight again with the file's warp switched off in the reporter's
+      fork: either the warp is applied wrongly or the converter already
+      straightened the samples (emails, 2026-12-27 and 2026-12-28);
+      waits on the file
 
 ### Masks, fill, and models
 
@@ -396,8 +402,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A grey card set in one click: the white balance that makes the
       spot neutral and the Exposure that brings it to middle grey, as
       one step in the history; whether that is 118 in an sRGB file or
-      where the display curve shows middle grey, about 148, is to be
-      chosen (an email, 2026-12-24)
+      where the display curve shows middle grey, about 148: the asker
+      expects 118, with 148 or an offset as an option, and found that
+      where the sample sits on the card matters, which several points
+      with their R−G, B−G, and stops made plain (emails, 2026-12-24
+      and 2026-12-28)
 - [ ] A scale beside the perspective sliders to bring back what was
       pushed out, as darktable has, and the empty corners of a crop
       past the edge kept transparent for a pixel editor (§844;
@@ -1080,6 +1089,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       wgpu 30 asks for Metal shader language 3.2 by the macOS version
       and the patched compiler stops at 3.1; a patched wgpu-hal that
       steps down, until a release has wgpu PR 10725 (issue 1151)
+- [ ] On Windows 11 with 0.15.0 the picture stopped following the edit
+      on one Olympus raw: sliders moved, a luminance mask's overlay did
+      not show, and Exposure changed nothing, until another frame was
+      opened and this one opened again; not reproduced by the reporter,
+      no log yet (an email, 2026-12-29); waits on their log
 
 ### The interface
 
