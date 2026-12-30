@@ -1154,3 +1154,5 @@ in its section; the roadmap and the changelog only point at it.
 - [§1140. A rating key that clears](notes/1140-rating-key-clears.md) (2026-12-30)
 - [§1141. Every settings-like file written whole and synced](notes/1141-settings-files-written-whole.md) (2026-12-30)
 - [§1142. The creator's phone and address, and data mining](notes/1142-contact-and-data-mining.md) (2026-12-30)
+- [§1143. Mimizan's search and factors, four sets at a time](notes/1143-mimizans-search-four-sets-at-a-time.md) (2026-12-30)
+- [§1144. The sharpen's blurs for a known number of taps](notes/1144-the-sharpens-blurs-for-known-taps.md) (2026-12-30)
