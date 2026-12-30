@@ -6852,6 +6852,21 @@ msgid ""
 "meanwhile with a coarser one. {note}"
 msgstr ""
 
+#. Preset name: a slide film look with muted color
+#: crates/greycard-ui/src/panel/assets.rs
+msgid "Muted Slide"
+msgstr ""
+
+#. Preset name: black and white through a red filter
+#: crates/greycard-ui/src/panel/assets.rs
+msgid "Red-Filter Mono"
+msgstr ""
+
+#. Preset name: a warm color negative
+#: crates/greycard-ui/src/panel/assets.rs
+msgid "Warm Negative"
+msgstr ""
+
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "No configuration folder to keep presets in."
 msgstr ""
@@ -8822,6 +8837,16 @@ msgstr[1] ""
 #. History: the raw handed to another app by Edit in
 #: crates/greycard-ui/src/panel/history.rs
 msgid "Sent to {app}"
+msgstr ""
+
+#. History: a preset laid over the frame on its own
+#: crates/greycard-ui/src/panel/history.rs
+msgid "Preset: {name}"
+msgstr ""
+
+#. History: a preset laid over a selected set of frames
+#: crates/greycard-ui/src/panel/history.rs
+msgid "Preset ×{frames}: {name}"
 msgstr ""
 
 #. History: the first step kept once earlier ones were dropped
