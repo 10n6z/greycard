@@ -339,6 +339,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       brush: a stroke covers only what is like the spot under its
       center, so a branch or a beak is painted without spilling over
       (issue 1165)
+- [ ] A Fill never starts while the filmstrip is hidden: only the
+      strip's report says a frame is open again after the grid or the
+      Loupe; say it on leaving them (issue 1211, 2026-12-30)
 
 ### Develop tools and film
 
@@ -943,6 +946,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       the contact's address and phone, headline, credit line, source,
       job title, and instructions; named one by one, or passed through
       as they are (issue 1182, 2026-12-29)
+- [ ] The Event Name and the Digital Source Type of a frame's XMP
+      carried into its exports, with the other IPTC fields (issue 1182,
+      2026-12-30)
 
 ### Speed and memory
 
@@ -1368,6 +1374,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       (found by reading; the cure there was root.menu-done() after
       each); with the rating key set to clear, a key pressed twice fast
       on an unrated frame sets and then clears it
+- [ ] Buttons dragged between the side strips and the top bar, removed,
+      and brought back, in one stored layout with today's as the
+      default; Alan's RFC, in four stages (discussion 1209, 2026-12-30)
 
 ## Leftovers
 
