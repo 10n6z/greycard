@@ -437,7 +437,23 @@ msgid "Merge"
 msgstr "Zusammenfügen"
 
 #: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Merge {n} frame to HDR"
+#| msgid_plural "Merge {n} frames to HDR"
+msgid "Merge {n} bracket to HDR"
+msgid_plural "Merge {n} brackets to HDR"
+msgstr[0] "{n} Bild zu HDR zusammenfügen"
+msgstr[1] "{n} Bilder zu HDR zusammenfügen"
+
+#: crates/greycard-slint/ui/app.slint
 msgid "Merge to HDR"
+msgstr "Zu HDR zusammenfügen"
+
+#. Menu bar: Frame, all the frames of several brackets merged into one picture
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Merge to HDR"
+msgid "Merge to one HDR"
 msgstr "Zu HDR zusammenfügen"
 
 #: crates/greycard-slint/ui/app.slint
@@ -10127,16 +10143,6 @@ msgid "{n} bracket to merge; {skipped} of the selected frames skipped"
 msgid_plural "{n} brackets to merge; {skipped} of the selected frames skipped"
 msgstr[0] ""
 msgstr[1] ""
-
-#. Jobs list: one merge for each bracket, one after another
-#: crates/greycard-ui/src/panel/merge/brackets.rs
-#, fuzzy
-#| msgid "Merge {n} frame to HDR"
-#| msgid_plural "Merge {n} frames to HDR"
-msgid "Merge {n} bracket to HDR"
-msgid_plural "Merge {n} brackets to HDR"
-msgstr[0] "{n} Bild zu HDR zusammenfügen"
-msgstr[1] "{n} Bilder zu HDR zusammenfügen"
 
 #. Jobs list: a run of HDR merges at its end, finished or stopped
 #: crates/greycard-ui/src/panel/merge/brackets.rs

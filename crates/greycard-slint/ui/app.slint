@@ -421,6 +421,8 @@ export component App inherits Window {
     in property <bool> menu-can-stack: false;
     /// How many frames the stack Stack would make holds.
     in property <int> menu-stack-holds: 0;
+    /// How many brackets the selection is; 0 for one merge as it stands.
+    in property <int> menu-brackets: 0;
     callback stack-make();
     callback stack-unmake();
     callback stack-toggle();
@@ -441,6 +443,9 @@ export component App inherits Window {
     callback stack-brackets();
     /// Merge to HDR: the frames chosen merged into one linear DNG.
     callback merge-hdr();
+    /// Merge to one HDR: the same of a selection of several brackets, not
+    /// merged one by one.
+    callback merge-one-hdr();
     /// Merge to Panorama: the frames chosen stitched into one.
     callback merge-pano();
     /// Merge to Focus stack: the frames chosen merged sharp everywhere.
@@ -4459,6 +4464,9 @@ export component App inherits Window {
         }
     }
     property <bool> frame-menu-from-strip: false;
+    /// `menu-brackets` as the frame menu opened: found while it is up,
+    /// they move no row under the pointer.
+    property <int> frame-menu-brackets: 0;
     function frame-menu-at(row: int, x: length, y: length, on-view: bool, from-strip: bool) {
         if (root.sheet-open()) { return; }
         root.frame-menu-from-strip = from-strip;
@@ -4467,6 +4475,7 @@ export component App inherits Window {
         root.menu-add-readout = on-view
             && root.readout-can-add(root.menu-readout-x, root.menu-readout-y);
         root.frame-menu-asked(row);
+        root.frame-menu-brackets = root.menu-brackets;
         frame-menu.open(x, y);
     }
     /// Whether a sheet is over everything. The sheets are declared
@@ -5094,7 +5103,8 @@ export component App inherits Window {
     // changes while a menu is up reaches its items through these copies,
     // held while a popup is up and caught up after (`bar-sync`): a text
     // field giving up the keys as the menu opens, a job or an import
-    // ending, the recent folders, a tool put down. A menu opened from a
+    // ending, the recent folders, a tool put down, the selection's brackets
+    // counted. A menu opened from a
     // field also shows no shortcuts, as the keys were not live.
     // True while a text input has focus, so Edit/Frame items do not act on
     // frames. A menu opened from a field keeps them off, as the field's own
@@ -5103,6 +5113,7 @@ export component App inherits Window {
     property <bool> bar-jobs: false;
     property <bool> bar-importing: false;
     property <bool> bar-hand: false;
+    property <int> bar-brackets: 0;
     /// The recent folders as the menu bar shows them: a model of
     /// Rust's own (`recent::install`), apart from `recent-folders`,
     /// which changes in place, and caught up by `bar-recent-asked`.
@@ -5113,6 +5124,7 @@ export component App inherits Window {
     property <bool> hand-now: root.tool-in-hand();
     changed typing-now => { root.bar-sync(); }
     changed hand-now => { root.bar-sync(); }
+    changed menu-brackets => { root.bar-sync(); }
     changed jobs-any => { root.bar-sync(); }
     changed import-running => { root.bar-sync(); }
     /// Whether one of Slint's popups is up (`side_buttons::popups`), a
@@ -5142,6 +5154,7 @@ export component App inherits Window {
         if (root.bar-jobs != root.jobs-any) { root.bar-jobs = root.jobs-any; }
         if (root.bar-importing != root.import-running) { root.bar-importing = root.import-running; }
         if (root.bar-hand != root.hand-now) { root.bar-hand = root.hand-now; }
+        if (root.bar-brackets != root.menu-brackets) { root.bar-brackets = root.menu-brackets; }
         root.bar-recent-asked();
     }
     property <bool> bar-frame: root.bar-free && root.selected >= 0;
@@ -5251,6 +5264,7 @@ export component App inherits Window {
         else if (what == "compress-history") { root.menu-compress-history(); }
         else if (what == "compare-versions") { root.version-compare-asked(); }
         else if (what == "hdr") { root.merge-hdr(); }
+        else if (what == "one-hdr") { root.merge-one-hdr(); }
         else if (what == "panorama") { root.merge-pano(); }
         else if (what == "focus") { root.merge-focus(); }
         else if (what == "time-shift") { root.time-shift-asked(); }
@@ -5654,8 +5668,15 @@ export component App inherits Window {
                 title: @tr("Merge");
                 enabled: root.bar-live && root.set-count > 1;
                 MenuItem {
-                    title: @tr("Merge to HDR");
+                    title: root.bar-brackets > 1 ? @tr("Merge {n} bracket to HDR" | "Merge {n} brackets to HDR" % root.bar-brackets)
+                        : @tr("Merge to HDR");
                     activated => { root.menu-picked("hdr"); }
+                }
+                MenuItem {
+                    // Menu bar: Frame, all the frames of several brackets merged into one picture
+                    title: @tr("Merge to one HDR");
+                    enabled: root.bar-brackets > 1;
+                    activated => { root.menu-picked("one-hdr"); }
                 }
                 MenuItem {
                     title: @tr("Merge to panorama");
@@ -10834,7 +10855,9 @@ export component App inherits Window {
         stack-compare => { root.stack-compare(); root.menu-done(); }
         stack-bursts => { root.stack-bursts(); root.menu-done(); }
         stack-brackets => { root.stack-brackets(); root.menu-done(); }
+        brackets: root.frame-menu-brackets;
         merge-hdr => { root.merge-hdr(); root.menu-done(); }
+        merge-one-hdr => { root.merge-one-hdr(); root.menu-done(); }
         merge-pano => { root.merge-pano(); root.menu-done(); }
         merge-focus => { root.merge-focus(); root.menu-done(); }
         // The Delete key's own path; the sheet takes the focus itself,

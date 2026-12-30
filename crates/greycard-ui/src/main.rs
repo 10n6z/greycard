@@ -942,6 +942,7 @@ impl State {
                 edit_in: Default::default(),
                 merge_relist: false,
                 merge_edits: HashMap::new(),
+                brackets: Default::default(),
                 sync: sync::Sync::default(),
                 saves: Default::default(),
                 unsaved: Default::default(),

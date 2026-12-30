@@ -2931,6 +2931,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 export_presets: _,
                 edit_in: _,
                 saves: _,
+                // A look at the selection, made again when it changes.
+                brackets: _,
                 // By the frame's path, followed below.
                 unsaved,
             },

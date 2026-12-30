@@ -2731,6 +2731,15 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       older than §1129); the refusal is a plain text error a batch
       cannot tell from other failures; nothing was run on a Mac, on
       Windows, or on real raws over 10 MP
+- [ ] An HDR merge of frames from different scenes is not refused: a
+      failed alignment counts as unmoved and the frames are blended
+      anyway (merge/mod.rs check_moved), which Merge to one HDR makes
+      easier to reach; refuse, or ask, when the alignment fails (§1133's
+      second review)
+- [ ] The merge menus' look for brackets (§1133) was never timed on a
+      slow share or a 5,000-frame selection, a read hung on a dead share
+      cannot be stopped (the item stays Merge to HDR), and for about 150
+      ms after a selection change the menu bar can show the old count
 
 ### Export and interop with other apps
 

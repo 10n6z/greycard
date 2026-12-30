@@ -464,6 +464,19 @@ mod tests {
         assert_eq!(resets.get(), 1);
     }
 
+    /// The selection's brackets counted while the menu is up leaves its
+    /// rows where they are.
+    #[test]
+    fn brackets_found_under_an_open_menu_lose_no_click() {
+        let (app, _state, _worker) = drawn_bar();
+        let (_undos, resets) = counters(&app);
+        let x = bar_open(&app, 2);
+        app.set_menu_brackets(2);
+        slint::platform::update_timers_and_animations();
+        bar_pick(&app, x, "Reset to original");
+        assert_eq!(resets.get(), 1);
+    }
+
     /// Recently opened changing under an open menu (a folder chosen
     /// from it opens up to 3 s later, off the window's thread) leaves the
     /// menu's rows where they are: a row added, or the open one moved.
