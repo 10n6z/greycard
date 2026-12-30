@@ -7415,7 +7415,7 @@ msgid "{}, under {}"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
-msgid "Rename the collection"
+msgid "Rename collection"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
@@ -9542,7 +9542,7 @@ msgid "{} is a link; rename the look in its folder by hand"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/look_rename.rs
-msgid "Rename the look {shown}"
+msgid "Rename look {shown}"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/look_rename.rs
@@ -10292,6 +10292,14 @@ msgid "The sidecars could not be moved; see the log."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/preset_list.rs
+msgid "Another preset is already named \"{name}\"."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/preset_list.rs
+msgid "Rename preset"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/preset_list.rs
 msgid "a group needs a name"
 msgstr ""
 
@@ -10890,7 +10898,7 @@ msgid "Name the new version"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/versions.rs
-msgid "Rename the version"
+msgid "Rename version"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/versions.rs

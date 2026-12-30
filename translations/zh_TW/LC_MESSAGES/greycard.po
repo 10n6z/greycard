@@ -7859,7 +7859,9 @@ msgid "{}, under {}"
 msgstr "{}，位於 {} 下"
 
 #: crates/greycard-ui/src/panel/collections.rs
-msgid "Rename the collection"
+#, fuzzy
+#| msgid "Rename the collection"
+msgid "Rename collection"
 msgstr "重新命名收藏集"
 
 #: crates/greycard-ui/src/panel/collections.rs
@@ -10156,7 +10158,9 @@ msgid "{} is a link; rename the look in its folder by hand"
 msgstr "{} 是連結；請在其資料夾中手動重新命名該風格"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
-msgid "Rename the look {shown}"
+#, fuzzy
+#| msgid "Rename the look {shown}"
+msgid "Rename look {shown}"
 msgstr "重新命名風格 {shown}"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
@@ -10971,6 +10975,19 @@ msgstr "正在移動附屬檔案..."
 msgid "The sidecars could not be moved; see the log."
 msgstr "無法移動附屬檔案；見記錄檔。"
 
+# draft
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Another group is already named \"{new}\"."
+msgid "Another preset is already named \"{name}\"."
+msgstr "已有另一個群組名為「{new}」。"
+
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Save preset"
+msgid "Rename preset"
+msgstr "儲存預設集"
+
 #: crates/greycard-ui/src/panel/preset_list.rs
 msgid "a group needs a name"
 msgstr "群組需要名稱"
@@ -11585,8 +11602,10 @@ msgid "Name the new version"
 msgstr "為新版本命名"
 
 #: crates/greycard-ui/src/panel/versions.rs
-msgid "Rename the version"
-msgstr "重新命名版本"
+#, fuzzy
+#| msgid "Rename version..."
+msgid "Rename version"
+msgstr "重新命名版本..."
 
 # draft
 #: crates/greycard-ui/src/panel/versions.rs
@@ -12815,6 +12834,9 @@ msgstr "正在檢查..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
+
+#~ msgid "Rename the version"
+#~ msgstr "重新命名版本"
 
 # draft
 #~ msgid "{name} pinned on the left"

@@ -8154,7 +8154,9 @@ msgid "{}, under {}"
 msgstr "{}, dentro de {}"
 
 #: crates/greycard-ui/src/panel/collections.rs
-msgid "Rename the collection"
+#, fuzzy
+#| msgid "Rename the collection"
+msgid "Rename collection"
 msgstr "Cambiar nombre de la colección"
 
 #: crates/greycard-ui/src/panel/collections.rs
@@ -10627,7 +10629,9 @@ msgid "{} is a link; rename the look in its folder by hand"
 msgstr "{} es un enlace; renombre el aspecto a mano en su carpeta"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
-msgid "Rename the look {shown}"
+#, fuzzy
+#| msgid "Rename the look {shown}"
+msgid "Rename look {shown}"
 msgstr "Renombrar el aspecto {shown}"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
@@ -11515,6 +11519,19 @@ msgstr "Moviendo los archivos auxiliares..."
 msgid "The sidecars could not be moved; see the log."
 msgstr "No se pudieron mover los archivos auxiliares; consulte el registro."
 
+# draft
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Another group is already named \"{new}\"."
+msgid "Another preset is already named \"{name}\"."
+msgstr "Otro grupo ya se llama \"{new}\"."
+
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Save preset"
+msgid "Rename preset"
+msgstr "Guardar preajuste"
+
 #: crates/greycard-ui/src/panel/preset_list.rs
 msgid "a group needs a name"
 msgstr "un grupo necesita un nombre"
@@ -12159,8 +12176,10 @@ msgid "Name the new version"
 msgstr "Nombre de la nueva versión"
 
 #: crates/greycard-ui/src/panel/versions.rs
-msgid "Rename the version"
-msgstr "Renombrar la versión"
+#, fuzzy
+#| msgid "Rename version..."
+msgid "Rename version"
+msgstr "Renombrar versión..."
 
 # draft
 #: crates/greycard-ui/src/panel/versions.rs
@@ -13485,6 +13504,9 @@ msgstr "Comprobando..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "la página de la versión está abierta en el navegador: {url}"
+
+#~ msgid "Rename the version"
+#~ msgstr "Renombrar la versión"
 
 # draft
 #~ msgid "{name} pinned on the left"

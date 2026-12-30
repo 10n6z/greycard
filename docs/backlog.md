@@ -507,8 +507,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       restarts, and named sets of checks to pick from; today it opens on
       the defaults and only a paste or a middle click takes the last
       ones, for the session (issue 726)
-- [ ] A preset renamed from its right-click menu, and a save under a
-      name already in use asks before writing over it (issue 811)
 - [ ] A Heal's or Clone's source judged by what is inside it too, not
       only its surroundings, so a strand of hair is not copied onto
       skin (issue 861)
@@ -1352,6 +1350,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A held key on a click of a section's title: one folds every
       section of the tab, another all but the one clicked; beside the
       menu's Fold all (issue 913)
+- [ ] Two windows writing presets at the same instant are not locked
+      against each other: a save landing mid-rename can leave the old
+      name as a second preset, and a double-click on Save can replace a
+      name another window has just taken (§1138's review); the import
+      refusals still say "there is a preset called X already" where the
+      sheets say "Another preset is already named X"
 
 ## Leftovers
 

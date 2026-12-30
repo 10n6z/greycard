@@ -2292,14 +2292,25 @@ export component App inherits Window {
     /// a new one (-1), whose name the group sheet asks.
     callback preset-moved(int, int);
     callback preset-ungrouped(int);
+    /// A preset's rename asked, by its place in `preset-names`; the
+    /// group sheet asks the name.
+    callback preset-rename(int);
     callback preset-group-rename(string);
-    /// The group sheet: a new group's name, or a group's new name.
+    /// The group sheet: a new group's name, or a group's new name, or a
+    /// preset's.
     in-out property <bool> preset-group-sheet-open: false;
     in-out property <string> preset-group-sheet-name;
     // The preset group sheet's button when a new group is made
     in property <string> preset-group-sheet-verb: @tr("Create");
+    /// The sheet's title when it is not a group's name it asks.
+    in property <string> preset-group-sheet-title;
     /// Why the name typed was refused; empty for none.
     in property <string> preset-group-sheet-note;
+    /// Why a preset cannot have the name in the field, as it is typed.
+    in property <string> preset-group-sheet-error;
+    /// A preset's file is being renamed.
+    in property <bool> preset-group-sheet-working: false;
+    callback preset-group-sheet-edited(string);
     callback preset-group-sheet-done();
     /// The folder sheet: a new folder's name, inside the folder whose
     /// path is the note, from a row's menu in FOLDERS.
@@ -2321,6 +2332,10 @@ export component App inherits Window {
     callback preset-save-open();
     in-out property <bool> preset-open: false;
     in-out property <string> preset-name: "";
+    /// The sheet's line on a preset of the name in the field, which Save
+    /// is then Replace over; empty for a name no preset has.
+    in property <string> preset-taken: "";
+    callback preset-name-edited(string);
     in property <[CarryRow]> preset-rows: [];
     in property <int> preset-lines: 0;
     callback preset-row-toggled(int);
@@ -6132,7 +6147,10 @@ export component App inherits Window {
             if (chord == "Esc" && root.collection-picker-open) { root.collection-picker-open = false; return EventResult.accept; }
             if (chord == "Esc" && root.choice-sheet-open) { root.choice-sheet-open = false; return EventResult.accept; }
             if (chord == "Esc" && root.collection-sheet-open) { root.collection-sheet-open = false; return EventResult.accept; }
-            if (chord == "Esc" && root.preset-group-sheet-open) { root.preset-group-sheet-open = false; return EventResult.accept; }
+            if (chord == "Esc" && root.preset-group-sheet-open) {
+                if (!root.preset-group-sheet-working) { root.preset-group-sheet-open = false; }
+                return EventResult.accept;
+            }
             if (chord == "Esc" && root.folder-sheet-open) { root.folder-sheet-open = false; return EventResult.accept; }
             if (chord == "Esc" && root.rejects-open) { root.rejects-answered(false); return EventResult.accept; }
             if (chord == "Esc" && root.delete-open) { root.delete-answered(0); return EventResult.accept; }
@@ -9439,6 +9457,11 @@ export component App inherits Window {
                                 // back.
                                 moved(i, g) => { root.preset-moved(i, g); root.menu-done(); }
                                 ungrouped(i) => { root.preset-ungrouped(i); }
+                                // The top menu's, as Rename group....
+                                rename(i) => {
+                                    root.preset-rename(i);
+                                    if (!root.preset-group-sheet-open) { root.menu-done(); }
+                                }
                                 // Rename group... is the top menu's: its sheet takes
                                 // the focus itself, which `menu-done`'s timer would
                                 // take back.
@@ -10179,6 +10202,8 @@ export component App inherits Window {
     if root.preset-open: PresetSheet {
         preset-open <=> root.preset-open;
         preset-name <=> root.preset-name;
+        preset-taken: root.preset-taken;
+        preset-name-edited(t) => { root.preset-name-edited(t); }
         preset-rows: root.preset-rows;
         preset-lines: root.preset-lines;
         preset-row-toggled(i) => { root.preset-row-toggled(i); }
@@ -10288,14 +10313,17 @@ export component App inherits Window {
         done => { root.collection-sheet-done(); }
     }
     // The group sheet: the collection sheet's card, asking a preset
-    // group's name.
+    // group's name, or a preset's.
     if root.preset-group-sheet-open: CollectionSheet {
         open <=> root.preset-group-sheet-open;
-        title: PresetWords.group-name;
+        title: root.preset-group-sheet-title != "" ? root.preset-group-sheet-title : PresetWords.group-name;
         note: root.preset-group-sheet-note;
         verb: root.preset-group-sheet-verb;
         name <=> root.preset-group-sheet-name;
         placeholder: "";
+        error: root.preset-group-sheet-error;
+        working: root.preset-group-sheet-working;
+        edited(t) => { root.preset-group-sheet-edited(t); }
         done => { root.preset-group-sheet-done(); }
     }
     // The folder sheet: the collection sheet's card, asking a new

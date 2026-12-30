@@ -1149,3 +1149,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1135. A fill gives way to a develop](notes/1135-a-fill-gives-way-to-a-develop.md) (2026-12-29)
 - [§1136. Tethering on Windows through the system's camera driver](notes/1136-tether-on-windows-through-wpd.md) (2026-12-29)
 - [§1137. A new crop drawn on the photo](notes/1137-a-new-crop-drawn-on-the-photo.md) (2026-12-30)
+- [§1138. Rename a preset, and ask before a save over one](notes/1138-rename-a-preset.md) (2026-12-30)

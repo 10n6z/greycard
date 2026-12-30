@@ -8177,7 +8177,9 @@ msgid "{}, under {}"
 msgstr "{}, onder {}"
 
 #: crates/greycard-ui/src/panel/collections.rs
-msgid "Rename the collection"
+#, fuzzy
+#| msgid "Rename the collection"
+msgid "Rename collection"
 msgstr "De verzameling hernoemen"
 
 #: crates/greycard-ui/src/panel/collections.rs
@@ -10649,7 +10651,9 @@ msgid "{} is a link; rename the look in its folder by hand"
 msgstr "{} is een koppeling; hernoem de look met de hand in de map ervan"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
-msgid "Rename the look {shown}"
+#, fuzzy
+#| msgid "Rename the look {shown}"
+msgid "Rename look {shown}"
 msgstr "De look {shown} hernoemen"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
@@ -11536,6 +11540,19 @@ msgstr "De sidecars verplaatsen..."
 msgid "The sidecars could not be moved; see the log."
 msgstr "De sidecars konden niet worden verplaatst; zie de log."
 
+# draft
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Another group is already named \"{new}\"."
+msgid "Another preset is already named \"{name}\"."
+msgstr "Er heet al een andere groep \"{new}\"."
+
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Save preset"
+msgid "Rename preset"
+msgstr "Voorinstelling opslaan"
+
 #: crates/greycard-ui/src/panel/preset_list.rs
 msgid "a group needs a name"
 msgstr "een groep heeft een naam nodig"
@@ -12189,8 +12206,10 @@ msgid "Name the new version"
 msgstr "Geef de nieuwe versie een naam"
 
 #: crates/greycard-ui/src/panel/versions.rs
-msgid "Rename the version"
-msgstr "De versie hernoemen"
+#, fuzzy
+#| msgid "Rename version..."
+msgid "Rename version"
+msgstr "Versie hernoemen..."
 
 # draft
 #: crates/greycard-ui/src/panel/versions.rs
@@ -13506,6 +13525,9 @@ msgstr "Controleren..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "de releasepagina is geopend in de browser: {url}"
+
+#~ msgid "Rename the version"
+#~ msgstr "De versie hernoemen"
 
 # draft
 #~ msgid "{name} pinned on the left"
