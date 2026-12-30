@@ -1410,7 +1410,8 @@ impl Preset {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        write_whole(path, &self.to_json())
+        crate::replace_synced(path, self.to_json().as_bytes())?;
+        Ok(())
     }
 
     /// Whether this is a preset greycard ships ([`SHIPPED`]) as this
@@ -1426,16 +1427,6 @@ impl Preset {
         });
         OURS.contains(self)
     }
-}
-
-/// Write a preset file through a temporary one beside it.
-fn write_whole(path: &Path, json: &str) -> Result<()> {
-    let tmp = path.with_extension(format!("{EXTENSION}.tmp"));
-    // On the disk before it takes the old one's name, so a crash
-    // before the filesystem flushes cannot leave an empty preset.
-    crate::write_synced(&tmp, json.as_bytes())?;
-    std::fs::rename(&tmp, path)?;
-    Ok(())
 }
 
 /// An error's own words: a file system's without the "sidecar: " that
@@ -1880,7 +1871,7 @@ impl Store {
                 .map_err(|e| Error::Preset(e.to_string()))?;
         file.insert("name".into(), new.into());
         let json = serde_json::to_string_pretty(&file).expect("a preset serializes");
-        write_whole(path, &json)?;
+        crate::replace_synced(path, json.as_bytes())?;
         let lower = |p: &Path| p.file_name().map(|n| n.to_string_lossy().to_lowercase());
         let dir = path.parent().unwrap_or(&self.dir);
         for to in numbered(dir, &slug(new)) {
@@ -1954,7 +1945,7 @@ impl Store {
                 // moved to a group, or binned, is left as it is.
                 if SUPERSEDED.iter().any(|(s, old)| {
                     *s == stem && std::fs::read_to_string(&path).is_ok_and(|have| have == *old)
-                }) && let Err(e) = std::fs::write(&path, text)
+                }) && let Err(e) = crate::rewrite_synced(&path, text.as_bytes())
                 {
                     log::warn!("preset {}: {e}", path.display());
                 }
@@ -1963,7 +1954,7 @@ impl Store {
             if path.exists() {
                 // Something of that name is there already: the
                 // user's, whatever it holds.
-            } else if let Err(e) = std::fs::write(&path, text) {
+            } else if let Err(e) = crate::rewrite_synced(&path, text.as_bytes()) {
                 log::warn!("preset {}: {e}", path.display());
                 continue;
             }
@@ -2014,7 +2005,7 @@ impl Store {
         for (stem, text) in SHIPPED {
             let preset = Preset::from_json(text)?;
             if missing.contains(&preset.name) {
-                std::fs::write(free_file(&self.dir, stem), text)?;
+                crate::rewrite_synced(&free_file(&self.dir, stem), text.as_bytes())?;
                 restored.push(preset.name);
             }
             if !seeded.iter().any(|s| s == stem) {
@@ -2040,7 +2031,8 @@ impl Store {
     }
 
     fn keep_seeded(&self, seeded: &[String]) -> std::io::Result<()> {
-        std::fs::write(self.dir.join(SEEDED), seeded.join("\n") + "\n")
+        let text = seeded.join("\n") + "\n";
+        crate::rewrite_synced(&self.dir.join(SEEDED), text.as_bytes())
     }
 }
 
@@ -3831,6 +3823,82 @@ mod tests {
         assert_eq!(files(store.dir()), ["warm-2.gcp", "warm.gcp", "été.gcp"]);
         let exposure = |name: &str| store.find(name).unwrap().preset.edit.light.exposure;
         assert_eq!((exposure("Warm!"), exposure("Warm?")), (0.3, 0.4));
+        greycard_core::testing::remove_dir_retry(store.dir());
+    }
+
+    /// A save, a rename, and a seed cut short by a full disk each leave
+    /// what was there, and nothing beside it.
+    #[test]
+    fn a_failed_write_leaves_the_store_as_it_was() {
+        let store = Store::at(dir("write-fails"));
+        let path = store.save(&light("Warm", 0.1)).unwrap();
+        let before = std::fs::read(&path).unwrap();
+        crate::fail_next_write(true);
+        assert!(store.save(&light("Warm", 0.9)).is_err());
+        crate::fail_next_write(true);
+        assert!(store.rename(&path, "Cool").is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+        assert_eq!(files(store.dir()), ["warm.gcp"]);
+
+        store.seed();
+        let record = store.seeded();
+        assert_eq!(record.len(), SHIPPED.len());
+        crate::fail_next_write(true);
+        assert!(store.keep_seeded(&["other".into()]).is_err());
+        assert_eq!(store.seeded(), record);
+        // An untouched copy of an earlier build's, not brought up to
+        // this build's: whole as it was, and tried again next time.
+        let (stem, old) = SUPERSEDED[0];
+        let shipped = store.dir().join(format!("{stem}.{EXTENSION}"));
+        std::fs::write(&shipped, old).unwrap();
+        crate::fail_next_write(true);
+        store.seed();
+        assert_eq!(std::fs::read_to_string(&shipped).unwrap(), old);
+        store.seed();
+        assert_ne!(std::fs::read_to_string(&shipped).unwrap(), old);
+        greycard_core::testing::remove_dir_retry(store.dir());
+    }
+
+    /// A temporary file a killed write left, in the store and in a
+    /// group, is no preset and makes no group, and stops no save.
+    #[test]
+    fn a_left_temporary_file_is_no_preset() {
+        let store = Store::at(dir("left-temp"));
+        store.save(&light("Warm", 0.1)).unwrap();
+        let group = store.dir().join("Film");
+        std::fs::create_dir_all(&group).unwrap();
+        light("Gold", 0.2).save_to(&group.join("gold.gcp")).unwrap();
+        let text = light("Ghost", 0.3).to_json();
+        for left in [
+            store.dir().join(".~warm.gcp.4242-0.tmp"),
+            group.join(".~gold.gcp.4242-1.tmp"),
+        ] {
+            std::fs::write(left, &text).unwrap();
+        }
+        let names =
+            |s: &Store| -> Vec<String> { s.list().into_iter().map(|e| e.preset.name).collect() };
+        assert_eq!(names(&store), ["Warm", "Gold"]);
+        assert_eq!(store.groups(), ["Film"]);
+        store.save(&light("Warm", 0.4)).unwrap();
+        assert_eq!(names(&store), ["Warm", "Gold"]);
+        greycard_core::testing::remove_dir_retry(store.dir());
+    }
+
+    /// The seeds write through a link, as they did.
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_seed_stays_a_link() {
+        let store = Store::at(dir("seed-link"));
+        store.seed();
+        let (stem, old) = SUPERSEDED[0];
+        let link = store.dir().join(format!("{stem}.{EXTENSION}"));
+        let real = store.dir().join("real.txt");
+        std::fs::write(&real, old).unwrap();
+        std::fs::remove_file(&link).unwrap();
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        store.seed();
+        assert!(link.is_symlink());
+        assert_ne!(std::fs::read_to_string(&real).unwrap(), old);
         greycard_core::testing::remove_dir_retry(store.dir());
     }
 

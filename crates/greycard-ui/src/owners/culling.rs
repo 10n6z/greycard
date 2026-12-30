@@ -67,6 +67,14 @@ pub(crate) struct Culling {
     /// write once a second at most and never per frame
     /// (`startup::keep_last_file`).
     pub(crate) owed: Option<PathBuf>,
+    /// The file whose develop landed too soon after the last one kept to
+    /// be written then, canonical: written with `owed`, at the tick or
+    /// the close (`startup::remember_last_file`).
+    pub(crate) landed: Option<PathBuf>,
+    /// When a landed develop's file was last written to the settings.
+    pub(crate) landed_kept: Option<std::time::Instant>,
+    /// How long after that the next one waits.
+    pub(crate) landed_every: std::time::Duration,
     /// The frame the loupe last laid out for the view, which
     /// `develop.center` is a point of while the loupe draws, so a zoom
     /// carries the same point across the frame's own turn

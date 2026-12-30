@@ -106,10 +106,12 @@ pub use sections::{
     Demosaic, Detail, DisplayCurve, HotPixels, LEARNED_CHROMA, Learned, Light, Noise, STRUCTURE,
     Sharpen, Tone, WhiteBalance,
 };
+#[cfg(any(test, feature = "testing"))]
+pub use sidecar::fail_next_write;
 pub use sidecar::{
     Asides, Bytes, Checked, CopyIs, FileStat, Floors, Listing, NotSaved, OnDisk, Placement,
     SIDECAR_FOLDER, STAGED, Saved, Settled, Sidecar, Staged, aside_at, asides_among, asides_of,
-    looked_not_there, replace_synced, write_synced,
+    looked_not_there, replace_synced, rewrite_synced, staged_for,
 };
 #[cfg(feature = "testing")]
 pub use sidecar::{changed_reads, synced_writes};

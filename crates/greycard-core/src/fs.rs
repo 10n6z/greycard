@@ -221,7 +221,9 @@ fn while_still(
 }
 
 /// `op`, a rename onto `to`, tried again on Windows while another
-/// process holds a file it needs, as [`rename_into_place`] does.
+/// process holds a file it needs, as [`rename_into_place`] does. A
+/// read-only file at `to` gives the same error for as long as it is one,
+/// so that is returned at once ([`marked_read_only`]).
 pub fn when_let_go(op: impl FnMut() -> io::Result<()>, to: &Path) -> io::Result<()> {
     #[cfg(windows)]
     {
@@ -307,16 +309,26 @@ pub(crate) fn is_held(e: &io::Error) -> bool {
     )
 }
 
+/// Whether the file at `to` is marked read-only: Windows refuses a
+/// rename over it with [`ERROR_ACCESS_DENIED`], as it does one over a
+/// file held open, and no wait ends that. Not a folder, whose mark there
+/// says nothing of the kind.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn marked_read_only(to: &Path) -> bool {
+    std::fs::metadata(to).is_ok_and(|m| m.is_file() && m.permissions().readonly())
+}
+
 /// `op` tried, then tried again after each of `waits` while it fails
-/// with [`is_held`]. Logs once, at the end, how long it waited when it
-/// waited at all. `what` names the file for the log.
+/// with [`is_held`] and `what`, the file renamed over, is not
+/// [`marked_read_only`]. Logs once, at the end, how long it waited when
+/// it waited at all.
 #[cfg_attr(not(any(windows, test)), allow(dead_code))]
 pub(crate) fn retry_held(
     op: impl FnMut() -> io::Result<()>,
     waits: &[Duration],
     what: &Path,
 ) -> io::Result<()> {
-    retry(op, waits, is_held, what)
+    retry(op, waits, |e| is_held(e) && !marked_read_only(what), what)
 }
 
 /// `op` tried, then tried again after each of `waits` while it fails
@@ -634,6 +646,42 @@ mod tests {
         }
         assert!(!is_held(&io::Error::from_raw_os_error(2)));
         assert!(!is_held(&io::Error::other("no code")));
+    }
+
+    /// A file the user marked read-only is no hold to wait out: on
+    /// Windows the rename over it fails at once, and it stays.
+    #[test]
+    fn a_read_only_file_is_not_waited_for() {
+        let dir = crate::testing::Scratch::new("fs-read-only");
+        let (from, to) = (dir.join("new"), dir.join("old"));
+        std::fs::write(&from, b"new").unwrap();
+        std::fs::write(&to, b"old").unwrap();
+        assert!(!marked_read_only(&to));
+        assert!(!marked_read_only(&dir.join("none")));
+        let writable = std::fs::metadata(&to).unwrap().permissions();
+        let mut mark = writable.clone();
+        mark.set_readonly(true);
+        std::fs::set_permissions(&to, mark).unwrap();
+        assert!(marked_read_only(&to));
+        let mut tries = 0;
+        let refused = retry_held(
+            || {
+                tries += 1;
+                Err(io::Error::from_raw_os_error(ERROR_ACCESS_DENIED))
+            },
+            &QUICK,
+            &to,
+        );
+        assert!(refused.is_err());
+        assert_eq!(tries, 1);
+        #[cfg(windows)]
+        {
+            let asked = std::time::Instant::now();
+            assert!(rename_into_place(&from, &to).is_err());
+            assert!(asked.elapsed() < Duration::from_millis(1000));
+            assert_eq!(std::fs::read(&to).unwrap(), b"old");
+        }
+        std::fs::set_permissions(&to, writable).unwrap();
     }
 
     #[test]

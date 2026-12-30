@@ -977,6 +977,14 @@ impl State {
                 compare_tiles: Rc::new(VecModel::default()),
                 drawn: None,
                 owed: None,
+                landed: None,
+                landed_kept: None,
+                // A test's landings are kept at once; one asks for more.
+                landed_every: if cfg!(test) {
+                    std::time::Duration::ZERO
+                } else {
+                    panel::startup::CHOICES_EVERY
+                },
                 laid: None,
                 // The scopes come back as the previews do.
                 scope: {

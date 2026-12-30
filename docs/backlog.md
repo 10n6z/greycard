@@ -3633,3 +3633,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       --follow goes to any tester (§1136's review)
 - [ ] The Windows tether transport reports no events, and --winusb finds
       only cameras that are part of a composite device (§1136)
+- [ ] The settings file and the export queue are synced to disk on the
+      window's thread (§1141): on a slow or network home it can hitch
+      about once a second while choices change, and on Windows a file
+      held by another program can stall the window 1.8 s; move both
+      writes off the window's thread. Model, runtime, and lens downloads
+      still write their own way (greycard-ai cannot reach the writer
+      without a new crate edge)
+- [ ] §1141 was never run on Windows or a Mac, nor against a real full
+      disk, power cut, or read-only folder; a link under a shipped
+      preset's name is replaced when its drive is only unplugged

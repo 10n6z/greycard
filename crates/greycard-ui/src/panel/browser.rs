@@ -23,7 +23,7 @@ use crate::toast::{Kind, Slot};
 use crate::worker::{Job, Worker};
 use crate::{
     App, FilterState, GridPlace, STATE, Shared, State, StripPlace, StripSpan, Thumb, WORKER, cells,
-    chooser, cull, files, filter, grid, selection, settings, strip, tr,
+    chooser, cull, files, filter, grid, selection, strip, tr,
 };
 
 mod open;
@@ -2503,8 +2503,7 @@ pub(crate) fn open_folder_on(
     // over it once the index is open.
     state.borrow_mut().views.library.wanted = None;
     state.borrow_mut().views.visited.opened_by_hand();
-    let last = settings::Settings::load().shared.last_file;
-    let last = (!last.is_empty()).then(|| PathBuf::from(last));
+    let last = crate::panel::startup::last_file(&state.borrow());
     let select = match left {
         Some(left) => crate::roots::Select::Left(left, last),
         None => crate::roots::Select::Last(last),
@@ -2978,6 +2977,11 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 // then open.
                 drawn: _,
                 owed: _,
+                // By path: a file landed is the last one kept, wherever
+                // the list has it now.
+                landed: _,
+                landed_kept: _,
+                landed_every: _,
                 // By path and version, as the develop's `laid` is.
                 laid: _,
                 // By the picture's copy, whose number is the process's.

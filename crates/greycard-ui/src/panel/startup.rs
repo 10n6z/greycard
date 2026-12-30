@@ -3634,6 +3634,31 @@ pub(crate) fn remember_last_file(st: &mut State) {
     // Noted before its picture goes up, should putting it up be what
     // ends the process (`open_note`); not for a develop of it again.
     crate::open_note::opening(&path);
+    // The first at once; one within a second of it at the choices' tick,
+    // so arrowing through frames already developed waits for the disk
+    // once a second at most, not at every frame.
+    st.culling.landed = Some(path);
+    let every = st.culling.landed_every;
+    if (st.culling.landed_kept).is_none_or(|at| at.elapsed() >= every) {
+        keep_landed(st);
+    }
+}
+
+/// The file last open: the last develop's, though its write still waits
+/// for the tick (`remember_last_file`), else the settings'.
+pub(crate) fn last_file(st: &State) -> Option<PathBuf> {
+    st.culling.landed.clone().or_else(|| {
+        let last = settings::Settings::load().shared.last_file;
+        (!last.is_empty()).then(|| PathBuf::from(last))
+    })
+}
+
+/// The file of the last develop to land, written if it is still owed.
+fn keep_landed(st: &mut State) {
+    let Some(path) = st.culling.landed.take() else {
+        return;
+    };
+    st.culling.landed_kept = Some(std::time::Instant::now());
     let path = path.to_string_lossy().into_owned();
     settings::Settings::change(|s| s.shared.last_file = path);
 }
@@ -3854,7 +3879,11 @@ pub(crate) fn loupe_drew(st: &mut State) {
 /// develop of the frame is running, and the last file waits for it to
 /// land (`remember_last_file`), noted as it does. Until then the owe
 /// waits.
+///
+/// A develop's file held back by `remember_last_file` goes first: it
+/// landed before the frame owed was chosen, or no frame is owed.
 pub(crate) fn keep_last_file(st: &mut State, app: &App) {
+    keep_landed(st);
     let Some(owed) = st.culling.owed.clone() else {
         return;
     };

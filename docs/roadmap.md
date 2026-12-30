@@ -713,10 +713,6 @@ What we mean to build, in no order within a theme.
 - [ ] Inline tests of over 1,000 lines move to files of their own, the
       ten largest first (index.rs is 19,139 lines, 13,425 of them one
       test module); a pure move, after the branches in review land
-- [ ] Every settings-like file written through replace_synced: the
-      settings file, presets, collections, the export queue, and the
-      others that write their own way (the settings write has no disk
-      sync and no Windows retry)
 - [ ] index.rs split into about ten files under index/, index_paths
       (560 lines, 13 parameters) kept whole in that step; after its
       tests move

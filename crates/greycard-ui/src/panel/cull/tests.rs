@@ -444,6 +444,59 @@ fn cull_drawing_its_old_frame_after_develop_moved_writes_it_again() {
     assert_eq!(kept.last_file(), kept.canonical(0), "Cull's again");
 }
 
+/// Develops landing one after another write the settings once a second:
+/// the first at once, the one it rests on at the tick, and those passed
+/// over never; the close keeps one still held back, and a frame chosen
+/// in Cull since goes over it.
+#[test]
+fn develops_landing_fast_write_the_settings_once_a_tick() {
+    let kept = Kept::bare("last-file-fast", 4);
+    to_develop(&mut kept.state.borrow_mut(), &kept.app, &kept.worker);
+    kept.state.borrow_mut().culling.landed_every = std::time::Duration::from_secs(3600);
+    let land = |frame: usize| {
+        let mut st = kept.state.borrow_mut();
+        st.current = Some(frame);
+        crate::panel::startup::remember_last_file(&mut st);
+    };
+    land(0);
+    assert_eq!(kept.last_file(), kept.canonical(0), "the first at once");
+    let synced = greycard_edit::synced_writes();
+    for frame in [1, 2, 3] {
+        land(frame);
+    }
+    assert_eq!(kept.last_file(), kept.canonical(0), "held back");
+    assert_eq!(greycard_edit::synced_writes(), synced, "no write");
+    // A folder opened meanwhile lands on the frame seen last, not on
+    // the one in the file.
+    assert_eq!(
+        crate::panel::startup::last_file(&kept.state.borrow()),
+        Some(PathBuf::from(kept.canonical(3)))
+    );
+    kept.tick();
+    assert_eq!(kept.last_file(), kept.canonical(3), "at the tick");
+    assert_eq!(
+        crate::panel::startup::last_file(&kept.state.borrow()),
+        Some(PathBuf::from(kept.canonical(3))),
+        "by the file"
+    );
+    kept.plant("planted");
+    kept.tick();
+    assert_eq!(kept.last_file(), "planted", "once");
+
+    land(1);
+    crate::panel::startup::after_loop(&kept.app, &kept.state, &kept.choices);
+    assert_eq!(kept.last_file(), kept.canonical(1), "at the close");
+
+    land(2);
+    {
+        let mut st = kept.state.borrow_mut();
+        to_cull(&mut st, &kept.app, &kept.worker);
+    }
+    kept.step_bare(0);
+    kept.tick();
+    assert_eq!(kept.last_file(), kept.canonical(0), "Cull's, chosen after");
+}
+
 /// The writes after the loop returns (`after_loop`, for a loop
 /// whose exit hook did not run) keep the frame Cull rests on.
 #[test]
