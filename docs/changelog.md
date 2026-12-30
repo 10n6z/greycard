@@ -27,6 +27,7 @@ design note behind it.
 
 ### Develop
 
+- A change you undid no longer comes back as a history step after a second undo and another move. Thanks to @cyberspeck (PR 1232)!
 - The log of `greycard develop` names bilinear, not VNG4, as the soft half of an X-Trans blend. Thanks to @Ragua1 (PR 1196)!
 - Rebuilding clipped highlights takes a half to a sixth of the time on the CPU, with the same result. Thanks to @jeffreycjohnson (PR 1208)!
 - Mimizan's demosaic of X-Trans raws takes 7 to 21% less time on the GPU, with the same picture. Thanks to @Ragua1 (PR 1185, [§1143](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1143-mimizans-search-four-sets-at-a-time.md))!
@@ -192,6 +193,8 @@ design note behind it.
 
 ### Library
 
+- Large layered Photoshop TIFFs on a network share no longer stall the library's scan or make the share look offline. Thanks to @kapsikkum (PR 1168, [§1153](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1153-a-tiff-is-probed-from-its-directories.md))!
+- A TIFF or PNG export beside its raw no longer joins the raw's burst in Stack bursts. Thanks to @tahakuzgun (PR 1217)!
 - On macOS, a delete of many frames asks Finder for up to 32 at a time, not one by one, which took minutes (issue 1221, [§1149](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1149-the-trash-in-batches.md)).
 - With **With subfolders** left on, greycard now starts in the folder you had open, subfolders included, on the same photo (issue 1190).
 - Stack, Unstack, and Stack bursts undo with Ctrl+Z in one step, and taking many stacks apart no longer holds the window ([§1126](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1126-undoing-a-stack-action.md)).

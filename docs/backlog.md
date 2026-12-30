@@ -2272,8 +2272,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       share; the hand-off to the event loop and real mounts on macOS
       and Windows are untested
 - [ ] A focus bracket's run (§910) is still split by a picture of
-      another name beside a shot, and by a camera HEIF or TIFF of
-      the same name: only the same-name JPEG is passed over
+      another name beside a shot, and by a camera HEIF of the same
+      name: the same-name JPEG, TIFF, and PNG are passed over (PR 1217)
 - [ ] On a slow share the list's read still reads sidecars for
       files with no row, with no time limit, and waits on the disk
       before the index's rows show: rows first, the disk after
@@ -3293,8 +3293,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       `write_file`, culling's unreject, the batch save, sync, the
       export's record, and a detached save at a move (§720). The
       unreject passes no turn
-- [ ] `sheet-open()` defined from `sheets-up`, one list in place of
-      two; the every-sheet focus test made cheaper, 45 s today (§664)
+- [ ] The every-sheet focus test made cheaper, 45 s today (§664)
 - [ ] The CPU-only ONNX Runtime's download cut from 139 MB to the
       one library: the NuGet package's entries fetched by range, which
       wants a second path through the store's resume and budget (§778)
@@ -3702,10 +3701,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] §1141 was never run on Windows or a Mac, nor against a real full
       disk, power cut, or read-only folder; a link under a shipped
       preset's name is replaced when its drive is only unplugged
-- [ ] The newer build's stand-in sidecar in ten test files is a level
-      typed by hand, so every new level breaks them (twice on
-      2026-12-30): take it from `levels::KNOWN + 1`, as
-      `sidecar/floors_tests.rs` does
 - [ ] The output sharpen's GPU test fails on an M1 Pro at a zero amount
       ('no amount, no change'), seen twice by a contributor; run it on
       the owner's Mac (PR 679, 2026-12-30)
