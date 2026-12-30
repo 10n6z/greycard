@@ -788,6 +788,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A setting, off by default, that has a rating key pressed again
       clear the rating, as the label keys do: over a selection, only
       when every frame has that rating (issue 1188, 2026-12-29)
+- [ ] A Rebuild index button, in the notice when the index will not open
+      and in Settings > Library: keeps the waiting archive writes and
+      the sidecars owed to moved frames, sets a damaged file aside as
+      .broken; after PR 1161 (issue 1197)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -1935,6 +1939,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A kept fill remade after a cleared cache or on another machine
       comes with the newer detail and the export changes with nothing
       said (§1109)
+- [ ] The guide's masks page says that a mask's Shadows and Highlights,
+      added to the picture's, stop at the slider's limit (issue 1181)
 
 ### Develop tools and film
 
