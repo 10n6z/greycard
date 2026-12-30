@@ -258,6 +258,28 @@ pub struct Credit {
     pub email: String,
     #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
     pub website: String,
+    /// The creator's phone, `CiTelWork` in the same struct.
+    #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
+    pub phone: String,
+    /// The creator's postal address there: the street, which may take
+    /// several lines (`CiAdrExtadr`), the city, the state or province, the
+    /// postal code, and the country (`CiAdrCity`, `CiAdrRegion`,
+    /// `CiAdrPcode`, `CiAdrCtry`). Not where the frame was taken.
+    #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
+    pub address: String,
+    #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
+    pub contact_city: String,
+    #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
+    pub contact_region: String,
+    #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
+    pub contact_postcode: String,
+    #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
+    pub contact_country: String,
+    /// Whether the frame may be used for data mining, `plus:DataMining`:
+    /// a URL from PLUS's vocabulary, kept as the file has it, so a value
+    /// added to the vocabulary later is not lost.
+    #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
+    pub data_mining: String,
 }
 
 fn is_unknown(status: &CopyrightStatus) -> bool {
@@ -268,6 +290,22 @@ impl Credit {
     /// Nothing said of who made it or of its rights.
     pub fn is_empty(&self) -> bool {
         *self == Credit::default()
+    }
+
+    /// Whether a field added at [`crate::levels::CONTACT_LEVEL`] is said:
+    /// the phone, the address, or the data mining.
+    pub fn holds_contact_level(&self) -> bool {
+        [
+            &self.phone,
+            &self.address,
+            &self.contact_city,
+            &self.contact_region,
+            &self.contact_postcode,
+            &self.contact_country,
+            &self.data_mining,
+        ]
+        .iter()
+        .any(|text| !text.is_empty())
     }
 
     /// Set the creators, as a file's are read: trimmed, the empty ones
@@ -2714,7 +2752,10 @@ mod tests {
         let m = read(
             r#"{"rating": 2, "credit": {"creator": [" B ", "A", "", "b"],
                 "copyright": " © A ", "status": "public_domain", "usage_terms": 7,
-                "email": "a@example.com", "later": true}}"#,
+                "email": "a@example.com", "phone": " 1 ", "address": "Quay\n2",
+                "contact_city": "Bergen", "contact_region": "Vestland",
+                "contact_postcode": "5003", "contact_country": "Norway",
+                "data_mining": "DMI", "later": true}}"#,
         );
         assert_eq!(m.rating, 2);
         assert_eq!(m.credit.creator, ["B", "A"]);
@@ -2722,6 +2763,12 @@ mod tests {
         assert_eq!(m.credit.status, CopyrightStatus::PublicDomain);
         assert_eq!(m.credit.usage_terms, "");
         assert_eq!(m.credit.email, "a@example.com");
+        assert_eq!((&*m.credit.phone, &*m.credit.address), ("1", "Quay\n2"));
+        assert_eq!(m.credit.contact_city, "Bergen");
+        assert_eq!(m.credit.contact_region, "Vestland");
+        assert_eq!(m.credit.contact_postcode, "5003");
+        assert_eq!(m.credit.contact_country, "Norway");
+        assert_eq!(m.credit.data_mining, "DMI");
         let json = serde_json::to_string(&m).unwrap();
         assert_eq!(read(&json), m);
         assert!(

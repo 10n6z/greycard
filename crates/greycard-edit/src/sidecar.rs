@@ -3811,6 +3811,7 @@ mod before_versions {
             place: false,
             paths: false,
             credit: false,
+            contact: false,
             unturned: None,
             said: None,
             stood: None,
