@@ -2174,6 +2174,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       single pixels with grain on (12,000 of 305 million samples past 1
       % on a 102 MP frame; it looks like grain tipping, not proved, and
       predates §1134)
+- [ ] In the crop's 16 px band outside each side a slip of a pixel or
+      two resizes the crop, since handles have no drag threshold, and a
+      click there neither zooms nor opens the frame menu; a draw dragged
+      back to its start leaves the smallest crop (§1137's review)
+- [ ] The crop's new draw, turn, and resize cursors (§1137) and its
+      drags were never tried by hand, on a touchpad, on a Mac, or on
+      Windows
 
 ### Library, sidecars, culling, and search
 

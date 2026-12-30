@@ -7,6 +7,7 @@ design note behind it.
 
 ### Interface
 
+- In the crop, a drag on the shaded part of the photo draws a new crop; turning is from the canvas around it, and each side is easier to grab ([§1137](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1137-a-new-crop-drawn-on-the-photo.md)).
 - The Simplified and Traditional Chinese translations are complete, and Hong Kong Chinese joins them, all three as drafts. Thanks to @paulwongkwan (PR 1157)!
 - The keys for Pick, Reject, and Unflag can be changed in Settings > Keys, and their Shift forms follow. Thanks to @cyberspeck (PR 1142, [§1117](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1117-rebindable-flag-keys.md))!
 - **Alt** plus wheel or mouse side buttons steps frames in Develop too, and stays in Develop ([§1012](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1012-alts-frame-step-in-develop.md)).

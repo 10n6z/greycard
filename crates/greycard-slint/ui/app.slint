@@ -144,6 +144,9 @@ export component App inherits Window {
     /// Whether a point of the view (logical pixels) lies on the
     /// picture as placed, not on the canvas round it.
     pure callback picture-at(length, length) -> bool;
+    /// Whether a point of the view is on the photo in crop mode
+    /// (`Viewport.crop-photo-at`).
+    pure callback crop-photo-at(length, length) -> bool;
     callback wheel-pan(length, length);
     callback reset-view();
     /// Zoom to a level (0 fits) with the image pixel at the point held.
@@ -2858,7 +2861,7 @@ export component App inherits Window {
     callback crop-draw-pressed(length, length);
     callback crop-draw-dragged(length, length);
     callback crop-draw-released();
-    /// A drag outside the crop turning the picture
+    /// A drag from off the photo turning the picture
     /// (`Viewport.crop-turn-pressed`).
     callback crop-turn-pressed(length, length);
     callback crop-turn-dragged(length, length, bool);
@@ -6996,6 +6999,7 @@ export component App inherits Window {
                     zoom(a, b, c) => { root.zoom(a, b, c); }
                     pan(a, b) => { root.pan(a, b); }
                     picture-at(a, b) => { return root.picture-at(a, b); }
+                    crop-photo-at(a, b) => { return root.crop-photo-at(a, b); }
                     wheel-pan(a, b) => { root.wheel-pan(a, b); }
                     toggle-zoom(a, b) => { root.toggle-zoom(a, b); }
                     toggle-zoom-200(a, b) => { root.toggle-zoom-200(a, b); }

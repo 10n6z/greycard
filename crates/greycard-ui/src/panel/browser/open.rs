@@ -582,7 +582,7 @@ pub(crate) fn open_frame(st: &mut State, app: &App, worker: &Worker, i: usize) {
     crate::panel::merge::left(app);
     // A slider held as the frame changes was the last frame's.
     crate::panel::edit::hold_dropped(app);
-    // So was a turn by a drag outside the crop: the next move must
+    // So was a turn by a drag from off the photo: the next move must
     // not set the last frame's angle on this one.
     crate::panel::crop::turn_dropped(st, app);
     // And a repair's stroke, or a repair or a shape being dragged.
