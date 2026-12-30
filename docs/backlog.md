@@ -1081,12 +1081,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] On a Mac, the folder chooser's button named for what it does: Move
       to folder shows the system's Open, and rfd has no way to set it
       (issue 932)
-- [ ] CI: a Mac job GitHub finds no runner for is rerun by a second
-      workflow that only calls the API, up to three attempts, telling a
-      refusal from a newer push's cancel; and a release skips the Mac
-      tests its branch already passed. 75 of 929 Mac jobs were refused
-      in the 30 days to 2026-12-24; held by the owner, and our own Mac
-      for release and master jobs is the other option
+- [ ] A release skips the Mac tests its branch already passed; and our
+      own Mac for release and master jobs, if re-runs (PR 1202, §1152)
+      are not enough (issue 1201)
 - [ ] The log tells of a window that stops answering for over a second,
       from a thread of its own, and times the GPU's setup, the sharpen's
       and dehaze's first builds, and any save step over 100 ms on the

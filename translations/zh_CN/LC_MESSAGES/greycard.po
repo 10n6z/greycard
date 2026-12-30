@@ -506,6 +506,48 @@ msgstr "比较版本"
 msgid "Filter"
 msgstr "过滤器"
 
+#. Menu bar: View, what the grid's cells show
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Advanced options"
+msgid "Grid options"
+msgstr "高级选项"
+
+#. A thumbnail menu: the line over each frame
+#: crates/greycard-slint/ui/app.slint
+msgid "File names"
+msgstr "文件名"
+
+#. A thumbnail menu: where each frame shows its rating and flag
+#: crates/greycard-slint/ui/app.slint
+msgid "Ratings and flags"
+msgstr "星级与旗标"
+
+#. A thumbnail menu, Ratings and flags: in the line under each frame
+#: crates/greycard-slint/ui/app.slint
+msgid "Below the frame"
+msgstr "在照片下方"
+
+#. A thumbnail menu, Ratings and flags: as a badge on the frame's corner
+#: crates/greycard-slint/ui/app.slint
+msgid "On the frame"
+msgstr "在照片上"
+
+#. A thumbnail menu, Ratings and flags: not shown
+#: crates/greycard-slint/ui/app.slint
+msgid "Hidden"
+msgstr "隐藏"
+
+#. A thumbnail menu: the badges on a frame's corner
+#: crates/greycard-slint/ui/app.slint
+msgid "Edit badges"
+msgstr "编辑标记"
+
+#. A thumbnail menu: the 1 px lines between the grid's cells
+#: crates/greycard-slint/ui/app.slint
+msgid "Divider lines"
+msgstr "分隔线"
+
 #. Menu bar: View, right-sidebar tool panels
 #: crates/greycard-slint/ui/app.slint
 msgid "Tools"
@@ -574,41 +616,6 @@ msgstr "弹性宽度图块"
 #: crates/greycard-slint/ui/app.slint
 msgid "Edge-to-edge"
 msgstr "无缝排列"
-
-#. The filmstrip's menu: the line over a tile's frame
-#: crates/greycard-slint/ui/app.slint
-msgid "File names"
-msgstr "文件名"
-
-#. The filmstrip's menu: where each frame shows its rating and flag
-#: crates/greycard-slint/ui/app.slint
-msgid "Ratings and flags"
-msgstr "星级与旗标"
-
-#. The filmstrip's menu, Ratings and flags: in the line under a tile's frame
-#: crates/greycard-slint/ui/app.slint
-msgid "Below the frame"
-msgstr "在照片下方"
-
-#. The filmstrip's menu, Ratings and flags: as a badge on the frame's corner
-#: crates/greycard-slint/ui/app.slint
-msgid "On the frame"
-msgstr "在照片上"
-
-#. The filmstrip's menu, Ratings and flags: not shown
-#: crates/greycard-slint/ui/app.slint
-msgid "Hidden"
-msgstr "隐藏"
-
-#. The filmstrip's menu: the badges on a frame's corner
-#: crates/greycard-slint/ui/app.slint
-msgid "Edit badges"
-msgstr "编辑标记"
-
-#. The filmstrip's menu: the 1 px divider line between thumbnails
-#: crates/greycard-slint/ui/app.slint
-msgid "Divider lines"
-msgstr "分隔线"
 
 #. View menu
 #: crates/greycard-slint/ui/app.slint
@@ -3821,6 +3828,10 @@ msgstr "选区"
 msgid "Press a key"
 msgstr "请按键"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Icons for edits, crops, denoising, and collections."
+msgstr "用图标显示编辑、裁剪、降噪和收藏夹。"
+
 #. Settings, Filmstrip: why a rating can't show below the frame
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Edge-to-edge has no space below the thumbnail."
@@ -4011,6 +4022,10 @@ msgstr "单元格大小"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Resize with the wheel"
 msgstr "用滚轮调整大小"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Shows a divider between thumbnails."
+msgstr "在缩略图之间显示分隔线。"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Alt (Option on a Mac) and a double-click open it in Develop"
@@ -4204,14 +4219,6 @@ msgstr "每张照片都放在宽度相同的图块中。"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Each tile adapts to its frame's aspect ratio."
 msgstr "每个图块按照片的长宽比调整。"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Shows a divider between thumbnails."
-msgstr "在缩略图之间显示分隔线。"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Icons for edits, crops, denoising, and collections."
-msgstr "用图标显示编辑、裁剪、降噪和收藏夹。"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "NEW EDITS"
