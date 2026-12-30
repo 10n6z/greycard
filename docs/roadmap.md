@@ -713,6 +713,21 @@ What we mean to build, in no order within a theme.
 
 ### Platforms, packaging, and code health
 
+- [ ] Inline tests of over 1,000 lines move to files of their own, the
+      ten largest first (index.rs is 19,139 lines, 13,425 of them one
+      test module); a pure move, after the branches in review land
+- [ ] Every settings-like file written through replace_synced: the
+      settings file, presets, collections, the export queue, and the
+      others that write their own way (the settings write has no disk
+      sync and no Windows retry)
+- [ ] index.rs split into about ten files under index/, index_paths
+      (560 lines, 13 parameters) kept whole in that step; after its
+      tests move
+- [ ] deliver() in panel/deliver.rs (1,679 lines) as one function an
+      outcome, Developed and Opened first
+- [ ] The worker's run (worker/engine.rs, 3,355 lines, up 610 in nine
+      days) given a struct for the open frame, then its job arms moved
+      out; alone, in small steps
 - [ ] On Metal the window parts from the CPU by up to 33 levels at one
       to five pixels of the parity sweep's small frames, each with
       Black & White, a look table, and masks; skipping Light, the
