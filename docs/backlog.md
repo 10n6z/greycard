@@ -3676,3 +3676,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] §1141 was never run on Windows or a Mac, nor against a real full
       disk, power cut, or read-only folder; a link under a shipped
       preset's name is replaced when its drive is only unplugged
+- [ ] The newer build's stand-in sidecar in ten test files is a level
+      typed by hand, so every new level breaks them (twice on
+      2026-12-30): take it from `levels::KNOWN + 1`, as
+      `sidecar/floors_tests.rs` does
