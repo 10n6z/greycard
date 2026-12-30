@@ -278,6 +278,10 @@ pub struct Settings {
     /// selection on to the next frame. Off by default: the key and
     /// the arrow are two presses until a culler asks for one.
     pub cull_move_on: bool,
+    /// Whether a rating key clears the rating when every selected frame
+    /// has it already, as a label key does its label. Off by default: a
+    /// second pass that presses 3 on a frame at 3 means to keep it.
+    pub rating_key_clears: bool,
     /// The Loupe's mode the last run left it in: Cull (true) or
     /// Develop. Library has no mode of its own. Written as it changes.
     pub loupe_cull: bool,
@@ -1250,6 +1254,7 @@ impl Default for Settings {
             mask_rows: None,
             strip_look: StripLook::default(),
             cull_move_on: false,
+            rating_key_clears: false,
             loupe_cull: false,
             cull_developed: false,
             menu_bar_shown: false,
@@ -2114,6 +2119,7 @@ mod tests {
                 dividers: false,
             },
             cull_move_on: true,
+            rating_key_clears: true,
             loupe_cull: true,
             cull_developed: true,
             menu_bar_shown: true,

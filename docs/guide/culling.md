@@ -42,7 +42,9 @@ wrong way up, as **[** and **]** do.
 The keys and the menu act on every selected frame (Ctrl+click or
 Shift+click to select more than one, Ctrl+A for every frame shown).
 A label key on a mixed selection sets the label on all of them; press
-it again to clear it from all.
+it again to clear it from all. A rating key does the same once **Clear
+a rating by pressing its key again** is on, in **Settings** ›
+**Library** under **CULLING**.
 
 A rating, flag and label belong to the file, so a frame and its
 [versions](presets-and-history.md#versions-of-a-frame) share them: set

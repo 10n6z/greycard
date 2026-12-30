@@ -951,6 +951,7 @@ impl State {
             culling: owners::Culling {
                 cull: None,
                 cull_move_on: false,
+                rating_key_clears: false,
                 loupe_cull: false,
                 show_developed: false,
                 developed: None,

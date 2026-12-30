@@ -4915,6 +4915,10 @@ msgstr "上次的檢視"
 msgid "CULLING"
 msgstr "揀相"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Clear a rating by pressing its key again"
+msgstr ""
+
 # draft
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "SIDECARS"

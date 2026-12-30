@@ -16,6 +16,9 @@ pub(crate) struct Culling {
     /// Whether a culling key moves the selection on to the next
     /// frame: the Move on switch, `settings.cull_move_on`.
     pub(crate) cull_move_on: bool,
+    /// Whether a rating key pressed again clears the rating it set:
+    /// `settings.rating_key_clears`.
+    pub(crate) rating_key_clears: bool,
     /// The Loupe's mode, Cull or Develop: the one it comes back in from
     /// Library, kept in the settings (`settings.loupe_cull`). Every way
     /// into Cull sets it and every way out (a slider reached, the tab

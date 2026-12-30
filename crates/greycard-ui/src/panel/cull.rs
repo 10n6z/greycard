@@ -5796,6 +5796,19 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             crate::panel::prefs::keep(&st, |s| s.cull_move_on = on);
         });
     }
+    // The rating keys' switch, kept the same way.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_rating_key_clears_changed(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let mut st = state.borrow_mut();
+            let on = app.get_rating_key_clears();
+            st.culling.rating_key_clears = on;
+            crate::panel::prefs::keep(&st, |s| s.rating_key_clears = on);
+        });
+    }
     // The filter's chips: the rating and how it reads, the flags,
     // the labels, and the words looked for. Every one of them does
     // the same thing to the browser — a new list, and the selection

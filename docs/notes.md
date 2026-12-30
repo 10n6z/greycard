@@ -1151,3 +1151,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1137. A new crop drawn on the photo](notes/1137-a-new-crop-drawn-on-the-photo.md) (2026-12-30)
 - [§1138. Rename a preset, and ask before a save over one](notes/1138-rename-a-preset.md) (2026-12-30)
 - [§1139. A film format picked for a large picture](notes/1139-film-format-for-a-large-picture.md) (2026-12-30)
+- [§1140. A rating key that clears](notes/1140-rating-key-clears.md) (2026-12-30)

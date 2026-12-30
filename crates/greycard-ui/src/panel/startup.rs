@@ -774,6 +774,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         let write_sidecars = !cli.no_sidecars;
         let xmp_sidecars = cli.xmp_sidecars || remembered.shared.xmp_sidecars;
         let cull_move_on = remembered.cull_move_on;
+        let rating_key_clears = remembered.rating_key_clears;
         let (loupe_cull, show_developed) = (remembered.loupe_cull, remembered.cull_developed);
         let jpegs_apart = remembered.shared.jpegs_apart;
         let sort = remembered.sort.clone();
@@ -902,6 +903,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         );
         crate::panel::edit_in::set_apps(&app, &mut st.work.edit_in, remembered.edit_in.clone());
         st.culling.cull_move_on = cull_move_on;
+        st.culling.rating_key_clears = rating_key_clears;
         crate::panel::cull::take_remembered_mode(&mut st, loupe_cull, show_developed);
         // `--cull-developed`, over whatever the last run left.
         if cli.cull_developed {
@@ -973,6 +975,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     );
     app.set_xmp_sidecars(state.borrow().window.xmp_sidecars);
     app.set_cull_move_on(state.borrow().culling.cull_move_on);
+    app.set_rating_key_clears(state.borrow().culling.rating_key_clears);
     crate::window_fit::menu_bar::show_kept(&app, remembered.menu_bar_shown);
     // The browser's list under the filter asked for, the files it
     // hides left out of the strip and the grid; and the chips, which
@@ -2901,6 +2904,7 @@ fn merged(
         export_recent_presets,
         edit_in,
         cull_move_on,
+        rating_key_clears,
         loupe_cull,
         cull_developed,
         menu_bar_shown,
@@ -3010,6 +3014,7 @@ fn merged(
     settings.export_recent_presets = export_recent_presets;
     settings.edit_in = edit_in;
     settings.cull_move_on = cull_move_on;
+    settings.rating_key_clears = rating_key_clears;
     settings.loupe_cull = loupe_cull;
     settings.cull_developed = cull_developed;
     settings.menu_bar_shown = menu_bar_shown;
@@ -3459,6 +3464,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         // lens and model offers' answers as they are given. The caller
         // fills them in from disk.
         cull_move_on: false,
+        rating_key_clears: false,
         // Written as the Loupe's mode and Cull's switch change.
         loupe_cull: false,
         cull_developed: false,

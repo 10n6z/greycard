@@ -1404,6 +1404,9 @@ pub fn join(a: Side, b: Side) -> (Facts, Times) {
 pub enum Change {
     /// Stars, 0 for none.
     Rating(u8),
+    /// A rating key with the setting that makes it a toggle on: these
+    /// stars, or none when every frame has them ([`Change::settled`]).
+    RatingToggle(u8),
     Flag(Flag),
     /// A label key, which is a toggle: see [`Change::settled`].
     Label(Label),
@@ -1460,22 +1463,38 @@ impl Change {
         })
     }
 
+    /// The change as the user's setting has the rating keys: with
+    /// `clears`, a key for one star or more is a toggle, as a label's
+    /// is. Every other change is itself.
+    pub fn rating_key_clears(self, clears: bool) -> Change {
+        match self {
+            Change::Rating(stars) if clears && stars > 0 => Change::RatingToggle(stars),
+            other => other,
+        }
+    }
+
     /// The same change, with a label key settled against the frames
     /// it is about to be applied to: a label key clears the label
     /// when every one of them already carries it, and sets it
-    /// otherwise.
+    /// otherwise. A [`Change::RatingToggle`] settles the same way, to
+    /// the [`Change::Rating`] it comes to.
     ///
     /// That is the rule that makes one press on a mixed selection
     /// mean something. Deciding frame by frame would leave the set
     /// half red and half bare, which is neither of the two things
-    /// the press could have meant. Ratings and flags are not
-    /// toggles: the key names the value it writes.
+    /// the press could have meant. [`Change::Rating`] and flags
+    /// are not toggles: they name the value they write.
     ///
     /// Keywords and a title are settled to the form a file holds them
     /// in: trimmed, the empty ones dropped, and each keyword once.
     pub fn settled<'a>(self, frames: impl IntoIterator<Item = &'a Meta>) -> Change {
         let label = match self {
             Change::Label(label) => label,
+            Change::RatingToggle(stars) => {
+                let mut frames = frames.into_iter().peekable();
+                let clear = frames.peek().is_some() && frames.all(|m| m.rating == stars);
+                return Change::Rating(if clear { 0 } else { stars });
+            }
             Change::AddKeywords(words) => {
                 return Change::AddKeywords(normalize(words.iter().map(|w| keyword(w)).collect()));
             }
@@ -1503,7 +1522,7 @@ impl Change {
     pub fn apply(&self, meta: &mut Meta) -> bool {
         let before = meta.rating;
         match self {
-            Change::Rating(stars) => {
+            Change::Rating(stars) | Change::RatingToggle(stars) => {
                 meta.set_rating(*stars);
                 meta.rating != before
             }
@@ -1541,7 +1560,10 @@ impl Change {
     /// Whether this is one of the culling keys' changes, a rating, a
     /// flag or a label, rather than words typed in the panel.
     pub fn is_key(&self) -> bool {
-        matches!(self, Change::Rating(_) | Change::Flag(_) | Change::Label(_))
+        matches!(
+            self,
+            Change::Rating(_) | Change::RatingToggle(_) | Change::Flag(_) | Change::Label(_)
+        )
     }
 }
 
@@ -2482,6 +2504,37 @@ mod tests {
             Change::Label(Label::Red)
         );
         assert_eq!(Change::Rating(0).settled(all_red.iter()), Change::Rating(0));
+    }
+
+    #[test]
+    fn a_rating_toggle_clears_the_stars_the_whole_selection_has() {
+        let rated = |rating| Meta {
+            rating,
+            ..Meta::default()
+        };
+        let three = [rated(3), rated(3)];
+        let mixed = [rated(3), rated(1)];
+        let press = Change::RatingToggle(3);
+        assert_eq!(press.clone().settled(three.iter()), Change::Rating(0));
+        assert_eq!(press.clone().settled(mixed.iter()), Change::Rating(3));
+        assert_eq!(
+            Change::RatingToggle(4).settled(three.iter()),
+            Change::Rating(4)
+        );
+        assert_eq!(press.clone().settled(std::iter::empty()), Change::Rating(3));
+        assert!(press.is_key());
+        // Only a rating of one star or more becomes one, and only when
+        // asked for.
+        assert_eq!(Change::Rating(3).rating_key_clears(true), press);
+        assert_eq!(
+            Change::Rating(3).rating_key_clears(false),
+            Change::Rating(3)
+        );
+        assert_eq!(Change::Rating(0).rating_key_clears(true), Change::Rating(0));
+        let red = Change::Label(Label::Red);
+        assert_eq!(red.clone().rating_key_clears(true), red);
+        // Without it, a rating names the value it writes.
+        assert_eq!(Change::Rating(3).settled(three.iter()), Change::Rating(3));
     }
 
     /// The panel's words: keywords go on at the end and once whatever

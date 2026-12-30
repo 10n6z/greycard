@@ -800,9 +800,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The Import menu's To as one list, the roots and then Choose...,
       and a chosen folder that is in no root said so, with an offer to
       add it (issue 898)
-- [ ] A setting, off by default, that has a rating key pressed again
-      clear the rating, as the label keys do: over a selection, only
-      when every frame has that rating (issue 1188, 2026-12-29)
 - [ ] A Rebuild index button, in the notice when the index will not open
       and in Settings > Library: keeps the waiting archive writes and
       the sidecars owed to moved frames, sets a damaged file aside as
@@ -1366,6 +1363,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       name another window has just taken (§1138's review); the import
       refusals still say "there is a preset called X already" where the
       sheets say "Another preset is already named X"
+- [ ] After a pick in the menu bar's Frame > Flag or Frame > Label the
+      window likely loses the keys, as Frame > Rating did until §1140
+      (found by reading; the cure there was root.menu-done() after
+      each); with the rating key set to clear, a key pressed twice fast
+      on an unrated frame sets and then clears it
 
 ## Leftovers
 

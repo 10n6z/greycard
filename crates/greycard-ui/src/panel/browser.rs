@@ -2956,6 +2956,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 // By cell, or their own types.
                 cull: _,
                 cull_move_on: _,
+                rating_key_clears: _,
                 loupe_cull: _,
                 show_developed: _,
                 developed: _,
@@ -3988,7 +3989,7 @@ pub(crate) fn meta_on_frames(
     };
     let may_select = !move_on || at_end;
     let what = match change {
-        meta::Change::Rating(_) => crate::rows::Request::RatingKey,
+        meta::Change::Rating(_) | meta::Change::RatingToggle(_) => crate::rows::Request::RatingKey,
         meta::Change::Flag(_) => crate::rows::Request::FlagKey,
         meta::Change::Label(_) => crate::rows::Request::LabelKey,
         meta::Change::AddKeywords(_) | meta::Change::RemoveKeyword(_) => {
@@ -4125,7 +4126,7 @@ fn meta_on(
 /// kind of key takes the last one's word down.
 pub(crate) fn mark_slot(change: &meta::Change) -> Slot {
     match change {
-        meta::Change::Rating(_) => Slot::Rating,
+        meta::Change::Rating(_) | meta::Change::RatingToggle(_) => Slot::Rating,
         meta::Change::Flag(_) => Slot::Flag,
         meta::Change::Label(_) => Slot::Label,
         _ => Slot::Mark,
@@ -4180,6 +4181,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(change) = meta::Change::from_key(key.trim_start_matches("Shift+")) else {
                 return false;
             };
+            // The keys alone: Rating in the frame menu and the menu bar,
+            // and the strip bar's stars, name the value they set.
+            let clears = state.borrow().culling.rating_key_clears;
+            let change = change.rating_key_clears(clears);
             meta_on_selection(&state, &app, &worker, change)
         });
     }

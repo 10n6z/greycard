@@ -1513,6 +1513,10 @@ export component App inherits Window {
     /// in culling: the Settings sheet's switch, kept in the settings.
     in-out property <bool> cull-move-on: false;
     callback cull-move-on-changed();
+    /// A rating key pressed again clears the rating: the Settings
+    /// sheet's switch, kept in the settings.
+    in-out property <bool> rating-key-clears: false;
+    callback rating-key-clears-changed();
     /// The library's roots, in the left pane with the grid: each with
     /// its file count, the all-roots view, and whether the folder open
     /// can be added with a press.
@@ -5219,6 +5223,17 @@ export component App inherits Window {
         keys.on-chord(chord, chord, root.menu-chord-repeat(chord), shift);
         root.bar-refresh();
     }
+    // Frame › Rating: the stars the item names, as the frame menu's
+    // Rating sets them, never the toggle a rating key can be. The rest
+    // is what the key does: the keys handed back, the Original put away.
+    function menu-stars(stars: int) {
+        keys.focus();
+        if (root.original-on) { root.original-off(); }
+        root.menu-meta("rating", stars);
+        root.bar-refresh();
+        // The submenu's close takes the focus once more (`menu-done`).
+        root.menu-done();
+    }
     // Dispatch a menu-bar item that has no keyboard shortcut. Restores
     // window focus unless the action opened a modal sheet.
     function menu-picked(what: string) {
@@ -5541,12 +5556,12 @@ export component App inherits Window {
                 enabled: root.bar-frame;
                 MenuItem {
                     title: @tr("No stars");
-                    activated => { root.menu-chord("0", false); }
+                    activated => { root.menu-stars(0); }
                 }
                 for n in [1, 2, 3, 4, 5]: MenuItem {
                     // Menu bar: Frame › Rating, a number of stars
                     title: @tr("{n} star" | "{n} stars" % n);
-                    activated => { root.menu-chord("" + n, false); }
+                    activated => { root.menu-stars(n); }
                 }
             }
             Menu {
@@ -10595,6 +10610,8 @@ export component App inherits Window {
         start-picked(c) => { root.start-picked(c); }
         move-on <=> root.cull-move-on;
         move-on-changed => { root.cull-move-on-changed(); }
+        rating-key-clears <=> root.rating-key-clears;
+        rating-key-clears-changed => { root.rating-key-clears-changed(); }
         filter-bar <=> root.filter-bar;
         filter-bar-changed => { root.filter-bar-changed(); }
         grid-cell-typed <=> root.grid-cell-typed;
