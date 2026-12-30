@@ -115,6 +115,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       whether to turn the wheels to the scope, the scope to the wheels,
       or leave both, is not decided; the owner is used to the wheels as
       they are, as Lightroom's are (issue 1109)
+- [ ] The sliders fitted to one photo's own camera JPEG, embedded or
+      beside the raw, from the Look section, with no look file made
+      (issue 1227, 2026-12-30)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -217,6 +220,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       with a process bump and a trial of its own for Profiled; whether
       the camera or the decoder makes the clumps is not known (issue
       1199, one frame)
+- [ ] A DNG's forward matrices left unused while its ProfileHueSatMap is
+      not read, so an Adobe-converted DNG is not faded: the pair is
+      meant for the tables after it, and we apply the matrices without
+      them (issue 1229, 2026-12-30; read from the code, no sample yet)
 
 ### Masks, fill, and models
 
@@ -1387,6 +1394,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       not run); a held fill still shows no words, since fills have no
       jobs row; with the strip hidden, previews made ahead in the Loupe
       follow the last rows shown, not the current frame
+- [ ] Shortcut schemes: ready-made sets close to other editors', saved,
+      exported, and imported from Settings > Keys (issue 1228,
+      2026-12-30)
 
 ## Leftovers
 
