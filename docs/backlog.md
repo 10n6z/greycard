@@ -110,6 +110,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       white in force (As shot, a preset, Film reference, or Custom);
       cyberspeck offers to build it, Alan's to look at first (issue
       1078)
+- [ ] The Color Grading wheels and the vectorscope sit a quarter turn
+      apart (red at the right of the wheels, near the top of the scope):
+      whether to turn the wheels to the scope, the scope to the wheels,
+      or leave both, is not decided; the owner is used to the wheels as
+      they are, as Lightroom's are (issue 1109)
 
 ### Raw development: cameras, lenses, and image quality
 
