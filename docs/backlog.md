@@ -346,6 +346,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
       brush: a stroke covers only what is like the spot under its
       center, so a branch or a beak is painted without spilling over
       (issue 1165)
+- [ ] People: 'neck', 'beard', 'mustache', and 'headwear' added to the
+      hosted phrase table, without a download of the whole model again;
+      then Facial skin ending at the jaw, and Beard, Body skin, and Hat
+      as masks (issue 1240)
+- [ ] People's menu regrouped as Skin, Head, and Clothing, with clearer
+      names, after PR 1105 and Alan's look (issue 1240)
 
 ### Develop tools and film
 
@@ -818,6 +824,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The setting that has a rating key clear on a second press (§1140)
       covering the pick and reject keys too, over a selection only when
       every frame has that flag (issue 1188, 2026-12-30)
+- [ ] A Shuffle entry in the Sort menu: a random order that holds
+      through filters and restarts until Shuffle is picked again (issue
+      1241)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -960,6 +969,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The Event Name and the Digital Source Type of a frame's XMP
       carried into its exports, with the other IPTC fields (issue 1182,
       2026-12-30)
+- [ ] A Custom choice for an export's Metadata: groups to keep or leave
+      out (camera and lens, exposure, date, location, serial numbers,
+      creator and copyright, title and keywords), kept in the export
+      preset; covers the location alone (discussion 1236)
 
 ### Speed and memory
 
