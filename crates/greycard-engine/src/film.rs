@@ -60,6 +60,24 @@ pub fn format_mm(format: FilmFormat) -> f64 {
         FilmFormat::EightTen => 245.0,
     }
 }
+
+/// The least film a pixel covers, microns, at the format a picture's
+/// size picks: a pixel over a 60 megapixel frame's 3.7 at 35 mm, where
+/// the light scattered in the emulsion starts to show at 1:1.
+pub const PICKED_UM: f64 = 3.5;
+
+/// The format Film starts at on a picture that develops at `size`,
+/// before its crop: the smallest that lays [`PICKED_UM`] on a pixel, the
+/// largest where none does. 35 mm up to 10000 pixels on the long edge.
+pub fn format_for((w, h): (u32, u32)) -> FilmFormat {
+    let least = f64::from(w.max(h)) * PICKED_UM;
+    FilmFormat::ALL
+        .iter()
+        .copied()
+        .find(|f| format_mm(*f) * 1000.0 >= least)
+        .unwrap_or(FilmFormat::EightTen)
+}
+
 /// The grain's and the glare's seed: one for every edit, so a frame's
 /// grain is the same at every develop of it.
 pub const SEED: u64 = 0x6772_6579_6361_7264;

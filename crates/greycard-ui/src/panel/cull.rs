@@ -1018,6 +1018,8 @@ pub(crate) fn set_cull_source(st: &mut State, app: &App, worker: &Worker, develo
 pub(crate) fn control_over_frame(st: &mut State, app: &App) -> Option<Edit> {
     let c = st.current?;
     let before = st.develop.edit.clone();
+    // A film switched on picks its format by the frame it goes to.
+    crate::panel::film::panel_frame(st, Some(c));
     let touched = read_edit(app, &before, st.develop.target);
     if touched == before {
         return None;
@@ -1027,7 +1029,14 @@ pub(crate) fn control_over_frame(st: &mut State, app: &App) -> Option<Edit> {
     }
     let frame = &st.line(c)?.current();
     match greycard_edit::overlay_changes(&before, &touched, frame) {
-        Ok(edit) => Some(edit),
+        Ok(mut edit) => {
+            // Picked with the last-opened frame's first film: one the
+            // culled frame has already keeps its own.
+            if !before.film.chosen() && frame.film.chosen() {
+                edit.film.format = frame.film.format;
+            }
+            Some(edit)
+        }
         Err(e) => {
             tracing::warn!("the control reached in culling could not be kept: {e}");
             None

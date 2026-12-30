@@ -2286,3 +2286,84 @@ fn auto_on_named_raws_and_films() {
         }
     }
 }
+
+/// The format a switch-on starts at, by the picture's long edge: 35 mm up
+/// to 10000 pixels, then the smallest that keeps 3.5 µm on a pixel, and
+/// the largest past them all.
+#[test]
+fn the_format_picked_is_the_smallest_that_keeps_the_pitch() {
+    use FilmFormat::*;
+    for (long, want) in [
+        (6000, Mm35),
+        (9504, Mm35),
+        (10_000, Mm35),
+        (10_001, SixSix),
+        (11_648, SixSix),
+        (16_000, SixSix),
+        (16_001, SixSeven),
+        (20_000, SixSeven),
+        (20_001, SixNine),
+        (21_016, SixNine),
+        (24_000, SixNine),
+        (24_001, FourFive),
+        (34_285, FourFive),
+        (34_286, EightTen),
+        (70_000, EightTen),
+        (200_000, EightTen),
+    ] {
+        assert_eq!(format_for((long, 100)), want, "{long}");
+        assert_eq!(format_for((100, long)), want, "{long} on end");
+        let pitch = format_mm(want) * 1000.0 / f64::from(long);
+        assert!(pitch >= PICKED_UM || long > 70_000, "{long}: {pitch}");
+    }
+    assert_eq!(format_for((0, 0)), Mm35);
+}
+
+/// An edit with Film on from before the formats has none written, and on
+/// a picture a switch-on would pick a larger one for it still prints at
+/// 35 mm, to the bit, and is written back as it was.
+#[test]
+fn an_edit_without_a_format_prints_at_35_mm_on_a_large_picture() {
+    let pack = test_pack();
+    let names = film(&pack);
+    let json = format!(
+        r#"{{"version": 10, "film": {{"enabled": true, "negative": "{}", "paper": "{}", "base": 0.25}}}}"#,
+        names.negative, names.paper
+    );
+    let edit = greycard_edit::Edit::from_json(&json).unwrap();
+    let (w, h) = (10_400, 6);
+    assert_ne!(format_for((w as u32, h as u32)), FilmFormat::Mm35);
+    assert!(edit.film.chosen());
+    let img = frame(w, h);
+    let print = |f: &greycard_edit::Film| {
+        let stage = stage_with(&pack, f, 0.0).unwrap();
+        match apply_with(&pack, img.clone(), &stage, &|| false).unwrap() {
+            Applied::Printed(out, _) => (out.data, stage),
+            Applied::GaveWay => panic!("gave way unasked"),
+        }
+    };
+    let (out, stage) = print(&edit.film);
+    let p = Params {
+        exposure_ev: 0.0,
+        print_exposure: 2f64.powf(0.25),
+        ..Params::new()
+    };
+    let profile = pack.profile(&stage.negative).unwrap();
+    let sp = SpatialParams::for_film(profile, pixel_um(FORMAT_MM, w, h), SEED);
+    let direct = Film::new(&pack, &stage.negative, &stage.paper, &p, &sp)
+        .unwrap()
+        .render(
+            &Image {
+                w,
+                h,
+                data: img.data.clone(),
+            },
+            PATH,
+            3,
+        );
+    assert!(out == direct.data, "35 mm to the bit");
+    let mut larger = edit.film.clone();
+    larger.format = FilmFormat::SixSix;
+    assert!(print(&larger).0 != out, "another format is another print");
+    assert!(!edit.to_json().contains("\"format\""));
+}

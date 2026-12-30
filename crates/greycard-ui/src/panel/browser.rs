@@ -1266,6 +1266,20 @@ pub(crate) fn stance(st: &mut State, c: usize) -> Option<greycard_core::decode::
     }
 }
 
+/// The size the raw at `path` develops at before its turn, as the session
+/// knows it without a read: its open's word, or its stance's. `None` for a
+/// picture.
+pub(crate) fn known_raw_size(st: &State, path: &Path) -> Option<(u32, u32)> {
+    if greycard_core::picture::is_picture_path(path) {
+        return None;
+    }
+    let opened = st.develop.opened_sizes.iter().rev();
+    opened
+        .filter(|(p, _)| p == path)
+        .find_map(|(_, s)| *s)
+        .or_else(|| st.develop.stances.get(path)?.size)
+}
+
 /// What is known of a file's mosaic, which decides its demosaics.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum OpenMosaic {
@@ -1324,15 +1338,16 @@ pub(crate) fn known_mosaic_of(st: &State, path: &Path) -> OpenMosaic {
 }
 
 /// The panel is cell `c`'s from here (or no file's): the one place the
-/// panel's mosaic is set, called wherever the panel's file changes
-/// (an open, a pick, an offline frame, leaving culling) before its
-/// edit is shown. Nothing is read: what the session knows, else
-/// unknown until the worker says ([`learn_mosaic`]).
+/// panel's mosaic and its film's frame are set, called wherever the
+/// panel's file changes (an open, a pick, an offline frame, leaving
+/// culling) before its edit is shown. Nothing is read: what the session
+/// knows, else unknown until the worker says ([`learn_mosaic`]).
 pub(crate) fn panel_frame(st: &mut State, c: Option<usize>) {
     st.develop.panel_mosaic = c.and_then(|c| {
         let known = known_mosaic(st, c);
         st.path_at(c).cloned().map(|p| (p, known))
     });
+    crate::panel::film::panel_frame(st, c);
 }
 
 /// Remember what the worker found of `path`'s mosaic and, when it is

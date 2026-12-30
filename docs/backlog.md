@@ -2195,6 +2195,16 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The crop's new draw, turn, and resize cursors (§1137) and its
       drags were never tried by hand, on a touchpad, on a Mac, or on
       Windows
+- [ ] Film's format by size (§1139): the default preset for new edits
+      never picks, so a film in it is 35 mm at any size; a 35 mm film
+      pasted onto a frame at a larger format no longer takes it back to
+      35 mm, since the file leaves 35 mm out and cannot say it was
+      meant; the 3.5 µm limit behind the sizes was worked out, not
+      judged by eye on a real panorama
+- [ ] In Cull, switching Film on over a frame that has its own film,
+      when the last-opened frame has none, replaces that frame's stocks
+      with the defaults (panel/cull.rs control_over_frame; found by
+      reading in §1139's review, older than it)
 
 ### Library, sidecars, culling, and search
 

@@ -787,6 +787,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                     opened.remove(0);
                 }
                 opened.push((path, size));
+                crate::panel::film::panel_frame(&st, Some(c));
                 crate::panel::cull::size_opened(&mut st, app);
             }
             // A mosaic's aberration is measured on it, and the

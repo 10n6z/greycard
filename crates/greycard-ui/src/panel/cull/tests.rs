@@ -12951,3 +12951,40 @@ fn one_frame_left_in_compare_on_developed_keeps_its_tile() {
     assert_eq!(state.borrow().culling.compare_tiles.iter().count(), 1);
     assert_eq!(app.get_picture_pill(), "", "the tile has its own");
 }
+
+/// Film switched on in Cull goes to the culled frame at the format that
+/// frame's size picks, not the last-opened one's; one that has its film
+/// already keeps its own format.
+#[test]
+fn a_film_switched_on_in_cull_picks_by_the_culled_frame() {
+    use greycard_edit::FilmFormat;
+    let app = window(3);
+    let (state, _worker) = state_for(&app, folder(3));
+    app.invoke_select(0);
+    crate::panel::film::offer(&app, greycard_engine::film::made_pack());
+    let mut st = state.borrow_mut();
+    for (f, long) in [(0, 6000), (1, 21_016), (2, 21_016)] {
+        let path = st.path_of(f).clone();
+        st.develop.opened_sizes.retain(|(p, _)| *p != path);
+        st.develop.opened_sizes.push((path, Some((long, 4000))));
+    }
+    let mut own = Edit::default();
+    own.film.negative = "test_film".into();
+    own.film.paper = "test_paper".into();
+    own.film.base = Some(0.0);
+    st.sidecars[2].record(own);
+    enter_cull(&mut st, &app, 1);
+    let plain = st.develop.edit.clone();
+    for (frame, want) in [
+        (0, FilmFormat::Mm35),
+        (1, FilmFormat::SixNine),
+        (2, FilmFormat::Mm35),
+    ] {
+        st.current = Some(frame);
+        crate::panel::film::show(&app, &plain.film);
+        app.set_film_enabled(true);
+        let edit = control_over_frame(&mut st, &app).expect("the switch moved");
+        assert!(edit.film.acts());
+        assert_eq!(edit.film.format, want, "{frame}");
+    }
+}

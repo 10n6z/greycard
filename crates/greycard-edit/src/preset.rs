@@ -1244,6 +1244,15 @@ impl Preset {
         out
     }
 
+    /// Whether it carries a film and names no format for it, 35 mm being
+    /// left out of a file: the frame it goes onto keeps its own film's, or
+    /// with no film yet picks one by its size.
+    pub fn leaves_film_format(&self) -> bool {
+        self.sections.contains(&Section::Film)
+            && self.edit.film.chosen()
+            && self.edit.film.format == crate::FilmFormat::default()
+    }
+
     /// Whether it carries nothing.
     pub fn is_empty(&self) -> bool {
         self.sections.is_empty() && self.parts.is_empty()
