@@ -27,6 +27,7 @@ design note behind it.
 
 ### Develop
 
+- Profiled noise reduction now works on JPEG, PNG, TIFF, and JPEG XL pictures, measuring the noise from the picture itself. Thanks to @jeffreycjohnson (PR 1206, [§1155](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1155-the-profiled-denoise-on-a-picture.md))!
 - A change you undid no longer comes back as a history step after a second undo and another move. Thanks to @cyberspeck (PR 1232)!
 - The log of `greycard develop` names bilinear, not VNG4, as the soft half of an X-Trans blend. Thanks to @Ragua1 (PR 1196)!
 - Rebuilding clipped highlights takes a half to a sixth of the time on the CPU, with the same result. Thanks to @jeffreycjohnson (PR 1208)!
@@ -71,6 +72,7 @@ design note behind it.
 
 ### Library
 
+- Sorting by name reads a number in a name as a number and ignores capitals, so `5112-2` comes before `5112-10`. Thanks to @farewell-ladmin (PR 1242, [§1154](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1154-names-sort-with-their-numbers-as-numbers.md))!
 - The grid can hide file names, move or hide ratings and flags, hide edit badges, and draw lines between thumbnails. Thanks to @alanqchen (PR 1160, [§1151](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1151-the-grids-display-options.md))!
 - A float TIFF, a HEIF, or a newly scored wide-gamut JPEG matches its sRGB copy's focus score. Thanks to @Ragua1 (PR 1169, [§1150](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1150-picture-focus-color.md))!
 - **Stack brackets** finds exposure brackets in the selection or the folder and makes each a stack, its middle exposure on top ([§1124](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1124-exposure-brackets-found-and-stacked.md)).

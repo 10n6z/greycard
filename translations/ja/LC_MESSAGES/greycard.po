@@ -8564,6 +8564,15 @@ msgstr "学習型：このグラフィックカードでは使用不可"
 msgid "learned: failed to run"
 msgstr "学習型：実行に失敗しました"
 
+# draft
+#. The profiled denoise runs on a picture; the learned
+#. one wants a mosaic.
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+#| msgid "learned: failed to run"
+msgid "learned: raw only"
+msgstr "学習型：実行に失敗しました"
+
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "{bits}-bit {kind} read as {space}; already rendered"
 msgstr "{bits}ビットの{kind}を{space}として読み込み。レンダリング済み"

@@ -8553,6 +8553,15 @@ msgstr "AI: 이 그래픽 카드에서 사용 불가"
 msgid "learned: failed to run"
 msgstr "AI: 실행하지 못했습니다"
 
+# draft
+#. The profiled denoise runs on a picture; the learned
+#. one wants a mosaic.
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+#| msgid "learned: failed to run"
+msgid "learned: raw only"
+msgstr "AI: 실행하지 못했습니다"
+
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "{bits}-bit {kind} read as {space}; already rendered"
 msgstr "{bits}비트 {kind}, {space}(으)로 읽음; 이미 렌더링됨"

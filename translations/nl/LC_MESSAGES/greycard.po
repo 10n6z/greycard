@@ -8805,6 +8805,15 @@ msgstr "aangeleerd: niet op deze videokaart"
 msgid "learned: failed to run"
 msgstr "aangeleerd: kon niet draaien"
 
+# draft
+#. The profiled denoise runs on a picture; the learned
+#. one wants a mosaic.
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+#| msgid "learned: failed to run"
+msgid "learned: raw only"
+msgstr "aangeleerd: kon niet draaien"
+
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "{bits}-bit {kind} read as {space}; already rendered"
 msgstr "{bits}-bits {kind} gelezen als {space}; al gerenderd"

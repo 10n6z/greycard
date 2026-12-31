@@ -7842,6 +7842,14 @@ msgstr "AI：此顯示卡不支援"
 msgid "learned: failed to run"
 msgstr "AI：執行失敗"
 
+#. The profiled denoise runs on a picture; the learned
+#. one wants a mosaic.
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+#| msgid "learned: failed to run"
+msgid "learned: raw only"
+msgstr "AI：執行失敗"
+
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "{bits}-bit {kind} read as {space}; already rendered"
 msgstr "{bits} 位元 {kind}，依 {space} 讀取；已經過處理"

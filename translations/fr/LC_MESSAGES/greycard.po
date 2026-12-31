@@ -8826,6 +8826,15 @@ msgstr "par apprentissage : indisponible sur cette carte graphique"
 msgid "learned: failed to run"
 msgstr "par apprentissage : échec de l'exécution"
 
+# draft
+#. The profiled denoise runs on a picture; the learned
+#. one wants a mosaic.
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+#| msgid "learned: failed to run"
+msgid "learned: raw only"
+msgstr "par apprentissage : échec de l'exécution"
+
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "{bits}-bit {kind} read as {space}; already rendered"
 msgstr "{kind} {bits} bits lu en {space} ; rendu déjà effectué"

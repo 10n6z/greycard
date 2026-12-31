@@ -808,10 +808,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
       program wrote, and an older firmware each add a row. Group rows
       whose names differ only in case, spacing, or a leading maker's
       name; never merge on a guess
-- [ ] Names sorted with runs of digits read as numbers and capitals
-      ignored, in every order's ties too, so frame 2 comes before 10;
-      one comparison for the index and the lists in memory, which the
-      roots' name order can share (issue 1110)
+- [ ] The roots' name order shares the names' comparison, numbers as
+      numbers and capitals ignored (§1154, issue 1110)
 - [ ] Thumbnails for video clips, made by greycard itself, after
       the plain tile (discussion 924, 2026-12-28)
 - [ ] The Import menu's To as one list, the roots and then Choose...,

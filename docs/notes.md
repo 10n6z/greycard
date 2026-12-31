@@ -1165,3 +1165,5 @@ in its section; the roadmap and the changelog only point at it.
 - [§1151. The grid's display options](notes/1151-the-grids-display-options.md) (2026-12-30)
 - [§1152. CI jobs without a runner, started again](notes/1152-ci-jobs-without-a-runner.md) (2026-12-30)
 - [§1153. A TIFF is probed from its directories](notes/1153-a-tiff-is-probed-from-its-directories.md) (2026-12-29)
+- [§1154. Names sort with their numbers as numbers](notes/1154-names-sort-with-their-numbers-as-numbers.md) (2026-12-30)
+- [§1155. The profiled denoise on a picture](notes/1155-the-profiled-denoise-on-a-picture.md) (2026-12-29)

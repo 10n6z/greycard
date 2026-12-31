@@ -8743,6 +8743,15 @@ msgstr "aprendido: não nesta placa de vídeo"
 msgid "learned: failed to run"
 msgstr "aprendido: não pôde ser executado"
 
+# draft
+#. The profiled denoise runs on a picture; the learned
+#. one wants a mosaic.
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+#| msgid "learned: failed to run"
+msgid "learned: raw only"
+msgstr "aprendido: não pôde ser executado"
+
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "{bits}-bit {kind} read as {space}; already rendered"
 msgstr "{kind} de {bits} bits lido como {space}; já renderizado"
