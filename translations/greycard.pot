@@ -7936,6 +7936,12 @@ msgstr ""
 msgid "learned: failed to run"
 msgstr ""
 
+#. The profiled denoise runs on a picture; the learned
+#. one wants a mosaic.
+#: crates/greycard-ui/src/panel/deliver.rs
+msgid "learned: raw only"
+msgstr ""
+
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "{bits}-bit {kind} read as {space}; already rendered"
 msgstr ""
