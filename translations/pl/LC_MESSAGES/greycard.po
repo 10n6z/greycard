@@ -12813,6 +12813,14 @@ msgstr ""
 "przesunąć; Esc kończy"
 
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+#| msgid "click a color to center the mask's hue on it; Esc to finish"
+msgid ""
+"Film is off while picking; click a color to center the mask's hue on it; Esc "
+"to finish"
+msgstr "kliknij kolor, aby wyśrodkować na nim barwę maski; Esc kończy"
+
+#: crates/greycard-ui/src/panel/viewport.rs
 msgid "click a color to center the mask's hue on it; Esc to finish"
 msgstr "kliknij kolor, aby wyśrodkować na nim barwę maski; Esc kończy"
 

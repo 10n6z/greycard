@@ -821,9 +821,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
       numbers and capitals ignored (§1154, issue 1110)
 - [ ] Thumbnails for video clips, made by greycard itself, after
       the plain tile (discussion 924, 2026-12-28)
-- [ ] The Import menu's To as one list, the roots and then Choose...,
-      and a chosen folder that is in no root said so, with an offer to
-      add it (issue 898)
+- [ ] In the Import menu's To (§1167), a chosen folder that is in no
+      root said so, with an offer to add it (issue 898)
 - [ ] A Rebuild index button, in the notice when the index will not open
       and in Settings > Library: keeps the waiting archive writes and
       the sidecars owed to moved frames, sets a damaged file aside as

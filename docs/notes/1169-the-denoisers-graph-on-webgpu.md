@@ -1,6 +1,4 @@
-# The denoiser's graph on WebGPU
-
-*2026-12-29*
+# §1169. The denoiser's graph on WebGPU (2026-12-31)
 
 A Radeon RX 9070 XT on Windows (WebGPU on D3D12) took 14.2 s for the
 best tier on a 40 MP X-Trans frame, and 7.1 s on a 24 MP Bayer one,

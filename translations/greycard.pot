@@ -11206,6 +11206,12 @@ msgid "click a tone to add a point, drag up or down to move it; Esc to finish"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/viewport.rs
+msgid ""
+"Film is off while picking; click a color to center the mask's hue on it; Esc "
+"to finish"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/viewport.rs
 msgid "click a color to center the mask's hue on it; Esc to finish"
 msgstr ""
 

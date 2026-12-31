@@ -1,6 +1,4 @@
-# The card's free memory from DXGI on Windows
-
-*2026-12-29*
+# §1168. The card's free memory from DXGI on Windows (2026-12-31)
 
 The guard of §578 asks whether a card has room before a model runs. On
 Windows it could answer from a figure that left the models out. wgpu

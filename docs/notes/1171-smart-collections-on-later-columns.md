@@ -1,6 +1,4 @@
-# Smart collections on columns an older build lacks
-
-*2026-12-30*
+# §1171. Smart collections on columns an older build lacks (2026-12-31)
 
 A smart collection keeps its filter's columns by field name (§304), and
 a build that does not know a name drops the pick. §1157 added the

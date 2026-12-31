@@ -1,4 +1,4 @@
-# Light goes on before the tonemapper
+# §1170. Light goes on before the tonemapper (2026-12-31)
 
 2026-12-26. **What was wrong.** With Film on, a gradient at −1.35 EV
 over a sky turned it a flat grey. The film spends the picture's own

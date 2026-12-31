@@ -1,4 +1,4 @@
-# Import's To lists the roots
+# §1167. Import's To lists the roots (2026-12-31)
 
 To import into another root, the user had to walk the folder chooser
 to a place greycard already knows (issue 898). **To** is now a list:

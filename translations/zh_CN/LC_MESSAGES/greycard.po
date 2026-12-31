@@ -11060,6 +11060,14 @@ msgid "click a tone to add a point, drag up or down to move it; Esc to finish"
 msgstr "单击某个色调添加点，上下拖动可移动它；按 Esc 结束"
 
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+#| msgid "click a color to center the mask's hue on it; Esc to finish"
+msgid ""
+"Film is off while picking; click a color to center the mask's hue on it; Esc "
+"to finish"
+msgstr "单击某种颜色，使蒙版的色相以其为中心；按 Esc 结束"
+
+#: crates/greycard-ui/src/panel/viewport.rs
 msgid "click a color to center the mask's hue on it; Esc to finish"
 msgstr "单击某种颜色，使蒙版的色相以其为中心；按 Esc 结束"
 
