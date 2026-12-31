@@ -3760,9 +3760,9 @@ msgstr ""
 msgid "Scope"
 msgstr ""
 
-#. Scopes: the button that reads the selected area only
+#. Scopes: the button that reads the chosen mask only
 #: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Selection"
+msgid "Mask"
 msgstr ""
 
 #. Keys: the binding's field while it listens

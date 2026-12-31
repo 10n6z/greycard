@@ -3766,10 +3766,10 @@ msgstr "高光剪裁"
 msgid "Scope"
 msgstr "示波器"
 
-#. Scopes: the button that reads the selected area only
+#. Scopes: the button that reads the chosen mask only
 #: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Selection"
-msgstr "選取範圍"
+msgid "Mask"
+msgstr "遮罩"
 
 #. Keys: the binding's field while it listens
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -12055,11 +12055,11 @@ msgstr "正在檢查..."
 msgid "the release page is open in the browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
+#~ msgid "Selection"
+#~ msgstr "選取範圍"
+
 #~ msgid "ADJUSTMENTS"
 #~ msgstr "調整"
-
-#~ msgid "Mask"
-#~ msgstr "遮罩"
 
 #~ msgid "Invert this shape"
 #~ msgstr "反轉此形狀"

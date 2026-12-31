@@ -4064,10 +4064,11 @@ msgstr "밝은 영역 클리핑"
 msgid "Scope"
 msgstr "스코프"
 
-#. Scopes: the button that reads the selected area only
+# draft
+#. Scopes: the button that reads the chosen mask only
 #: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Selection"
-msgstr "선택 영역"
+msgid "Mask"
+msgstr "마스크"
 
 #. Keys: the binding's field while it listens
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -13247,12 +13248,11 @@ msgstr "확인 중..."
 msgid "the release page is open in the browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
+#~ msgid "Selection"
+#~ msgstr "선택 영역"
+
 #~ msgid "ADJUSTMENTS"
 #~ msgstr "조정"
-
-# draft
-#~ msgid "Mask"
-#~ msgstr "마스크"
 
 #~ msgid "Invert this shape"
 #~ msgstr "이 모양 반전"

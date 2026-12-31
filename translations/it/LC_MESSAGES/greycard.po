@@ -4108,10 +4108,11 @@ msgstr "Clipping luci"
 msgid "Scope"
 msgstr "Scopio"
 
-#. Scopes: the button that reads the selected area only
+# draft
+#. Scopes: the button that reads the chosen mask only
 #: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Selection"
-msgstr "Selezione"
+msgid "Mask"
+msgstr "Maschera"
 
 #. Keys: the binding's field while it listens
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -13686,12 +13687,11 @@ msgstr "Verifica..."
 msgid "the release page is open in the browser: {url}"
 msgstr "la pagina della release è aperta nel browser: {url}"
 
+#~ msgid "Selection"
+#~ msgstr "Selezione"
+
 #~ msgid "ADJUSTMENTS"
 #~ msgstr "REGOLAZIONI"
-
-# draft
-#~ msgid "Mask"
-#~ msgstr "Maschera"
 
 #~ msgid "Invert this shape"
 #~ msgstr "Inverti questa forma"
