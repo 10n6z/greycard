@@ -2054,6 +2054,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       processes that used the models often crash as they exit after
       their tests pass, old builds included (card runs of PRs 1203 to
       1206, 2026-12-30)
+- [ ] Fill: on shared memory a Fast or Best fill is never refused,
+      however short: the check before it counts its pictures, not the
+      remove's 5.8 to 6.5 GiB, so a 16 GB laptop with an Iris Xe can
+      still be killed when the row is pressed. Refuse it, or make it at
+      512, where the system cannot give its peak even with all let go
+      (issue 1237, §1041, §1111)
 
 ### Develop tools and film
 
