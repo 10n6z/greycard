@@ -1137,6 +1137,20 @@ Requests nobody has agreed to yet. A line here is not a promise.
       not show, and Exposure changed nothing, until another frame was
       opened and this one opened again; not reproduced by the reporter,
       no log yet (an email, 2026-12-29); waits on their log
+- [ ] The index's old schema steps cut at a floor, schema 26: libraries
+      from before 0.14 are read again, not stepped up; about 245 product
+      and 1,420 test lines, little ongoing work saved; after the Rebuild
+      index work (issue 1197) carries owed sidecars over, with a real
+      schema 18 test file and a changelog line (a contributor's ask;
+      versioning measure, 2026-12-31)
+- [ ] A reader version per maker kept in the index's `meta`, in place of
+      a schema step each time a maker's files must be read again (12 of
+      December's 23 steps); an untried idea (versioning measure,
+      2026-12-31)
+- [ ] Edit format versions 1 to 3 never shipped: their upgrade code,
+      about 280 lines, can go once the owner's sidecars are checked for
+      them; the index history comment of 258 lines can shrink any time
+      (versioning measure, 2026-12-31)
 
 ### The interface
 
@@ -2735,6 +2749,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       the real path from the writer through the event loop to the window
 - [ ] Two roots of one name told apart in ROOTS by where each is, as
       Import's To does (PR 1212)
+- [ ] An index too old to step up is rebuilt, but the rebuild keeps the
+      old `versions` table without `edit_marks`, so row queries would
+      fail; no released index reaches this path today, and it must be
+      fixed before any floor is set (versioning measure, 2026-12-31)
 
 ### Merge: HDR, panorama, and focus stacks
 
