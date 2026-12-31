@@ -1141,10 +1141,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       index work (issue 1197) carries owed sidecars over, with a real
       schema 18 test file and a changelog line (a contributor's ask;
       versioning measure, 2026-12-31)
-- [ ] A reader version per maker kept in the index's `meta`, in place of
-      a schema step each time a maker's files must be read again (12 of
-      December's 23 steps); an untried idea (versioning measure,
-      2026-12-31)
+- [ ] Reader versions in the index (§1162): not tried on a real
+      library, on real raws, on Windows or a Mac, or with two builds
+      open on one index at once; an older build already open can clear
+      the marks with its old reader (2026-12-30)
 - [ ] Edit format versions 1 to 3 never shipped: their upgrade code,
       about 280 lines, can go once the owner's sidecars are checked for
       them; the index history comment of 258 lines can shrink any time
