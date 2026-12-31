@@ -236,6 +236,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] An Adobe lens profile applied by itself to a raw that lensfun does
       not know and that carries no correction of its own (discussion
       1172)
+- [ ] A DNG's DefaultScale read, so a frame desqueezed by another app
+      starts with its desqueeze (§1130; a tester's three S5 II X files
+      by email, 2026-12-30; being built)
 
 ### Masks, fill, and models
 
@@ -837,6 +840,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A Shuffle entry in the Sort menu: a random order that holds
       through filters and restarts until Shuffle is picked again (issue
       1241)
+- [ ] A stack made from a collection's view when the selected frames are
+      in one folder; a stack across folders stays out (asked on Discord,
+      2026-12-30; being built)
 
 ### Merge: HDR, panorama, and focus stacks
 
