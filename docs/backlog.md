@@ -1536,6 +1536,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       Flash's row there is unknown; reduced-size CR2s keep the fixed
       six; a pick on a raw that never decodes waits forever; the fuzz
       target compiled, not run; not tried by hand in the window
+- [ ] On a Mac, a monitor picked in MONITOR and plugged in after the
+      start may keep the fallback's color tag: `layer_space::prepare`
+      does not see that the list of monitors was read again; found by
+      reading PR 1233, not seen, accepted for now by the owner
+      (2026-12-30)
 
 ### Raw development: cameras, lenses, and image quality
 
