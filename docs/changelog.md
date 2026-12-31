@@ -32,6 +32,7 @@ design note behind it.
 - Profiled noise reduction now works on JPEG, PNG, TIFF, and JPEG XL pictures, measuring the noise from the picture itself. Thanks to @jeffreycjohnson (PR 1206, [§1155](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1155-the-profiled-denoise-on-a-picture.md))!
 - A change you undid no longer comes back as a history step after a second undo and another move. Thanks to @cyberspeck (PR 1232)!
 - The log of `greycard develop` names bilinear, not VNG4, as the soft half of an X-Trans blend. Thanks to @Ragua1 (PR 1196)!
+- A phone's DNG opened with its own tone rendering now takes the file's own color map and look table too. Thanks to @10n6z (PR 1245, [§1163](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1163-a-dngs-own-hue-map-and-look-table.md))!
 - Rebuilding clipped highlights takes a half to a sixth of the time on the CPU, with the same result. Thanks to @jeffreycjohnson (PR 1208)!
 - Mimizan's demosaic of X-Trans raws takes 7 to 21% less time on the GPU, with the same picture. Thanks to @Ragua1 (PR 1185, [§1143](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1143-mimizans-search-four-sets-at-a-time.md))!
 - The capture sharpen on the CPU, and the output sharpen of a resized export, take about a quarter less time. Thanks to @Ragua1 (PR 1164, [§1144](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1144-the-sharpens-blurs-for-known-taps.md))!

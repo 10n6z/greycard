@@ -305,8 +305,9 @@ its color map, and its look table, which is where Adobe's Camera
 Standard, Vivid, Portrait, and the other Camera profiles differ from
 each other. (**Embedded** uses the raw file's own matrices only: a
 DNG's color map and look table, when it carries them, are applied
-only with a phone's own tone rendering, above.) By default it does not apply a profile's tone curve:
-brightness and contrast stay with **Light** and the display curve, so
+only with a phone's own tone rendering, above.) By default it does
+not apply a profile's tone curve: brightness and contrast stay with
+**Light** and the display curve, so
 a Camera profile brings a picture closer to the camera's own in color,
 not in contrast.
 

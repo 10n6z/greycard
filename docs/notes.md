@@ -1174,3 +1174,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1160. An export makes the fills still to make](notes/1160-an-export-makes-the-fills-still-to-make.md) (2026-12-30)
 - [§1161. System follows the window's monitor](notes/1161-system-follows-the-windows-monitor.md) (2026-12-30)
 - [§1162. Reader versions in the index](notes/1162-reader-versions-in-the-index.md) (2026-12-30)
+- [§1163. A DNG's own hue map and look table](notes/1163-a-dngs-own-hue-map-and-look-table.md) (2026-12-31)

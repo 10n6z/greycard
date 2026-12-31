@@ -1,4 +1,4 @@
-# A DNG's own hue map and look table
+# §1163. A DNG's own hue map and look table (2026-12-31)
 
 *2026-12-31*
 
