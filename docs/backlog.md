@@ -1416,6 +1416,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       2026-12-30)
 - [ ] The merges under one Merge entry in the frame's right-click menu,
       as Frame > Merge has them in the menu bar (PR 1174, Alan)
+- [ ] An optional header bar on Linux and Windows: our own window
+      decorations with the top bar, and maybe the menu, in the title
+      bar, as on a Mac (discussion 818; the owner said yes there,
+      2026-12-30)
 
 ## Leftovers
 
