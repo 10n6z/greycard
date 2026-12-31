@@ -1,4 +1,4 @@
-# An export makes the fills still to make
+# §1160. An export makes the fills still to make (2026-12-30)
 
 Export the open photo while its fills are still being made, with a GPU
 and the Detail section on: the file came out without them, the removed

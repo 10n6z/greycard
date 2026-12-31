@@ -245,6 +245,7 @@ design note behind it.
 
 ### Export
 
+- An export started before a generative fill is ready now makes the fill instead of leaving it out. Thanks to @cyberspeck (PR 1195, [§1160](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1160-an-export-makes-the-fills-still-to-make.md))!
 - An export's failed frames stay on the jobs list, each named with its reason, until dismissed ([§1118](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1118-export-failures-kept.md)).
 - The Export menu's Output folder reads "Beside each original" until a folder is chosen, with Reset to go back, and Subfolder is made inside it. Thanks to @Bokehlicious (PR 1094, [§1107](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1107-a-subfolder-in-the-output-folder.md))!
 - Exports from the queue and the command line no longer write over a file greycard did not make, and **Keep both** always adds a new file ([§1024](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1024-an-export-writes-over-only-what-it-made.md)).
