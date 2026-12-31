@@ -1306,9 +1306,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Choose a color grading wheel without enlarging it or moving
       its point: the name chooses, the icon beside it enlarges
       (discussion 166)
-- [ ] A clearer name for the Lens section's From the file, which
-      reads as the raw's own corrections (issue 189). The owner's
-      wording
 - [ ] The actions searchable by name, to run one without hunting
       through the window, with or beside the Mac's menu bar (issue 647)
 - [ ] A text label under each icon on the left and right strips
