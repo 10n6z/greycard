@@ -205,16 +205,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       fork: either the warp is applied wrongly or the converter already
       straightened the samples (emails, 2026-12-27 and 2026-12-28);
       waits on the file
-- [ ] Denoise leaves color blotches on a Sony a1 II raw at ISO 51200:
-      its red and blue noise comes in clumps 4 to 16 px wide, not
-      independent grains, so the shared noise measure reads red and blue
-      too low and both denoisers leave the clumps. Raising red's and
-      blue's variance by 1.5 cut the 4 px color residue by 30 to 56%
-      (Learned) and 21 to 28% (Profiled) on the frame. To build: measure
-      the clumping and raise the red and blue level only on such frames,
-      with a process bump and a trial of its own for Profiled; whether
-      the camera or the decoder makes the clumps is not known (issue
-      1199, one frame)
 - [ ] A DNG's forward matrices left unused while its ProfileHueSatMap is
       not read, so an Adobe-converted DNG is not faded: the pair is
       meant for the tables after it, and we apply the matrices without
@@ -1803,6 +1793,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       already opened are remade only when the edit changes
 - [ ] Colored rims around bright stars: Defringe takes only part of them
       (PR 1203)
+- [ ] Noise in clumps, left over (§1165): a pattern in one color alone
+      over most of a noisy frame still passes for clumps and loses
+      detail; heavily smoothed raws may fall under the level floor; the
+      learned denoisers leave a green cast in the shadows at the coarse
+      scale, which the raise about doubles; X-Trans and linear raws are
+      not measured; no real high-ISO raw but the reporter's was tried
 
 ### Masks, fill, and models
 
