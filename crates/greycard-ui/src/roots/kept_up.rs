@@ -491,6 +491,97 @@ pub(crate) fn background_done(
     merged
 }
 
+/// A pass found the sidecars of `paths` changed on disk
+/// ([`greycard_library::Report::sidecars_changed`]): another program's
+/// rating or label in an XMP, another editor's save, or one of the
+/// window's own heard before its row was written. A frame standing in
+/// has taken its row already (`library::refresh_ids`, `merge`). A frame
+/// held read whole is read again off the window's thread and taken,
+/// unless the disk holds what the window holds, the window's own save
+/// ([`crate::panel::lightroom::reread_changed`]). One with an edit that
+/// waits to be saved keeps it: it is marked changed on disk and read
+/// again once nothing waits ([`recheck_on_disk`]), its save having taken
+/// in what the other program wrote meanwhile, field by field (§1038 for
+/// the XMP, `Sidecar::save_checked` for another editor's `.gcd`). Under
+/// `--no-sidecars` the window holds edits only in memory: nothing is
+/// read over them.
+pub(crate) fn sidecars_changed(state: &Rc<Shared>, app: &App, paths: &[PathBuf]) {
+    if !paths.is_empty() {
+        let mut st = state.borrow_mut();
+        if !st.window.write_sidecars {
+            return;
+        }
+        let hit = changed_among(&st, paths, st.files.iter().map(PathBuf::as_path));
+        let held: Vec<PathBuf> = (0..st.files.len())
+            .filter(|&f| hit[f] && rows::file_is_loaded(&st, f))
+            .map(|f| st.files[f].clone())
+            .collect();
+        for path in held {
+            if let Some(file) = st.file_by_path(&path)
+                && edit_waits(&st, file)
+            {
+                tracing::info!(
+                    "{}: its sidecar or XMP changed on disk while an edit here waits to be \
+                     saved; the edit is kept, its save takes in the other program's changes, \
+                     and the frame is read again after",
+                    crate::panel::browser::file_name(&path)
+                );
+            }
+            st.views.library.changed_on_disk.insert(path);
+        }
+    }
+    recheck_on_disk(state, app);
+}
+
+/// The frames marked changed on disk ([`sidecars_changed`]) whose edit
+/// no longer waits to be saved, read again: after a save's row is in,
+/// and after every pass in the background. One gone from the list, or
+/// standing in from its row, is let go: its next read is the disk's.
+pub(crate) fn recheck_on_disk(state: &Rc<Shared>, app: &App) {
+    let take: Vec<PathBuf> = {
+        let mut st = state.borrow_mut();
+        if st.views.library.changed_on_disk.is_empty() {
+            return;
+        }
+        let marked = std::mem::take(&mut st.views.library.changed_on_disk);
+        let mut take = Vec::new();
+        for path in marked {
+            let Some(file) = st.file_by_path(&path) else {
+                continue;
+            };
+            if !rows::file_is_loaded(&st, file) {
+                continue;
+            }
+            if edit_waits(&st, file) {
+                st.views.library.changed_on_disk.insert(path);
+            } else {
+                take.push(path);
+            }
+        }
+        take
+    };
+    if !take.is_empty() {
+        crate::panel::lightroom::reread_changed(state, app, take);
+    }
+}
+
+/// Whether an edit of file `file` is the window's alone for now: a save
+/// of it out or failed, its XMP owed, a move or a delete holding it, the
+/// archive's copy it follows (§233), or the frame on screen with a
+/// slider's save still to come. A read of the disk taken now would put
+/// the file's older state over it.
+fn edit_waits(st: &State, file: usize) -> bool {
+    let path = &st.files[file];
+    let on_screen = st.current.and_then(|c| st.file_at(c)) == Some(file);
+    st.work.unsaved.edits.contains(path)
+        || crate::panel::saves::held(st, path)
+        || crate::panel::saves::xmp_owed(st, file)
+        || crate::panel::move_frames::held_file(st, file)
+        || crate::panel::delete::held_file(st, file)
+        || crate::sync::followed(st, file)
+        || (on_screen && st.develop.save_timer.running())
+}
+
 /// Return the indices in `st.files` that match `report.changed_files`.
 pub(crate) fn changed_rows(st: &State, report: &greycard_library::Report) -> Vec<usize> {
     if report.changed_files.is_empty() {
@@ -594,5 +685,277 @@ mod tests {
         assert_eq!(where_its_name_sorts(&list, Path::new("3.tif")), 1);
         assert_eq!(where_its_name_sorts(&list, Path::new("1.tif")), 0);
         assert_eq!(where_its_name_sorts(&list, Path::new("b.tif")), 2);
+    }
+
+    use crate::panel::lightroom::land_rereads_taking;
+    use greycard_edit_io::xmp;
+
+    /// Two small frames held read whole, the first saved with two stars
+    /// and its XMP beside it.
+    fn two_held(name: &str) -> (App, Rc<Shared>, Vec<PathBuf>, PathBuf) {
+        use greycard_library::fixture::{R5, R6, write_frame};
+        let dir = crate::testing::scratch_dir(name).keep();
+        let files = vec![dir.join("a.tif"), dir.join("b.tif")];
+        write_frame(&files[0], &R5, 1);
+        write_frame(&files[1], &R6, 2);
+        let app = crate::testing::window(2);
+        let (state, _worker) = crate::testing::state_for(&app, files.clone());
+        {
+            let mut st = state.borrow_mut();
+            st.window.write_sidecars = true;
+            st.window.xmp_sidecars = true;
+            st.window.placement = greycard_edit::Placement::Beside;
+            st.sidecars[0].meta.rating = 2;
+            crate::sidecars::write_file(&mut st, 0);
+            assert!(rows::file_is_loaded(&st, 0));
+        }
+        (app, state, files, dir)
+    }
+
+    /// Another program's write of the XMP beside `frame`, its rating.
+    fn rated_elsewhere(frame: &Path, rating: u8) {
+        let path = xmp::short_path(frame);
+        let text = std::fs::read_to_string(&path).expect("the window's XMP");
+        let mut meta = xmp::read(&text).unwrap().meta;
+        meta.rating = rating;
+        std::fs::write(&path, xmp::write(&text, &meta, None).unwrap()).unwrap();
+    }
+
+    /// A rating another program writes in the XMP of a frame the window
+    /// holds read whole reaches it (issue 1223), and that frame alone.
+    #[test]
+    fn a_rating_written_elsewhere_reaches_a_frame_held_read() {
+        let (app, state, files, dir) = two_held("beside-taken");
+        rated_elsewhere(&files[0], 5);
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[0]));
+        assert_eq!(land_rereads_taking(&state, &app), (1, 1));
+        let st = state.borrow();
+        assert_eq!(st.sidecars[0].meta.rating, 5);
+        assert_eq!(st.sidecars[1].meta.rating, 0);
+        assert!(st.views.library.changed_on_disk.is_empty());
+        drop(st);
+        crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// The window's own save, heard before its row was written, is read
+    /// and found as the window holds it: nothing is taken over it.
+    #[test]
+    fn the_windows_own_save_heard_takes_nothing() {
+        let (app, state, files, dir) = two_held("beside-own");
+        {
+            let mut st = state.borrow_mut();
+            st.sidecars[0].meta.rating = 3;
+            crate::sidecars::write_file(&mut st, 0);
+        }
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[0]));
+        assert_eq!(land_rereads_taking(&state, &app), (1, 0));
+        assert_eq!(state.borrow().sidecars[0].meta.rating, 3);
+        crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// Both sides changed: a frame whose edit waits to be saved (its
+    /// save failed) when another program rates it keeps the edit and is
+    /// not read; it is marked changed on disk. Once its save is in,
+    /// which takes the other program's rating in field by field (§1038),
+    /// the frame is read again, its edit and the rating both there.
+    #[test]
+    fn an_edit_waiting_is_kept_over_a_change_elsewhere_and_read_after() {
+        let (app, state, files, dir) = two_held("beside-waits");
+        let exposed = {
+            let mut st = state.borrow_mut();
+            let mut edit = st.sidecars[0].current().clone();
+            edit.light.exposure = 1.25;
+            st.sidecars[0].record(edit);
+            st.work.unsaved.edits.insert(files[0].clone());
+            st.sidecars[0].current().clone()
+        };
+        rated_elsewhere(&files[0], 5);
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[0]));
+        assert_eq!(land_rereads_taking(&state, &app), (0, 0), "nothing read");
+        {
+            let st = state.borrow();
+            assert_eq!(st.sidecars[0].current(), &exposed, "the edit kept");
+            assert!(st.views.library.changed_on_disk.contains(&files[0]));
+        }
+        // Another pass while it still waits reads nothing either.
+        sidecars_changed(&state, &app, &[]);
+        assert_eq!(land_rereads_taking(&state, &app), (0, 0));
+        // Its save, then the read the save's row brings.
+        {
+            let mut st = state.borrow_mut();
+            st.work.unsaved.edits.remove(&files[0]);
+            crate::sidecars::write_file(&mut st, 0);
+        }
+        recheck_on_disk(&state, &app);
+        assert_eq!(land_rereads_taking(&state, &app).0, 1);
+        let st = state.borrow();
+        assert_eq!(st.sidecars[0].current(), &exposed);
+        assert_eq!(st.sidecars[0].meta.rating, 5);
+        assert!(st.views.library.changed_on_disk.is_empty());
+        let disk = greycard_edit::Sidecar::load_as_file(&files[0])
+            .unwrap()
+            .unwrap();
+        assert_eq!(disk.current(), &exposed);
+        assert_eq!(disk.meta.rating, 5);
+        drop(st);
+        crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// A frame the window never saved, its XMP new from another
+    /// program: no `.gcd` is no loss, and the rating is taken.
+    #[test]
+    fn a_frame_never_saved_takes_a_new_xmp() {
+        let (app, state, files, dir) = two_held("beside-fresh");
+        let four = greycard_edit::meta::Meta {
+            rating: 4,
+            ..Default::default()
+        };
+        std::fs::write(xmp::short_path(&files[1]), xmp::fresh(&four, None)).unwrap();
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[1]));
+        assert_eq!(land_rereads_taking(&state, &app), (1, 1));
+        assert_eq!(state.borrow().sidecars[1].meta.rating, 4);
+        crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// A `.gcd` the window wrote, deleted by another program: the
+    /// window's edit is kept, not the default put in its place.
+    #[test]
+    fn a_sidecar_deleted_elsewhere_keeps_the_windows_edit() {
+        let (app, state, files, dir) = two_held("beside-deleted");
+        let exposed = {
+            let mut st = state.borrow_mut();
+            let mut edit = st.sidecars[0].current().clone();
+            edit.light.exposure = 0.75;
+            st.sidecars[0].record(edit);
+            crate::sidecars::write_file(&mut st, 0);
+            st.sidecars[0].current().clone()
+        };
+        std::fs::remove_file(greycard_edit::Sidecar::path_for(&files[0])).unwrap();
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[0]));
+        assert_eq!(land_rereads_taking(&state, &app), (1, 0));
+        let st = state.borrow();
+        assert_eq!(st.sidecars[0].current(), &exposed);
+        assert_eq!(st.sidecars[0].meta.rating, 2);
+        drop(st);
+        crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// A rating keyed between the read being asked and its landing: the
+    /// landing leaves the frame to the key and marks it changed on disk
+    /// again, and the read after it finds the disk as the window holds
+    /// it, the other program's rating merged in by the key's save.
+    #[test]
+    fn a_key_before_the_read_lands_is_kept_and_read_after() {
+        let (app, state, files, dir) = two_held("beside-key");
+        rated_elsewhere(&files[0], 5);
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[0]));
+        {
+            let mut st = state.borrow_mut();
+            st.sidecars[0].meta.label = greycard_edit::meta::Label::Red;
+            crate::sidecars::write_file(&mut st, 0);
+        }
+        assert_eq!(land_rereads_taking(&state, &app), (1, 0));
+        assert!(
+            state
+                .borrow()
+                .views
+                .library
+                .changed_on_disk
+                .contains(&files[0])
+        );
+        recheck_on_disk(&state, &app);
+        assert_eq!(land_rereads_taking(&state, &app), (1, 0));
+        let st = state.borrow();
+        assert_eq!(st.sidecars[0].meta.rating, 5);
+        assert_eq!(st.sidecars[0].meta.label, greycard_edit::meta::Label::Red);
+        assert!(st.views.library.changed_on_disk.is_empty());
+        drop(st);
+        crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// A save still out when another program rates the frame: nothing
+    /// is read over it until the save lands, and then the frame holds
+    /// its edit and the other program's rating both.
+    #[test]
+    fn a_save_out_is_waited_for() {
+        use crate::panel::saves::tests::HOLD;
+        let (app, state, files, dir) = two_held("beside-out");
+        let exposed = {
+            let mut st = state.borrow_mut();
+            let mut edit = st.sidecars[0].current().clone();
+            edit.light.exposure = -0.5;
+            st.sidecars[0].record(edit);
+            HOLD.set(true);
+            crate::sidecars::write_file(&mut st, 0);
+            assert!(crate::panel::saves::held(&st, &files[0]));
+            // Written on its thread, not yet landed.
+            crate::panel::saves::tests::wait_moved(&st);
+            st.sidecars[0].current().clone()
+        };
+        rated_elsewhere(&files[0], 5);
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[0]));
+        assert_eq!(land_rereads_taking(&state, &app), (0, 0));
+        HOLD.set(false);
+        assert!(crate::panel::saves::finish(&mut state.borrow_mut(), None));
+        recheck_on_disk(&state, &app);
+        assert_eq!(land_rereads_taking(&state, &app).0, 1);
+        let st = state.borrow();
+        assert_eq!(st.sidecars[0].current(), &exposed);
+        assert_eq!(st.sidecars[0].meta.rating, 5);
+        drop(st);
+        crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// The indexer's words name the frames whose sidecar changed: a
+    /// pass's last, and a pass stopped for a save's, each read again.
+    #[test]
+    fn the_indexers_words_read_the_frames_they_name() {
+        use crate::library::Told;
+        let (app, state, files, dir) = two_held("beside-told");
+        crate::STATE.with(|s| *s.borrow_mut() = Some(state.clone()));
+        rated_elsewhere(&files[0], 5);
+        crate::library::told(
+            &app,
+            Told::BackgroundProgress {
+                path: dir.clone(),
+                placed: 0,
+                refreshed: 1,
+                sidecars_changed: vec![files[0].clone()],
+            },
+        );
+        assert_eq!(land_rereads_taking(&state, &app), (1, 1));
+        assert_eq!(state.borrow().sidecars[0].meta.rating, 5);
+        rated_elsewhere(&files[0], 1);
+        crate::library::told(
+            &app,
+            Told::Background {
+                path: dir.clone(),
+                launch: false,
+                report: greycard_library::Report {
+                    meta_refreshed: 1,
+                    sidecars_changed: vec![files[0].clone()],
+                    ..Default::default()
+                },
+                seconds: 0.0,
+                error: None,
+            },
+        );
+        assert_eq!(land_rereads_taking(&state, &app), (1, 1));
+        assert_eq!(state.borrow().sidecars[0].meta.rating, 1);
+        crate::STATE.with(|s| *s.borrow_mut() = None);
+        crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// Under `--no-sidecars` the window's edits live in memory alone:
+    /// nothing on disk is read over them.
+    #[test]
+    fn without_sidecars_nothing_is_read_over_the_window() {
+        let (app, state, files, dir) = two_held("beside-none");
+        rated_elsewhere(&files[0], 5);
+        state.borrow_mut().window.write_sidecars = false;
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[0]));
+        assert_eq!(land_rereads_taking(&state, &app), (0, 0));
+        assert_eq!(state.borrow().sidecars[0].meta.rating, 2);
+        crate::testing::remove_scratch(state, &dir);
     }
 }

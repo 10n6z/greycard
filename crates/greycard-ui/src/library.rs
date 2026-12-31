@@ -240,11 +240,14 @@ pub(crate) enum Told {
     /// back, or missing since the last word, which move a root's tree
     /// and counts, and `refreshed` rows written otherwise (a sidecar's
     /// rating, a file changed in place), which move only what the list
-    /// shows of them.
+    /// shows of them. A pass stopped for a save names the frames whose
+    /// sidecar it found changed (`Report::sidecars_changed`): taken up
+    /// again, it finds their rows current and would not.
     BackgroundProgress {
         path: PathBuf,
         placed: usize,
         refreshed: usize,
+        sidecars_changed: Vec<PathBuf>,
     },
     /// A root walked whole before is being walked again, `done` files of
     /// the `total` the index held under it when the walk began.
@@ -983,6 +986,10 @@ struct Pass {
     /// Files its reads stopped at [`GIVE_UP_AFTER`] times running, not
     /// read by it ([`Stalls`]).
     given_up: Vec<PathBuf>,
+    /// Frames whose sidecar its legs before a stop found changed: taken
+    /// up again, it finds their rows current, so its report would not
+    /// name them (`Report::sidecars_changed`).
+    sidecars_changed: Vec<PathBuf>,
 }
 
 /// Put a pass in the background's queue, once: a folder the watcher
@@ -1086,7 +1093,7 @@ fn queue_poll(background: &mut VecDeque<Background>, root: PathBuf) -> bool {
         Background::Root(r) | Background::Poll(r) | Background::Change(Change::Tree(r)) => {
             root.starts_with(r)
         }
-        Background::Change(Change::Folder(_)) => false,
+        Background::Change(Change::Folder(_) | Change::Beside(_)) => false,
     };
     if background.iter().any(whole) {
         return false;
@@ -2169,6 +2176,7 @@ fn serve(
                         generation,
                         started: Instant::now(),
                         given_up: Vec::new(),
+                        sidecars_changed: Vec::new(),
                     });
                 }
                 Ask::Roots {
@@ -2291,7 +2299,7 @@ fn serve(
                             Background::Root(r)
                             | Background::Poll(r)
                             | Background::Change(Change::Tree(r)) => covers(r) && from_top(r),
-                            Background::Change(Change::Folder(_)) => false,
+                            Background::Change(Change::Folder(_) | Change::Beside(_)) => false,
                         }) || parked.iter().any(|p| {
                             p.tree.is_some() && covers(p.job.path()) && from_top(p.job.path())
                         }) || (!asked
@@ -2435,7 +2443,7 @@ fn serve(
             Background::Root(dir)
             | Background::Poll(dir)
             | Background::Change(Change::Tree(dir)) => Some(dir.clone()),
-            Background::Change(Change::Folder(_)) => None,
+            Background::Change(Change::Folder(_) | Change::Beside(_)) => None,
         };
         // The root the pass is under, looked at before a pass is begun
         // (not when one stopped partway is taken up again): a root that
@@ -2650,6 +2658,7 @@ fn serve(
                             path: job.path().to_path_buf(),
                             placed,
                             refreshed,
+                            sidecars_changed: Vec::new(),
                         })));
                     }
                 };
@@ -2681,12 +2690,14 @@ fn serve(
                             .map(|w| w.leaving_out(&leave_out));
                             match walk {
                                 Ok(mut w) => {
-                                    let before = rows_of(w.report());
+                                    let (refreshed, placed) = rows_of(w.report());
+                                    let named = w.report().sidecars_changed.len();
+                                    let before = (refreshed, placed, named);
                                     let r = lib.walk_until(&mut w, &mut progress, &stop);
                                     let keep = r.as_ref().is_ok_and(|r| r.stopped).then_some(w);
                                     ((r, keep), before)
                                 }
-                                Err(e) => ((Err(e), None), (0, 0)),
+                                Err(e) => ((Err(e), None), (0, 0, 0)),
                             }
                         }
                         (Background::Change(Change::Folder(dir)), None) => (
@@ -2694,8 +2705,13 @@ fn serve(
                                 lib.index_folder_giving_up(dir, &mut progress, &stop, &given_up),
                                 None,
                             ),
-                            (0, 0),
+                            (0, 0, 0),
                         ),
+                        // A sidecar or an XMP: its frames' rows alone,
+                        // short enough never to stop for a save.
+                        (Background::Change(Change::Beside(file)), None) => {
+                            ((lib.index_beside(file), None), (0, 0, 0))
+                        }
                         _ => unreachable!("a tree job has its folder"),
                     });
                 // Stopped (for a save, or a read that went unanswered), it is
@@ -2709,11 +2725,22 @@ fn serve(
                     let (refreshed, placed) = rows_of(r);
                     let placed = placed.saturating_sub(before.1 + said.1);
                     let refreshed = refreshed.saturating_sub(before.0 + said.0);
-                    if placed + refreshed > 0 {
+                    // The frames whose sidecar this leg found changed: a
+                    // folder's pass starts over and would not name them
+                    // again, and a walk set aside may be dropped and
+                    // walked again from the top. A walk's earlier legs
+                    // named theirs at their own stops.
+                    let named = r
+                        .sidecars_changed
+                        .get(before.2..)
+                        .unwrap_or_default()
+                        .to_vec();
+                    if placed + refreshed > 0 || !named.is_empty() {
                         word(Word::Told(Box::new(Told::BackgroundProgress {
                             path: job.path().to_path_buf(),
                             placed,
                             refreshed,
+                            sidecars_changed: named,
                         })));
                     }
                 }
@@ -3371,6 +3398,20 @@ fn background_done(
             (Report::default(), Some(e.to_string()))
         }
     };
+    // A sidecar's read that found its rows as they were, the window's
+    // own save heard after its row was written most often: nothing for
+    // the window to read, count, or refresh again.
+    if matches!(job, Background::Change(Change::Beside(_)))
+        && error.is_none()
+        && report
+            == (Report {
+                unchanged: report.unchanged,
+                ..Report::default()
+            })
+    {
+        tracing::trace!("index: {}: as it was", job.path().display());
+        return None;
+    }
     told(Told::Background {
         path: job.path().to_path_buf(),
         launch: matches!(job, Background::Root(_)),
@@ -3498,7 +3539,7 @@ fn window_pass_guarded(
 /// since opened: what is left of it to take up again, if anything.
 fn window_pass(
     lib: &mut Library,
-    pass: Pass,
+    mut pass: Pass,
     root: &Path,
     told: &dyn Fn(Told),
     beat: &dyn Fn(Option<&Path>),
@@ -3514,7 +3555,10 @@ fn window_pass(
         beat(None);
         wanted.load(Ordering::SeqCst) != generation || files_waiting.load(Ordering::SeqCst) > 0
     };
-    let mut report = Report::default();
+    let mut report = Report {
+        sidecars_changed: std::mem::take(&mut pass.sidecars_changed),
+        ..Report::default()
+    };
     let mut error = None;
     let mut unanswered: Option<PathBuf> = None;
     let mut stalled_at: Option<PathBuf> = None;
@@ -3578,6 +3622,7 @@ fn window_pass(
         // For a save: taken up again once its row is written, the
         // files already done passing as unchanged. For a folder
         // since left: dropped.
+        pass.sidecars_changed = report.sidecars_changed;
         return (wanted.load(Ordering::SeqCst) == generation).then_some(Left::Now(pass));
     }
     // Stopped by a read on a share that went unanswered: what it wrote
@@ -4795,6 +4840,9 @@ pub(crate) fn told(app: &App, told: Told) {
             {
                 reread(&state, app, false);
             }
+            // A frame held read whole has no row to stand in from: one
+            // whose sidecar the pass found changed is read again.
+            crate::roots::sidecars_changed(&state, app, &report.sidecars_changed);
             // A pass over an archive is its answer: its queued moves run.
             if error.is_none() {
                 let mut st = state.borrow_mut();
@@ -4830,6 +4878,7 @@ pub(crate) fn told(app: &App, told: Told) {
             path,
             placed,
             refreshed,
+            sidecars_changed,
         } => {
             // Rows written since the last word, read as a pass that
             // wrote them: placed ones as added, which build the root's
@@ -4845,6 +4894,7 @@ pub(crate) fn told(app: &App, told: Told) {
             if !crate::roots::background_done(&state, app, &path, &some, false, false) {
                 reread(&state, app, false);
             }
+            crate::roots::sidecars_changed(&state, app, &sidecars_changed);
         }
         Told::Skipped {
             path,
@@ -4990,6 +5040,10 @@ pub(crate) fn told(app: &App, told: Told) {
             crate::panel::stacks::healed(&state, app, crate::stacks::Found::of(&report));
             crate::panel::carried::landed(&state, app, &report.sets);
             crate::panel::carried::leftovers(&state, &report.sets_stale);
+            // A sidecar another program changed, found by this pass
+            // before the watcher's read of it, which then finds its row
+            // current.
+            crate::roots::sidecars_changed(&state, app, &report.sidecars_changed);
             if generation != state.borrow().views.index_generation {
                 return;
             }
@@ -5093,6 +5147,9 @@ pub(crate) fn told(app: &App, told: Told) {
                 );
             }
             reread(&state, app, false);
+            // A save's row is in: a frame changed on disk while its edit
+            // waited is read now.
+            crate::roots::recheck_on_disk(&state, app);
             // A file another editor wrote for Edit in, listed now its
             // row is in.
             crate::panel::edit_in::indexed(&state, app);
