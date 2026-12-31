@@ -837,6 +837,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A stack made from a collection's view when the selected frames are
       in one folder; a stack across folders stays out (asked on Discord,
       2026-12-30; being built)
+- [ ] darktable's color labels (darktable:colorlabels) read from an XMP
+      that has no xmp:Label, and kept in step when greycard writes one;
+      a frame with several colors there takes one (issues 1188 and 725)
+- [ ] The guide warns by Hidden folder that a sync program may pass over
+      folders whose names start with a dot, and names Beside the raw for
+      that case (issue 725)
 
 ### Merge: HDR, panorama, and focus stacks
 
