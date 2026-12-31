@@ -250,8 +250,8 @@ Press Escape to put the **Neutral** dropper down.
 
 With **Film** on, **Auto** reads the picture from before the film, and
 so does **Neutral**: Film is off in the picture while the dropper is in
-hand, and comes back when you put it down. A mask's **Neutral** reads
-the picture with the film on it.
+hand, and comes back when you put it down. A mask's **Neutral** does
+the same.
 
 ## Camera profile
 
@@ -1045,6 +1045,11 @@ BALANCE** acts on the positive too.
 Raw only. Develops the picture as a film would record it: a color or
 black and white negative printed on a paper, or a slide scanned as it
 is. The print takes the place of the display curve and the look.
+
+Exposure, a mask's Exposure, white balance, and Detail, and a vignette
+in the scene act on the light before the film records it, so a mask
+that darkens a pale sky or clears its haze brings its color back. A
+mask's **Output sharpen** acts on the print.
 
 It is made for an ordinary photograph. Only middle grey is matched to
 the picture without it; contrast, blacks, and color are the stock's and
