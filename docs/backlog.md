@@ -843,6 +843,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The guide warns by Hidden folder that a sync program may pass over
       folders whose names start with a dot, and names Beside the raw for
       that case (issue 725)
+- [ ] Saving a smart collection checks the file it writes over, so one a
+      later build wrote, or one this build skipped, is not replaced (PR
+      1257)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -1166,6 +1169,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The line for a missing ONNX Runtime says greycard was moved away
       from its own files and how to put it right, not the script for a
       build from source (issue 1246)
+- [ ] Three batch tests in greycard-library fail on a slow Windows
+      machine at the default thread count, because a batch ends at its
+      one second (PR 1250); names asked for
 
 ### The interface
 
