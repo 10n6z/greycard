@@ -3949,6 +3949,71 @@ fn a_save_heard_after_its_row_says_nothing() {
     crate::testing::remove_dir_retry(&dir);
 }
 
+/// Another program's rating in a's XMP, then the window's save of a's
+/// `.gcd` alone indexed before the watcher's word of the XMP: the
+/// save's row names a's sidecar changed, so the window reads it, and
+/// the watcher's word after finds the row current and names nothing.
+/// The `.gcd` moved too, so the name alone does not show the XMP's
+/// rating was met: `roots::kept_up`'s test of the same order shows the
+/// read taking it.
+#[test]
+fn a_save_indexed_before_the_watcher_names_its_sidecar_changed() {
+    use greycard_edit_io::xmp;
+    let dir = scratch("beside-first");
+    let folder = dir.join("shoot");
+    std::fs::create_dir_all(&folder).unwrap();
+    let (a, b) = (folder.join("a.tif"), folder.join("b.tif"));
+    write_frame(&a, &R5, 1);
+    write_frame(&b, &R6, 2);
+    let (indexer, rx) = indexer_in(&dir, Guard::default());
+    indexer
+        .asker()
+        .changes(vec![Change::Folder(folder.clone())]);
+    wait_for(&rx, &|t| matches!(t, Told::Background { .. }));
+    let mut s = Sidecar::default();
+    s.meta.rating = 2;
+    s.save(&a).unwrap();
+    indexer.file(a.clone());
+    wait_for(&rx, &|t| matches!(t, Told::FilesIndexed(..)));
+    let five = meta::Meta {
+        rating: 5,
+        ..meta::Meta::default()
+    };
+    std::fs::write(xmp::short_path(&a), xmp::fresh(&five, None)).unwrap();
+    // The slider's save: the `.gcd` alone, its row in first.
+    let mut edit = s.current().clone();
+    edit.light.exposure = 0.75;
+    s.record(edit);
+    s.save(&a).unwrap();
+    indexer.file(a.clone());
+    match wait_for(&rx, &|t| matches!(t, Told::FilesIndexed(..))) {
+        Told::FilesIndexed(_, _, changed) => {
+            assert_eq!(changed, std::slice::from_ref(&a));
+        }
+        _ => unreachable!(),
+    }
+    // The watcher's word of a's XMP, then of b's: b's alone is named.
+    indexer
+        .asker()
+        .changes(vec![Change::Beside(xmp::short_path(&a))]);
+    std::fs::write(xmp::short_path(&b), xmp::fresh(&five, None)).unwrap();
+    indexer
+        .asker()
+        .changes(vec![Change::Beside(xmp::short_path(&b))]);
+    match wait_for(&rx, &|t| matches!(t, Told::Background { .. })) {
+        Told::Background { report, .. } => {
+            assert_eq!(
+                report.sidecars_changed,
+                std::slice::from_ref(&b),
+                "{report:?}"
+            );
+        }
+        _ => unreachable!(),
+    }
+    indexer.stop(Duration::from_secs(20));
+    crate::testing::remove_dir_retry(&dir);
+}
+
 /// A root on a share, a dozen dated folders under it, one file asleep
 /// past the read limit once, as a NAS whose disks spin up is. The pass is
 /// set aside and then stopped where it was; with no ask from anybody, it

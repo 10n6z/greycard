@@ -27,6 +27,16 @@ to the window: no list read again, no recount. If the event comes first,
 the window compares what it reads with what it holds. They are the same,
 so nothing is taken.
 
+That first order hides one case. A slider's save writes the `.gcd` and
+leaves the XMP alone. If another program rated the frame in between, the
+save's row takes in that XMP before the watcher's event settles, and the
+event then finds the row current. So a save's own row also names the
+sidecars it found changed, as a pass does, and the window reads those
+frames again. For our own save that read finds what the window holds and
+takes nothing. The cost is one sidecar read off the window's thread per
+save, and one comparison of it with the window's on the window's thread;
+the log says it at debug.
+
 A row whose sidecar hash moved is reported in the pass's
 `sidecars_changed`, the same for a folder pass, a tree pass, the
 window's own pass over the open folder, or a share's poll. A pass
@@ -34,21 +44,35 @@ stopped for a save and taken up again finds those rows current, so it
 names them when it stops. A frame that stands in from its row (§207)
 shows the new rating through the existing refresh of the list. A frame
 read whole is read again off the window's thread and taken, as a
-Lightroom write's frames are.
+Lightroom write's frames are. The window finds those frames by one map
+of the list's paths, never a scan of the list per frame, so a rewrite of
+thousands of sidecars costs the window one pass over the list.
+
+The open frame is opened again only when what it shows moved: the edit
+of the version on screen, or its turn. A rating or a label from another
+program goes into its marks, and the picture, the zoom, and the mask or
+tool in hand stay as they are. Only its history's rows are shown again.
 
 A frame whose edit waits to be saved is never read over: its save is out
-or failed, its XMP is owed, a move or delete holds it, it follows an
-archive's copy, or a slider's save is still to come. It is marked
-changed on disk and the log says so. Its save then takes in what the
-other program wrote: field by field for the XMP (§1038), joined or kept
-beside for another editor's `.gcd` (§233). Once nothing waits, after the
-save's row is in or the next background pass, the frame is read again.
-If both sides changed one field, ours stands, as §1038 has it. There is
-no offer to load the other program's version instead; that waits on a
-decision. A `.gcd` the window read or wrote that is deleted, or that no
-longer reads, is not taken as an empty edit: the window keeps its own,
-and its next save writes it back. Under `--no-sidecars` the window holds
-edits only in memory, so nothing on disk is read over them.
+or failed, its XMP is owed, a move or delete holds it, or it follows an
+archive's copy. On the open frame, work in hand waits too: a slider's
+save still to come, a mouse button or a touch held anywhere in the
+window (a mask or repair stroke, a shape's or a patch's handle, or a
+crop drag, none of which starts the save until it is let go), or a
+learned shape placed while its model downloads, which holds the save.
+The read is asked again as it lands, since a stroke may begin while it
+is out. The frame is marked changed on disk and the log says so. Its
+save then takes in what the other program wrote: field by field for the
+XMP (§1038), joined or kept beside for another editor's `.gcd` (§233).
+Once nothing waits, the frame is read again: after the save's row is in,
+after the next background pass, or after the last button or touch is let
+go or the window loses the focus. If both sides changed one field, ours
+stands, as §1038 has it. There is no offer to load the other program's
+version instead; that waits on a decision. A `.gcd` the window read or
+wrote that is deleted, or that no longer reads, is not taken as an empty
+edit: the window keeps its own, and its next save writes it back. Under
+`--no-sidecars` the window holds edits only in memory, so nothing on
+disk is read over them.
 
 A network share is not watched on macOS and Linux. Its timer poll's tree
 pass reads every sidecar's hash already, and now names the changed ones,

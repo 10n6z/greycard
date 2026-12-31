@@ -511,15 +511,17 @@ pub(crate) fn sidecars_changed(state: &Rc<Shared>, app: &App, paths: &[PathBuf])
         if !st.window.write_sidecars {
             return;
         }
+        // By index, as the one pass over the list found them: a scan of
+        // the list for each was tens of thousands squared over a big
+        // rewrite, on the window's thread.
         let hit = changed_among(&st, paths, st.files.iter().map(PathBuf::as_path));
-        let held: Vec<PathBuf> = (0..st.files.len())
+        let held: Vec<usize> = (0..st.files.len())
             .filter(|&f| hit[f] && rows::file_is_loaded(&st, f))
-            .map(|f| st.files[f].clone())
             .collect();
-        for path in held {
-            if let Some(file) = st.file_by_path(&path)
-                && edit_waits(&st, file)
-            {
+        let out = crate::panel::saves::held_paths(&st);
+        for file in held {
+            let path = st.files[file].clone();
+            if edit_waits(&st, file, &out) {
                 tracing::info!(
                     "{}: its sidecar or XMP changed on disk while an edit here waits to be \
                      saved; the edit is kept, its save takes in the other program's changes, \
@@ -535,8 +537,9 @@ pub(crate) fn sidecars_changed(state: &Rc<Shared>, app: &App, paths: &[PathBuf])
 
 /// The frames marked changed on disk ([`sidecars_changed`]) whose edit
 /// no longer waits to be saved, read again: after a save's row is in,
-/// and after every pass in the background. One gone from the list, or
-/// standing in from its row, is let go: its next read is the disk's.
+/// after every pass in the background, and as the pointer is let go
+/// (`side_buttons`). One gone from the list, or standing in from its
+/// row, is let go: its next read is the disk's.
 pub(crate) fn recheck_on_disk(state: &Rc<Shared>, app: &App) {
     let take: Vec<PathBuf> = {
         let mut st = state.borrow_mut();
@@ -544,20 +547,31 @@ pub(crate) fn recheck_on_disk(state: &Rc<Shared>, app: &App) {
             return;
         }
         let marked = std::mem::take(&mut st.views.library.changed_on_disk);
-        let mut take = Vec::new();
-        for path in marked {
-            let Some(file) = st.file_by_path(&path) else {
-                continue;
-            };
-            if !rows::file_is_loaded(&st, file) {
-                continue;
-            }
-            if edit_waits(&st, file) {
-                st.views.library.changed_on_disk.insert(path);
-            } else {
-                take.push(path);
+        // Each frame by its path in one map, as `reread_landed` finds
+        // them, not a scan of the list a frame.
+        let (mut wait, mut take) = (Vec::new(), Vec::new());
+        let out = crate::panel::saves::held_paths(&st);
+        {
+            let at: HashMap<&Path, usize> = st
+                .files
+                .iter()
+                .enumerate()
+                .map(|(i, p)| (p.as_path(), i))
+                .collect();
+            for path in marked {
+                let Some(&file) = at.get(path.as_path()) else {
+                    continue;
+                };
+                if !rows::file_is_loaded(&st, file) {
+                    continue;
+                }
+                match edit_waits(&st, file, &out) {
+                    true => wait.push(path),
+                    false => take.push(path),
+                }
             }
         }
+        st.views.library.changed_on_disk.extend(wait);
         take
     };
     if !take.is_empty() {
@@ -567,19 +581,45 @@ pub(crate) fn recheck_on_disk(state: &Rc<Shared>, app: &App) {
 
 /// Whether an edit of file `file` is the window's alone for now: a save
 /// of it out or failed, its XMP owed, a move or a delete holding it, the
-/// archive's copy it follows (§233), or the frame on screen with a
-/// slider's save still to come. A read of the disk taken now would put
-/// the file's older state over it.
-fn edit_waits(st: &State, file: usize) -> bool {
+/// archive's copy it follows (§233), or the frame on screen with work in
+/// hand ([`in_hand`]). A read of the disk taken now would put the file's
+/// older state over it. `out` is the saves out
+/// ([`crate::panel::saves::held_paths`]), gathered once for many frames.
+pub(crate) fn edit_waits(st: &State, file: usize, out: &HashSet<PathBuf>) -> bool {
     let path = &st.files[file];
     let on_screen = st.current.and_then(|c| st.file_at(c)) == Some(file);
     st.work.unsaved.edits.contains(path)
-        || crate::panel::saves::held(st, path)
+        || out.contains(path)
         || crate::panel::saves::xmp_owed(st, file)
         || crate::panel::move_frames::held_file(st, file)
         || crate::panel::delete::held_file(st, file)
         || crate::sync::followed(st, file)
-        || (on_screen && st.develop.save_timer.running())
+        || (on_screen && in_hand(st))
+}
+
+/// Whether the open frame's panel holds an edit no save has yet: a
+/// slider's save still to come; a button or a touch held anywhere in the
+/// window (`side_buttons`), which a mask's or a repair's stroke, a
+/// shape's or a patch's handle, or a crop's drag is, none of which
+/// starts the save until it is let go; one of those the window knows
+/// for itself is under way, which goes on past a focus lost with its
+/// button; or a learned shape placed with its model still to download,
+/// which holds the save (`edit::rest_waits`).
+fn in_hand(st: &State) -> bool {
+    let d = &st.develop;
+    d.save_timer.running()
+        || d.mask_drag.is_some()
+        || d.patch_drag.is_some()
+        || d.patch_stroke.is_some()
+        || d.crop_drag.is_some()
+        || d.crop_draw.is_some()
+        || d.crop_turn.is_some()
+        || st
+            .window
+            .app
+            .upgrade()
+            .is_some_and(|app| app.get_mouse_held())
+        || (st.develop.fresh_learned.is_some() && st.sheets.fetch.is_some())
 }
 
 /// Return the indices in `st.files` that match `report.changed_files`.
@@ -944,6 +984,197 @@ mod tests {
         assert_eq!(state.borrow().sidecars[0].meta.rating, 1);
         crate::STATE.with(|s| *s.borrow_mut() = None);
         crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// The first of [`two_held`] open, a worker to open it again with.
+    fn open_first(state: &Rc<Shared>) -> Rc<crate::worker::Worker> {
+        let worker = Rc::new(crate::worker::Worker::new(|_| {}));
+        crate::WORKER.with(|w| *w.borrow_mut() = Some(worker.clone()));
+        let mut st = state.borrow_mut();
+        st.current = st.file_cell(0);
+        st.develop.edit = st.sidecars[0].current().clone();
+        worker
+    }
+
+    fn close(state: Rc<Shared>, dir: &Path) {
+        crate::WORKER.with(|w| *w.borrow_mut() = None);
+        crate::STATE.with(|s| *s.borrow_mut() = None);
+        crate::testing::remove_scratch(state, dir);
+    }
+
+    /// A mask's stroke begun on the open frame, the button held, after
+    /// the read of another program's rating was asked: the read lands
+    /// and takes nothing over the stroke, the frame marked; asked again
+    /// while the button is held, it waits; let go, the stroke's save,
+    /// then the read, and the frame holds the stroke and the rating both.
+    #[test]
+    fn a_stroke_under_way_is_kept_over_a_change_elsewhere() {
+        let (app, state, files, dir) = two_held("beside-stroke");
+        let _worker = open_first(&state);
+        {
+            let mut st = state.borrow_mut();
+            st.develop.source_size = (400, 300);
+            st.develop.image_size = (400, 300);
+        }
+        // The brush taken up, and whatever that left saved and at rest.
+        app.set_panel_tab("Masks".into());
+        app.invoke_darken_quick_brush();
+        {
+            let mut st = state.borrow_mut();
+            st.develop.save_timer.stop();
+            let edit = st.develop.edit.clone();
+            crate::panel::edit::save_edit(&mut st, edit);
+            assert!(crate::panel::saves::finish(&mut st, None));
+        }
+        rated_elsewhere(&files[0], 5);
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[0]));
+        // As the window's hook has it on the press (`side_buttons`).
+        app.set_mouse_held(true);
+        app.invoke_place_pressed(300.0, 200.0, false);
+        let stroked = state.borrow().develop.edit.clone();
+        assert_eq!(stroked.adjustments.len(), 1, "the stroke's mask");
+        assert_eq!(land_rereads_taking(&state, &app), (1, 0));
+        {
+            let st = state.borrow();
+            assert_eq!(st.develop.edit, stroked, "the stroke kept");
+            assert_eq!(st.sidecars[0].meta.rating, 2);
+            assert!(st.views.library.changed_on_disk.contains(&files[0]));
+        }
+        recheck_on_disk(&state, &app);
+        assert_eq!(land_rereads_taking(&state, &app), (0, 0), "still held");
+        app.invoke_place_released();
+        app.set_mouse_held(false);
+        // The stroke's save, as its timer makes it, and its row in.
+        {
+            let mut st = state.borrow_mut();
+            st.develop.save_timer.stop();
+            let edit = st.develop.edit.clone();
+            crate::panel::edit::save_edit(&mut st, edit);
+            assert!(crate::panel::saves::finish(&mut st, None));
+        }
+        recheck_on_disk(&state, &app);
+        assert_eq!(land_rereads_taking(&state, &app), (1, 1));
+        let st = state.borrow();
+        assert_eq!(st.sidecars[0].meta.rating, 5);
+        assert_eq!(st.sidecars[0].current().adjustments.len(), 1);
+        assert!(st.views.library.changed_on_disk.is_empty());
+        drop(st);
+        close(state, &dir);
+    }
+
+    /// A learned shape placed on the open frame with its model still to
+    /// download holds the save: another program's rating meanwhile is
+    /// not read over it, and is once the download is over.
+    #[test]
+    fn a_shape_waiting_on_its_download_is_kept_over_a_change_elsewhere() {
+        let (app, state, files, dir) = two_held("beside-download");
+        let _worker = open_first(&state);
+        {
+            let mut st = state.borrow_mut();
+            st.develop.fresh_learned = Some(Default::default());
+            st.sheets.fetch = Some(crate::Fetch::Every);
+        }
+        rated_elsewhere(&files[0], 5);
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[0]));
+        assert_eq!(land_rereads_taking(&state, &app), (0, 0));
+        assert!(
+            state
+                .borrow()
+                .views
+                .library
+                .changed_on_disk
+                .contains(&files[0])
+        );
+        {
+            let mut st = state.borrow_mut();
+            st.develop.fresh_learned = None;
+            st.sheets.fetch = None;
+        }
+        recheck_on_disk(&state, &app);
+        assert_eq!(land_rereads_taking(&state, &app), (1, 1));
+        assert_eq!(state.borrow().sidecars[0].meta.rating, 5);
+        close(state, &dir);
+    }
+
+    /// The open frame rated elsewhere takes the rating without being
+    /// opened again: no new develop, the zoom as it was. Its edit
+    /// changed elsewhere opens it again on that edit.
+    #[test]
+    fn a_rating_elsewhere_leaves_the_open_frame_open() {
+        let (app, state, files, dir) = two_held("beside-open");
+        // An edit of its own saved, as a frame worked on has.
+        {
+            let mut st = state.borrow_mut();
+            let mut edit = st.sidecars[0].current().clone();
+            edit.light.exposure = 0.25;
+            st.sidecars[0].record(edit);
+            crate::sidecars::write_file(&mut st, 0);
+            assert!(crate::panel::saves::finish(&mut st, None));
+        }
+        let _worker = open_first(&state);
+        let generation = {
+            let mut st = state.borrow_mut();
+            st.develop.zoom = 2.0;
+            st.develop.generation
+        };
+        rated_elsewhere(&files[0], 5);
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[0]));
+        assert_eq!(land_rereads_taking(&state, &app), (1, 1));
+        {
+            let st = state.borrow();
+            assert_eq!(st.sidecars[0].meta.rating, 5);
+            assert_eq!(st.develop.generation, generation, "not opened again");
+            assert_eq!(st.develop.zoom, 2.0);
+            assert_eq!(st.current, st.file_cell(0));
+        }
+        // Another editor's save of the frame's edit.
+        let mut other = greycard_edit::Sidecar::load_as_file(&files[0])
+            .unwrap()
+            .unwrap();
+        let mut edit = other.current().clone();
+        edit.light.exposure = 0.5;
+        other.record(edit);
+        other.save(&files[0]).unwrap();
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[0]));
+        assert_eq!(land_rereads_taking(&state, &app), (1, 1));
+        let st = state.borrow();
+        assert_eq!(st.sidecars[0].current().light.exposure, 0.5);
+        assert_ne!(st.develop.generation, generation, "opened again");
+        drop(st);
+        close(state, &dir);
+    }
+
+    /// The order the watcher cannot see: another program's rating, then
+    /// the open frame's slider saved (its `.gcd` alone, the XMP left)
+    /// and its row indexed before the watcher's word, which then finds
+    /// the row current (`library::tests`). The save's row names the
+    /// frame, and its read takes the rating over the edit just saved.
+    #[test]
+    fn a_save_indexed_before_the_watcher_still_takes_the_rating() {
+        use crate::library::Told;
+        let (app, state, files, dir) = two_held("beside-first");
+        crate::STATE.with(|s| *s.borrow_mut() = Some(state.clone()));
+        let _worker = open_first(&state);
+        rated_elsewhere(&files[0], 5);
+        let exposed = {
+            let mut st = state.borrow_mut();
+            let mut edit = st.sidecars[0].current().clone();
+            edit.light.exposure = 0.75;
+            st.sidecars[0].record(edit);
+            crate::sidecars::save_file(&mut st, 0);
+            assert!(crate::panel::saves::finish(&mut st, None));
+            st.sidecars[0].current().clone()
+        };
+        crate::library::told(
+            &app,
+            Told::FilesIndexed(Vec::new(), Vec::new(), vec![files[0].clone()]),
+        );
+        assert_eq!(land_rereads_taking(&state, &app), (1, 1));
+        let st = state.borrow();
+        assert_eq!(st.sidecars[0].meta.rating, 5);
+        assert_eq!(st.sidecars[0].current(), &exposed);
+        drop(st);
+        close(state, &dir);
     }
 
     /// Under `--no-sidecars` the window's edits live in memory alone:

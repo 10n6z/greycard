@@ -204,8 +204,11 @@ pub(crate) enum Told {
     /// rewritten in place since their last pass, for the collections,
     /// and the folders where a file's row was added, moved, or back (an
     /// Edit in's TIFF, a merge), whose root is counted and its tree
-    /// built again.
-    FilesIndexed(Vec<greycard_library::Rehash>, Vec<PathBuf>),
+    /// built again; and the files whose sidecar or XMP the reads found
+    /// changed (`Report::sidecars_changed`), as a pass names them: a
+    /// save that wrote the `.gcd` alone indexes another program's XMP
+    /// with it, and the watcher's word after finds the row current.
+    FilesIndexed(Vec<greycard_library::Rehash>, Vec<PathBuf>, Vec<PathBuf>),
     /// The window's own moves are in the rows: the folders they left
     /// and went to, so a root's tree over them is built again. A move
     /// inside a root moves no root's count, and the folder passes
@@ -2385,6 +2388,7 @@ fn serve(
             lib.set_lightroom_takes(waits.lightroom());
             let mut rehashed = Vec::new();
             let mut placed_in: Vec<PathBuf> = Vec::new();
+            let mut sidecars_changed = Vec::new();
             for f in &files {
                 let was = writes.came_from(f);
                 match lib.index_moved(&was, f) {
@@ -2404,6 +2408,7 @@ fn serve(
                             placed_in.push(dir.to_path_buf());
                         }
                         rehashed.extend(r.rehashed);
+                        sidecars_changed.extend(r.sidecars_changed);
                     }
                     Err(e) => {
                         tracing::warn!("index: {}: {e}", f.display());
@@ -2412,7 +2417,7 @@ fn serve(
                     }
                 }
             }
-            told(Told::FilesIndexed(rehashed, placed_in));
+            told(Told::FilesIndexed(rehashed, placed_in, sidecars_changed));
         }
         if let Some(pass) = pending.take() {
             let mut held = Held {
@@ -5117,7 +5122,7 @@ pub(crate) fn told(app: &App, told: Told) {
             }
             app.window().request_redraw();
         }
-        Told::FilesIndexed(rehashed, placed_in) => {
+        Told::FilesIndexed(rehashed, placed_in, sidecars_changed) => {
             // A file new to the index (an Edit in's TIFF, a merge) moves
             // its root's count and may add a folder to its tree.
             if !placed_in.is_empty() {
@@ -5147,9 +5152,11 @@ pub(crate) fn told(app: &App, told: Told) {
                 );
             }
             reread(&state, app, false);
-            // A save's row is in: a frame changed on disk while its edit
-            // waited is read now.
-            crate::roots::recheck_on_disk(&state, app);
+            // A save's row is in: a frame whose sidecar or XMP the read
+            // found changed is read again, the window's own save as it
+            // holds it taking nothing; and one changed on disk while its
+            // edit waited is read now.
+            crate::roots::sidecars_changed(&state, app, &sidecars_changed);
             // A file another editor wrote for Edit in, listed now its
             // row is in.
             crate::panel::edit_in::indexed(&state, app);

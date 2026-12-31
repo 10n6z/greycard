@@ -90,8 +90,8 @@ pub(crate) use self::{
     checks::{answer_of, answers, answers_of},
     counts::recount,
     kept_up::{
-        ask_owed, background_done, changed_among, folders_passed, placed, recheck_on_disk,
-        sidecars_changed,
+        ask_owed, background_done, changed_among, edit_waits, folders_passed, placed,
+        recheck_on_disk, sidecars_changed,
     },
     pane::{add_and_open, edit_roots, one_root_named, root_name, said, show, taken_from_file},
     view::{
