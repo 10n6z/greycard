@@ -2094,6 +2094,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       removal a Brush row can be selected with the brush down; no test
       steps frames with the brush in hand; keyboard focus in the list,
       and the guide's "Show mask" wording
+- [ ] Adding a Color shape on a frame that refuses the change
+      (read-only, or waiting on its shape) still takes up the dropper,
+      with Film off and no shape; Esc gets out. Arm the dropper only if
+      the shape stayed (PR 1011's review, 2026-12-31)
 
 ### Develop tools and film
 
@@ -2768,6 +2772,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       old `versions` table without `edit_marks`, so row queries would
       fail; no released index reaches this path today, and it must be
       fixed before any floor is set (versioning measure, 2026-12-31)
+- [ ] A version's turn still owed when it is saved or swapped (the frame
+      could not be measured yet) is later made on the original alone,
+      and versions.turn reads 0 until the first index pass after the
+      migration; both need a sidecar format change (PR 1088's review,
+      2026-12-31)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -3754,3 +3763,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The output sharpen's GPU test fails on an M1 Pro at a zero amount
       ('no amount, no change'), seen twice by a contributor; run it on
       the owner's Mac (PR 679, 2026-12-30)
+- [ ] A Windows folder name with &, or a space with parentheses, breaks
+      the zip install's file associations: the cmd.exe calls lose their
+      quotes and register.cmd's own quoting fails, and the install still
+      says done (read from the code, 2026-12-31)
