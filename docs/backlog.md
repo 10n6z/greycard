@@ -226,6 +226,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A DNG's DefaultScale read, so a frame desqueezed by another app
       starts with its desqueeze (§1130; a tester's three S5 II X files
       by email, 2026-12-30; being built)
+- [ ] A regular pattern in blue areas of an X-Trans raw under Black &
+      White's Red filter, with every demosaic but mimizan (issue 1258)
 
 ### Masks, fill, and models
 
@@ -571,6 +573,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       Sensitivity slider choosing how many, then healed in one history
       step; the detection first, then the interface (issue 1178,
       2026-12-30; yzukerman builds it)
+- [ ] Ctrl+Z taking back a preset, paste, or sync on every frame it went
+      to, whole or not at all (issue 1251)
+- [ ] The Film stock and Paper menus stepped with the arrow keys or the
+      wheel without opening them, the panel's own scroll left alone
+      (issue 1260)
 
 ### Library, sidecars, culling, and search
 
@@ -1150,6 +1157,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       about 280 lines, can go once the owner's sidecars are checked for
       them; the index history comment of 258 lines can shrink any time
       (versioning measure, 2026-12-31)
+- [ ] The line for a missing ONNX Runtime says greycard was moved away
+      from its own files and how to put it right, not the script for a
+      build from source (issue 1246)
 
 ### The interface
 
