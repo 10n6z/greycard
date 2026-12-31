@@ -581,6 +581,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The Film stock and Paper menus stepped with the arrow keys or the
       wheel without opening them, the panel's own scroll left alone
       (issue 1260)
+- [ ] An Auto in PERSPECTIVE that corrects the uprights alone, with an
+      action of its own for a key (issue 535)
 
 ### Library, sidecars, culling, and search
 
@@ -1174,6 +1176,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Three batch tests in greycard-library fail on a slow Windows
       machine at the default thread count, because a batch ends at its
       one second (PR 1250); names asked for
+- [ ] Windows Smart App Control refuses onnxruntime.dll, which our build
+      links and nobody signs, so every AI feature is off: ask SignPath
+      to sign it and webgpu_dawn.dll, and offer Microsoft's CPU runtime
+      when ours will not load (issue 1264)
 
 ### The interface
 
@@ -1459,6 +1465,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A double tap of a key as a shortcut of its own, as in darktable: a
       tap takes the tool, a double tap its picker or its Auto; after the
       shortcut schemes (discussion 1259, 2026-12-31)
+- [ ] Settings with one row layout on every page, label left and control
+      right, a title bar with a close button, and settings that do not
+      apply hidden, in four parts (issue 1261)
 
 ## Leftovers
 
