@@ -1589,6 +1589,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       does not see that the list of monitors was read again; found by
       reading PR 1233, not seen, accepted for now by the owner
       (2026-12-30)
+- [ ] A DNG greycard merges or writes linear from Adobe-converted DNGs
+      keeps the forward matrices without the hue map, so once PR 1265 is
+      in it is the faded one (review of PR 1265, 2026-12-31); a Pixel 4a
+      and a phone DNG with its own rendering off are still to be
+      measured with the map on
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -1838,6 +1843,17 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       learned denoisers leave a green cast in the shadows at the coarse
       scale, which the raise about doubles; X-Trans and linear raws are
       not measured; no real high-ISO raw but the reporter's was tried
+- [ ] Fujifilm's own lens tables (PR 1249, reviewed 2026-12-31): every
+      older RAF edit offers the Lens reset, which on a file without
+      tables only raises the level; a new RAF edit takes the new level
+      even with no tables; a merged DNG whose .gcd is lost opens on
+      lensfun though its tag has the tables; in-camera aspect modes are
+      untested
+- [ ] Noise in clumps, the learned tiers (issue 1199's four later
+      frames, 2026-12-31): on an ISO 32000 frame Best leaves more coarse
+      color in the deepest shadow patch after the raise than before,
+      while brighter patches gain; holding the network's coarse color to
+      the input's is the likely fix
 
 ### Masks, fill, and models
 
@@ -2343,6 +2359,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       when the last-opened frame has none, replaces that frame's stocks
       with the defaults (panel/cull.rs control_over_frame; found by
       reading in §1139's review, older than it)
+- [ ] Light's Auto over a selection (PR 1256, reviewed 2026-12-31):
+      frames behind a stack folded during the run are skipped and said
+      to be missing; the press reads every never-developed raw on the
+      window's thread; offline frames count as failed; Auto for
+      `greycard export` was to be looked at once it is in (issue 896)
 
 ### Library, sidecars, culling, and search
 
@@ -2809,6 +2830,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       and versions.turn reads 0 until the first index pass after the
       migration; both need a sidecar format change (PR 1088's review,
       2026-12-31)
+- [ ] A carried smart collection skipped for a column this build lacks
+      is logged as a later build's, without the column's name (review of
+      PR 1257, 2026-12-31)
+- [ ] Outside sidecar changes (PR 1263, reviewed 2026-12-31), the two
+      small ones we offered to take after its merge: our own paste or
+      rating over more than 64 frames is heard as an outside change and
+      reads the whole folder again; a moved frame whose .gcd is still to
+      follow is reread without knowing that
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -3043,6 +3072,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       Tab does not reach the export card's buttons; the frame menu's
       Reveal on Linux does not select the file; no real file manager was
       tried on any platform
+- [ ] Export presets checked together (PR 908, reviewed 2026-12-31):
+      where two would write the same file, a later one set to Skip
+      writes nothing and says nothing
 
 ### Speed and memory
 
