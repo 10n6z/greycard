@@ -821,7 +821,7 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A Rebuild index button, in the notice when the index will not open
       and in Settings > Library: keeps the waiting archive writes and
       the sidecars owed to moved frames, sets a damaged file aside as
-      .broken; after PR 1161 (issue 1197)
+      .broken (issue 1197)
 - [ ] The setting that has a rating key clear on a second press (§1140)
       covering the pick and reject keys too, over a selection only when
       every frame has that flag (issue 1188, 2026-12-30)
@@ -1777,6 +1777,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       issue 984 takes the white from red alone); rare, and Temp and Tint
       mend it. Kept previews of such frames on a library a master build
       already opened are remade only when the edit changes
+- [ ] Colored rims around bright stars: Defringe takes only part of them
+      (PR 1203)
 
 ### Masks, fill, and models
 
@@ -2625,10 +2627,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Once a damaged list of the library's folders is replaced by a
       saved one with only some folders put back, a prune protects only
       those
-- [ ] The library's migration history in `lib.rs` has no entry for
-      schema 41, the step that adds how the camera was set (PR 918);
-      and no test takes a library at 40 through both that step and
-      the next, PR 921's (one is kept with the archived merge trial)
 - [ ] The Info card's size on Camera JPEG in the Loupe and Compare:
       it is left out there and shown on Developed, so the panel jumps
       by a line (issue 595)
@@ -2822,6 +2820,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       slow share or a 5,000-frame selection, a read hung on a dead share
       cannot be stopped (the item stays Merge to HDR), and for about 150
       ms after a selection change the menu bar can show the old count
+- [ ] The merges' own Lanczos warps may leave dark dots beside stars, as
+      the lens step did; not looked at (PR 1203)
 
 ### Export and interop with other apps
 
@@ -3400,8 +3400,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       so a lost landing passes them all: one shared helper, and one test
       through a real event loop for a save, a delete, and a move (test
       audit, 2026-12-22)
-- [ ] Tests for a full disk, a read-only destination, and an export
-      folder that goes mid-set: the old file whole, nothing partial
+- [ ] Tests for a full disk and an export folder that goes mid-set: the old file whole, nothing partial
       left, and the reason said (test audit, 2026-12-22)
 - [ ] Tests for a failed save tried again at the close, a hung save
       beside work in another folder, and Forget missing on a drive never
