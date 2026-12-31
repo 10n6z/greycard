@@ -224,6 +224,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       not read, so an Adobe-converted DNG is not faded: the pair is
       meant for the tables after it, and we apply the matrices without
       them (issue 1229, 2026-12-30; read from the code, no sample yet)
+- [ ] The Panasonic FZ1000 II under its North American name,
+      DC-FZ1000M2: a second name for DC-FZ10002 in rawler's camera list,
+      sent upstream (issue 1244)
 
 ### Masks, fill, and models
 
@@ -1411,6 +1414,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Shortcut schemes: ready-made sets close to other editors', saved,
       exported, and imported from Settings > Keys (issue 1228,
       2026-12-30)
+- [ ] The merges under one Merge entry in the frame's right-click menu,
+      as Frame > Merge has them in the menu bar (PR 1174, Alan)
 
 ## Leftovers
 
