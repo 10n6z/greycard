@@ -1428,6 +1428,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       decorations with the top bar, and maybe the menu, in the title
       bar, as on a Mac (discussion 818; the owner said yes there,
       2026-12-30)
+- [ ] The filmstrip placed at the side of the window as well as the
+      bottom, and tabs in the left panel as on the right (discussion
+      1128)
 
 ## Leftovers
 
