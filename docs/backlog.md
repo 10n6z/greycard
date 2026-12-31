@@ -3799,3 +3799,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       the zip install's file associations: the cmd.exe calls lose their
       quotes and register.cmd's own quoting fails, and the install still
       says done (read from the code, 2026-12-31)
+- [ ] A test that races its worker: `a_drop_starts_no_queued_build` in
+      greycard-gpu's local_contrast failed once on Ubuntu CI on a pull
+      request that touches nothing there (PR 1170, 2026-12-31); not
+      reproduced
