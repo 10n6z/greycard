@@ -662,7 +662,8 @@ pub struct Prepared {
     /// The file's own profile ([`color::Profile::from_frame`]), for a
     /// file whose own render brings a hue map or a look table: applied
     /// in [`finish`] with the gain table map, when the settings ask for
-    /// that render and name no profile in its place.
+    /// that render. None where the settings name a profile in its place:
+    /// the file's own is not read then, and may have no usable matrix.
     pub own_profile: Option<Arc<color::Profile>>,
     /// The seconds each step of the prepare took, in the order they
     /// ran, for a consumer's log.
@@ -995,7 +996,9 @@ fn prepare_inner(
         clip_codes,
         gain_table: gain_table::placed_of(frame),
         own_profile: match frame.dng.tables {
-            Some(_) if frame.own_render() => Some(Arc::new(color::Profile::from_frame(frame)?)),
+            Some(_) if settings.profile.is_none() && frame.own_render() => {
+                Some(Arc::new(color::Profile::from_frame(frame)?))
+            }
             _ => None,
         },
         seconds: Vec::new(),
@@ -3452,6 +3455,11 @@ pub(crate) mod tests {
         assert_eq!(bits(&with, &off), bits(&without, &off));
         assert_eq!(bits(&with, &chosen), bits(&without, &chosen));
         assert_ne!(bits(&with, &on), bits(&without, &on));
+        // Nor is the file's own profile read under a chosen one: with no
+        // matrix of its own, the file develops by the chosen one's.
+        let mut bare = with.clone();
+        bare.calibrations.clear();
+        assert_eq!(bits(&bare, &chosen), bits(&with, &chosen));
 
         // Without tables: the matrix, then the map's gains.
         let prepared = prepare(&without, &on, false).unwrap();
