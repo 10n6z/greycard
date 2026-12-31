@@ -1,4 +1,4 @@
-# The Fit sheet's list of groups grows with the window
+# §1164. The Fit sheet's list of groups grows with the window (2026-12-31)
 
 The sheet behind **Fit this camera's look** lists a line a group, and
 the list stopped at 200 px, about six lines, whatever the window's
