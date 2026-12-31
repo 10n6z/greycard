@@ -25,6 +25,7 @@ design note behind it.
 - On a Mac, the top bar sits in the window's title bar, leaving more height for the picture. Thanks to @nordqvist (PR 969, [§1078](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1078-the-top-bar-in-the-title-bar.md))!
 - A History row names the control it moved, such as "Vignette feather 75%" or "Film paper", not only its section. Thanks to @iblazhko (PR 1089, [§1087](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1087-a-history-row-names-its-control.md))!
 - Studio and Studio Light, two new themes in Settings: cooler greys under a deeper blue. Thanks to @ohheyitsdave (PR 870)!
+- **System** in Monitor now follows the monitor the window is on; pick a monitor again to hold it. Thanks to @julianajuliano (PR 1233, [§1161](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1161-system-follows-the-windows-monitor.md))!
 
 ### Develop
 

@@ -1,4 +1,4 @@
-# System follows the window's monitor (2026-12-30)
+# §1161. System follows the window's monitor (2026-12-30)
 
 With two monitors, "System" built the display table for one of them,
 the primary unless another was named (§59), wherever the window was.

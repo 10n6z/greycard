@@ -1172,3 +1172,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1158. The Film section's grain, measured](notes/1158-film-grain-quality.md) (2026-12-30)
 - [§1159. The Masks list holds each mask's shapes](notes/1159-the-masks-list-holds-each-masks-shapes.md) (2026-12-30)
 - [§1160. An export makes the fills still to make](notes/1160-an-export-makes-the-fills-still-to-make.md) (2026-12-30)
+- [§1161. System follows the window's monitor](notes/1161-system-follows-the-windows-monitor.md) (2026-12-30)
