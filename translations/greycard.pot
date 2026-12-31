@@ -2017,6 +2017,7 @@ msgstr ""
 msgid "Per channel"
 msgstr ""
 
+#. Film: how much of the color of the film's grain
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Chroma"
 msgstr ""
@@ -2275,6 +2276,11 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Grain"
+msgstr ""
+
+#. Film: gives the grain's brightness and its color a slider each
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Split grain"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint

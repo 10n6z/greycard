@@ -2174,6 +2174,7 @@ msgstr "Curva di visualizzazione"
 msgid "Per channel"
 msgstr "Per canale"
 
+#. Film: how much of the color of the film's grain
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Chroma"
 msgstr "Crominanza"
@@ -2450,6 +2451,11 @@ msgstr "Alone"
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Grain"
 msgstr "Grana"
+
+#. Film: gives the grain's brightness and its color a slider each
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Split grain"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "DEMOSAIC"

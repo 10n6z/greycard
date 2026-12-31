@@ -17,8 +17,8 @@ use greycard_edit::mask::Sample;
 use greycard_edit::mixer::{BANDS, MEAN_RADIUS, confidence};
 use greycard_edit::output_sharpen::{RADIUS_MAX, RADIUS_MIN, SHARE_MAX, SHARE_MIN, THRESHOLD_MAX};
 use greycard_edit::{
-    BlackWhite, Color, DisplayCurve, Edit, Grain, Light, Look, Mask, Mixer, OutputSharpen, Tint,
-    WhiteShift,
+    BlackWhite, Color, DisplayCurve, Edit, Grain, GrainLaid, Light, Look, Mask, Mixer,
+    OutputSharpen, Tint, WhiteShift,
 };
 use rayon::prelude::*;
 
@@ -125,6 +125,8 @@ pub struct FilmPrint {
     /// Where the print has a grey [`FilmPrint::GREYS`] stops over mid
     /// grey at the film's exposure, in stops over mid grey.
     greys: [i16; FilmPrint::GREYS.len()],
+    /// The print is of one color: black and white film, or paper.
+    one_color: bool,
 }
 
 impl Default for FilmPrint {
@@ -150,7 +152,13 @@ impl FilmPrint {
         FilmPrint {
             stops: whole(stops),
             greys: greys.map(whole),
+            one_color: false,
         }
+    }
+
+    /// This print, of one color or not.
+    pub fn in_one_color(self, one_color: bool) -> Self {
+        FilmPrint { one_color, ..self }
     }
 
     /// Whether this is `other` to within `stops` everywhere.
@@ -3074,13 +3082,15 @@ pub fn masks_act_on_grain(picture: f32, locals: &[Local]) -> bool {
 /// `Edit::film`'s Grain), which stands in for ours (§878); else the
 /// edit's. A mask's Grain is its own and stays.
 pub fn picture_grain(edit: &Edit, source: Source) -> Grain {
-    film_grain(edit.grain, source, edit.film.grain_held() > 0.0)
+    film_grain(edit.grain, source, edit.film.grain_laid())
 }
 
-/// [`picture_grain`] of `grain`, `film_grain` whether the film lays any
-/// of its own.
-pub fn film_grain(grain: Grain, source: Source, film_grain: bool) -> Grain {
-    if source.is_film() && film_grain {
+/// [`picture_grain`] of `grain`, `laid` what the film lays of its own:
+/// the color of it nothing to a print of one color.
+pub fn film_grain(grain: Grain, source: Source, laid: GrainLaid) -> Grain {
+    if let Source::Film(print) = source
+        && (laid.brightness || laid.color && !print.one_color)
+    {
         Grain {
             enabled: false,
             ..grain
@@ -4896,6 +4906,15 @@ mod tests {
         grainy.film.set_grain(0.0);
         assert_eq!(
             picture_grain(&grainy, Source::Film(FilmPrint::default())),
+            grainy.grain
+        );
+        // Its color alone is grain too, but not on a print of one color,
+        // which lays none.
+        grainy.film.set_grain_color(Some(0.5));
+        let color = FilmPrint::default();
+        assert_eq!(picture_grain(&grainy, Source::Film(color)).acting(), 0.0);
+        assert_eq!(
+            picture_grain(&grainy, Source::Film(color.in_one_color(true))),
             grainy.grain
         );
         let picture = Baked::global(&Edit::default(), Source::Display);

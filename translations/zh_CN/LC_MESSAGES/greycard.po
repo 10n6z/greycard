@@ -2016,6 +2016,7 @@ msgstr "显示曲线"
 msgid "Per channel"
 msgstr "按通道"
 
+#. Film: how much of the color of the film's grain
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Chroma"
 msgstr "色度"
@@ -2275,6 +2276,11 @@ msgstr "光晕"
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Grain"
 msgstr "颗粒"
+
+#. Film: gives the grain's brightness and its color a slider each
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Split grain"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "DEMOSAIC"

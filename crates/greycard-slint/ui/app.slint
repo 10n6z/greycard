@@ -2304,7 +2304,12 @@ export component App inherits Window {
     in property <bool> film-scanned: false;
     in-out property <float> film-exposure: 0;
     in-out property <float> film-halation: 1;
+    // The film's grain, its luma's alone where it is split from the
+    // chroma's, and nothing of the second on a print of one color.
     in-out property <float> film-grain: 1;
+    in-out property <bool> film-grain-split: false;
+    in-out property <float> film-grain-chroma: 1;
+    in property <bool> film-one-color: false;
     in-out property <string> film-filter: "none";
     in-out property <string> film-format: "35mm";
     in-out property <bool> output-sharpen-enabled: true;
@@ -8710,6 +8715,9 @@ export component App inherits Window {
                                     film-exposure <=> root.film-exposure;
                                     film-halation <=> root.film-halation;
                                     film-grain <=> root.film-grain;
+                                    film-grain-split <=> root.film-grain-split;
+                                    film-grain-chroma <=> root.film-grain-chroma;
+                                    film-one-color: root.film-one-color;
                                     film-filter <=> root.film-filter;
                                     film-format <=> root.film-format;
                                     develop-changed => { root.develop-changed(); }
@@ -8775,7 +8783,9 @@ export component App inherits Window {
                                     // Its fold is a mask's Grain's too.
                                     opened-alone => { root.alone-with-masks(); }
                                     // The film's own grain stands in for it.
-                                    superseded: root.film-acting && round(root.film-grain * 100) > 0;
+                                    superseded: root.film-acting && (round(root.film-grain * 100) > 0
+                                        || (root.film-grain-split && !root.film-one-color
+                                            && round(root.film-grain-chroma * 100) > 0));
                                     grain-enabled <=> root.grain-enabled;
                                     collapsed-grain <=> root.collapsed-grain;
                                     grain-amount <=> root.grain-amount;

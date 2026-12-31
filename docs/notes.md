@@ -1177,3 +1177,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1163. A DNG's own hue map and look table](notes/1163-a-dngs-own-hue-map-and-look-table.md) (2026-12-31)
 - [§1164. The Fit sheet's list of groups grows with the window](notes/1164-the-fit-sheets-list-of-groups-grows-with-the-window.md) (2026-12-31)
 - [§1165. Noise in clumps](notes/1165-noise-in-clumps.md) (2026-12-31)
+- [§1166. The film grain's luma and chroma apart](notes/1166-film-grain-split.md) (2026-12-31)

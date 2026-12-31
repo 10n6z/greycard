@@ -71,7 +71,7 @@ pub use camera::Camera;
 pub use color::Color;
 pub use curve::{CurveLut, Curves, Parametric};
 pub use effects::Effects;
-pub use film::{Film, FilmFormat, LensFilter};
+pub use film::{Film, FilmFormat, GrainLaid, LensFilter};
 pub use film_light::FilmLight;
 pub use geometry::Geometry;
 pub use grading::Grading;
