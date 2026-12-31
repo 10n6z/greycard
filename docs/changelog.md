@@ -7,6 +7,7 @@ design note behind it.
 
 ### Interface
 
+- The Masks tab lists each mask's shapes under it, with row menus, renaming in place, and **Show overlay**. Thanks to @alanqchen (PR 1105, [§1159](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1159-the-masks-list-holds-each-masks-shapes.md))!
 - Settings, presets, collections, stacks, and the export queue are written whole and synced, so a crash or a full disk leaves the old file ([§1141](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1141-settings-files-written-whole.md)).
 - A setting under Settings > Library has a rating key clear the rating when pressed again, as the label keys do; it starts off (issue 1188, [§1140](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1140-rating-key-clears.md)).
 - A preset can be renamed from its menu, and saving under a name already in use asks before replacing it (issue 811, [§1138](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1138-rename-a-preset.md)).

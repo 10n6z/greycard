@@ -333,8 +333,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The mask types as equal tiles, icon over label, in three groups
       (Draw, Detect, Range) with Fill frame below and a button for
       Quick Brush; hidden labels matter less, since after PR 1105 the
-      tiles show only on a photo with no masks; after PR 1105
-      (issue 1119, 2026-12-28)
+      tiles show only on a photo with no masks (issue 1119,
+      2026-12-28)
 - [ ] Facial skin, then Eyes and Eyebrows, looked for on each face up
       close as Iris and Lips are, so a group photo's faces leave out
       eyes, brows, and lips (issue 1143)
@@ -354,7 +354,7 @@ Requests nobody has agreed to yet. A line here is not a promise.
       then Facial skin ending at the jaw, and Beard, Body skin, and Hat
       as masks (issue 1240)
 - [ ] People's menu regrouped as Skin, Head, and Clothing, with clearer
-      names, after PR 1105 and Alan's look (issue 1240)
+      names, after Alan's look (issue 1240)
 
 ### Develop tools and film
 
@@ -2079,6 +2079,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       still be killed when the row is pressed. Refuse it, or make it at
       512, where the system cannot give its peak even with all let go
       (issue 1237, §1041, §1111)
+- [ ] The Masks list after PR 1105 (§1159): a painted Quick Brush picked
+      up from its shape's row or pin turns the red overlay on, from its
+      menu it stays off; removing a shape selects the one above and
+      brings the brush up if that is a Brush; after undoing a shape's
+      removal a Brush row can be selected with the brush down; no test
+      steps frames with the brush in hand; keyboard focus in the list,
+      and the guide's "Show mask" wording
 
 ### Develop tools and film
 

@@ -1170,3 +1170,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1156. The resample held to the pixels round it](notes/1156-the-resample-held-to-the-pixels-round-it.md) (2026-12-28)
 - [§1157. A frame's position in the index](notes/1157-a-frames-position-in-the-index.md) (2026-12-30)
 - [§1158. The Film section's grain, measured](notes/1158-film-grain-quality.md) (2026-12-30)
+- [§1159. The Masks list holds each mask's shapes](notes/1159-the-masks-list-holds-each-masks-shapes.md) (2026-12-30)
