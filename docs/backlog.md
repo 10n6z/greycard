@@ -356,6 +356,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       as masks (issue 1240)
 - [ ] People's menu regrouped as Skin, Head, and Clothing, with clearer
       names, after Alan's look (issue 1240)
+- [ ] Object's pick in Retouch: click a thing, such as an overhead wire,
+      and Fill removes it; check first that Object finds a thin wire
+      (issue 1237, 2026-12-31)
 
 ### Develop tools and film
 
@@ -1450,6 +1453,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The filmstrip placed at the side of the window as well as the
       bottom, and tabs in the left panel as on the right (discussion
       1128)
+- [ ] A recents button in the header of Library's left panel, opening
+      the recent folders, as in Alan's mockup (discussion 1238,
+      2026-12-31)
+- [ ] A double tap of a key as a shortcut of its own, as in darktable: a
+      tap takes the tool, a double tap its picker or its Auto; after the
+      shortcut schemes (discussion 1259, 2026-12-31)
 
 ## Leftovers
 
