@@ -3154,7 +3154,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Judge color noise in a lossy JPEG XL under 99 on high ISO
       frames; jixel smooths what libjxl keeps (§1053)
 - [ ] A lossless JPEG XL too big for memory is begun anyway (13
-      times the pixels, 7 GB at 102 MP): refuse it, which needs
+      times the pixels, 7 GB at 102 MP; about 6 times in sRGB,
+      Display P3, and Rec.2020 since §1174): refuse it, which needs
       words, or encode in strips (§1053)
 - [ ] A JPEG XL's Format row is two rows of three in the export menu
       and Settings, not yet seen on a screen (§1053)

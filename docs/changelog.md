@@ -105,6 +105,7 @@ design note behind it.
 
 ### Export
 
+- A lossless JPEG XL export in sRGB, Display P3, or Rec.2020 is written several times faster and in under half the memory, for a slightly larger file. Thanks to @Ragua1 (PR 1115, [§1174](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1174-lossless-jpeg-xl-by-the-fast-encoder.md))!
 - An export's finishing step does less work at each pixel, with the same picture. Thanks to @Ragua1 (PR 1131)!
 - `{folder}/{name}` in an export's Name recreates each photo's path under its library root in the Output folder. Thanks to @iblazhko (PR 1186, [§1148](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1148-a-folder-naming-token-for-exports.md))!
 - An export carries the creator's phone and address and the data mining statement from the frame's XMP. Thanks to @Ragua1 (PR 1200, [§1142](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1142-contact-and-data-mining.md))!
