@@ -228,6 +228,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
       by email, 2026-12-30; being built)
 - [ ] A regular pattern in blue areas of an X-Trans raw under Black &
       White's Red filter, with every demosaic but mimizan (issue 1258)
+- [ ] Hasselblad CFV 50c: our rawler pin has no entry for it; upstream,
+      with a 3FR and an FFF from an owner (issue 1300, 2027-01-01)
 
 ### Masks, fill, and models
 
@@ -359,6 +361,16 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Object's pick in Retouch: click a thing, such as an overhead wire,
       and Fill removes it; check first that Object finds a thin wire
       (issue 1237, 2026-12-31)
+- [ ] A mask brush smaller than 0.2% of the width, for hairs and
+      feathers; check first how finely a mask holds so thin a stroke
+      (issue 1272)
+- [ ] An option for a brush to keep its size on screen, so it gets finer
+      on the photo as you zoom in (issue 1272)
+- [ ] Black & White in a mask, with the same color weights and filters
+      as in Edit, so a color subject stands on a monochrome background
+      (issue 1270; yes 2026-12-31)
+- [ ] Fill refused for lack of memory offers Patch in its place (issue
+      1237)
 
 ### Develop tools and film
 
@@ -583,6 +595,14 @@ Requests nobody has agreed to yet. A line here is not a promise.
       (issue 1260)
 - [ ] An Auto in PERSPECTIVE that corrects the uprights alone, with an
       action of its own for a key (issue 535)
+- [ ] A Whole sensor entry in the crop's Aspect list, on photos that
+      open at the camera's ratio only (issue 1271)
+- [ ] A right-click inside the crop opens the Aspect list at the
+      pointer, the photo's menu staying outside it (issue 1286)
+- [ ] Ratios starred in the crop's Aspect list, kept at its top, with a
+      key that steps through them (issue 1286)
+- [ ] A chosen repair's size and feather changed by dragging on the
+      picture, without the sliders (issue 1287)
 
 ### Library, sidecars, culling, and search
 
@@ -850,6 +870,22 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Saving a smart collection checks the file it writes over, so one a
       later build wrote, or one this build skipped, is not replaced (PR
       1257)
+- [ ] Reset to original on a raw edited before the default preset was
+      chosen goes to today's default preset, as if never edited, the
+      history's Original row agreeing (discussion 1243, 2027-01-01)
+- [ ] A filter for frames with an exact copy elsewhere under the roots,
+      archives left out, and a way to see and go to the other copies; in
+      a folder opened once, compared with the roots; nothing is deleted
+      (discussion 1290, 2027-01-01)
+- [ ] Tethering, asked for beyond the first version: names from tokens
+      with a counter that can be reset, copies to backup folders, a
+      see-through layout over the picture, the edit of the frame before
+      or of a chosen one on each new frame, with or without its crop,
+      and live view with camera settings, focus steps, and the negative
+      inverted (issue 1280)
+- [ ] Import counts a frame as already there only under To or the
+      library's current roots, not in a removed root or a folder only
+      opened (issue 1291, discussion 827, 2027-01-01)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -869,6 +905,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       opacity, as darktable's composite and Snapseed's Double Exposure;
       or several, each with its own mode (Add, Average, Lighten,
       Darken) and place, keeping its own edit (pixls 61420, issue 1149)
+- [ ] A finished merge makes the filmstrip jump in Develop and is not
+      selected: hold the strip still, and select the new file when its
+      frames are still the selection (issue 1297, 2027-01-01)
 
 ### Export and interop with other apps
 
@@ -1470,6 +1509,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Settings with one row layout on every page, label left and control
       right, a title bar with a close button, and settings that do not
       apply hidden, in four parts (issue 1261)
+- [ ] A setting that lets a two-finger scroll pan the picture with a
+      brush or a repair tool in hand, the size on a key and the scroll
+      (issue 1284)
 
 ## Leftovers
 
@@ -1862,6 +1904,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       `white_noise_is_not_raised` runs at the loud level only; no scene
       pins the floor, only number checks; no real high-ISO raw of our
       own is in the survey
+- [ ] A DNG's radial vignetting opcode (PR 1277, reviewed 2027-01-01):
+      an HDR, a focus stack, and `--dng` bake the correction in
+      unmarked, so a lens profile's vignetting runs again on that file,
+      as with gain maps (§962) but stronger; a hand-picked lens keeps
+      its profile vignetting on such DNGs, so they are corrected twice;
+      the lifted gain is held at the clip
 
 ### Masks, fill, and models
 
@@ -2169,6 +2217,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       before its clamp; the contributor's longer page for each preset
       (settings, stronger and weaker values, tips) is not in the guide,
       only a line each
+- [ ] Parts found on each face enlarged (PR 1292, reviewed 2027-01-01):
+      a face over about three quarters of the short side renders and
+      encodes the whole full-size picture again though the preview is in
+      hand; a small face's wider crop makes the neck fade longer in
+      library pictures than in the export; nothing stops the work
+      between faces, so ten faces on a CPU hold the worker over a
+      minute; every test uses a stand-in model
 
 ### Develop tools and film
 
@@ -2387,6 +2442,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       to be missing; the press reads every never-developed raw on the
       window's thread; offline frames count as failed; Auto for
       `greycard export` was to be looked at once it is in (issue 896)
+- [ ] Perspective lines that stay to be edited (PR 1278, reviewed
+      2027-01-01): the ROTATE and PERSPECTIVE sections' own resets do
+      not clear the lines as Reset all does; Four lines after Verticals
+      takes the old pair as its first two with only "Now the next line"
+      as a cue; a line's handle can cover a crop handle under it;
+      untested together with Auto vertical (PR 1275)
 
 ### Library, sidecars, culling, and search
 
@@ -2861,6 +2922,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       rating over more than 64 frames is heard as an outside change and
       reads the whole folder again; a moved frame whose .gcd is still to
       follow is reread without knowing that
+- [ ] Import's To folder offered as a root (PR 1288, reviewed
+      2027-01-01): the folder becomes a root even when nothing is then
+      copied; with All roots open the end can say to open the folder
+      where it should open it; no test covers All roots read again after
+      Import is pressed
 
 ### Merge: HDR, panorama, and focus stacks
 
