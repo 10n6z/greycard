@@ -2154,6 +2154,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       (read-only, or waiting on its shape) still takes up the dropper,
       with Film off and no shape; Esc gets out. Arm the dropper only if
       the shape stayed (PR 1011's review, 2026-12-31)
+- [ ] A mask's shape actions (PR 1248, our fixes reviewed 2026-12-31):
+      on a brush begun with Erase, the menu's Convert words are stale
+      after a Subtract stroke until the next refresh (call
+      `shapes::show_modes` when a stroke ends); a brush that cuts by its
+      strokes still reads + Brush in its row
 
 ### Develop tools and film
 
