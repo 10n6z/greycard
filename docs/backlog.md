@@ -2489,6 +2489,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       then seeded for good; the hover also shows over the export queue's
       view, where the press does nothing; no test for a folded stack or
       a large selection
+- [ ] A negative's tone range key (negative-range-1, reviewed
+      2027-01-01): `FILM_LIGHT` is missing from `keys_made_under` in
+      greycard-edit-io and from its test's list, so a later raise of it
+      alone leaves old keys in the index; Midtones, auto points, and a
+      mask's slider are tested through the predicate only, not the key;
+      the render gate has no case with a Negative, so it cannot see a
+      change like PR 1207 move pixels
 
 ### Library, sidecars, culling, and search
 
