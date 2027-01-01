@@ -1517,6 +1517,17 @@ Requests nobody has agreed to yet. A line here is not a promise.
       (issue 1284)
 - [ ] German glossary: add Belichtungsreihe and Harmonie, promised on PR
       1210; Desqueeze stays Entzerren (c-s-1 says it is the usual term)
+- [ ] The scopes bar (PR 1162, reviewed 2027-01-01): turning Proof on
+      adds Gamut warning to its right so Proof jumps left under the
+      pointer, put Gamut warning left of Proof; the dashed circle's tip
+      is the one word Mask; keep Mask, not Selection, at its merge, a
+      test and the note included
+- [ ] Favorites (PR 776, reviewed 2027-01-01): at its merge carry
+      master's film format, one color, and split grain controls into the
+      moved Film and Effects sections; dragging the histogram does
+      nothing on Favorites even with LIGHT there; with One section open
+      at a time, going back to Edit may fold the section just opened on
+      Favorites
 
 ## Leftovers
 
@@ -2932,6 +2943,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       copied; with All roots open the end can say to open the folder
       where it should open it; no test covers All roots read again after
       Import is pressed
+- [ ] A sidecar changed by another program (PR 1263, re-reviewed
+      2027-01-01): every save of ours reads its sidecar again and the
+      landing compares both copies as JSON on the window's thread, so a
+      paste over thousands of frames could stall the window, unmeasured;
+      the log says at info that another program changed the frame even
+      for our own save; the note says a lost focus reads the frame again
+      and the code does not; the separate drag flags have no test
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -3169,6 +3187,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Export presets checked together (PR 908, reviewed 2026-12-31):
       where two would write the same file, a later one set to Skip
       writes nothing and says nothing
+- [ ] Fast lossless JPEG XL (PR 1115, reviewed 2027-01-01): no test goes
+      over 2,048 px a side, where the file layout changes, nor one of
+      hard 0 and 65,535 pixels; comments and the note cite jixel 0.5.17
+      or 0.6.0 where the pin is 0.6.1; memory at 102 MP unmeasured
 
 ### Speed and memory
 
