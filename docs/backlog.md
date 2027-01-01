@@ -3489,6 +3489,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       contrast at 0.61 of the released picture at zoom 0.95; it also
       reaches tight crops and small raws; the grain bounds ran on Metal
       only
+- [ ] Sync still reads each target's ISO on the window's thread
+      (lay_shifted_over_targets in panel/sync.rs); Auto over a selection
+      reads them through rows::after_mosaics since our commits on PR
+      1256, and Sync could use the same read; while those ISOs are read
+      there is no job row and no Stop, only the reading line
 
 ### Platforms, packaging, and code health
 
