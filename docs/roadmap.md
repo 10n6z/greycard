@@ -700,6 +700,11 @@ What we mean to build, in no order within a theme.
 
 ### Platforms, packaging, and code health
 
+- [ ] A page where a reporter uploads a sample file: a link made for
+      one thread, write-only private storage off our own machines, a
+      size cap, an expiry, and a consent line; the files go to the
+      sandbox as every sample does. After 0.15.1, with a security
+      review before it is public
 - [ ] Inline tests of over 1,000 lines move to files of their own, the
       ten largest first (index.rs is 19,139 lines, 13,425 of them one
       test module); a pure move, after the branches in review land
