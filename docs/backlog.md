@@ -886,6 +886,18 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Import counts a frame as already there only under To or the
       library's current roots, not in a removed root or a folder only
       opened (issue 1291, discussion 827, 2027-01-01)
+- [ ] Lightroom's masks brought across by its import: gradients,
+      brushes, and luminance ranges as our own shapes, then its AI
+      masks' stored bitmaps as a shape of their own, each kept once in
+      the sidecar, with a button that puts our own in its place (issue
+      1303, 2027-01-01)
+- [ ] Quick Develop in the Library: buttons that move Exposure by a
+      small or a large step on every selected frame, each from its own
+      value, one history step a frame; then perhaps the other sliders
+      (issue 1305, 2027-01-01)
+- [ ] New version, and New version from the original, on every selected
+      frame: one name asked for all, and the new versions left selected
+      so a preset goes onto them in one click (issue 1307, 2027-01-01)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -908,6 +920,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A finished merge makes the filmstrip jump in Develop and is not
       selected: hold the strip still, and select the new file when its
       frames are still the selection (issue 1297, 2027-01-01)
+- [ ] A focus stack's selectivity that adapts: sharper frames favored
+      more where there is real detail, the even average kept in smooth
+      areas; compared on real stacks with Stackrr's depth map and local
+      energy methods first (discussion 1302, 2027-01-01)
 
 ### Export and interop with other apps
 
