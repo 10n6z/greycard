@@ -29,6 +29,7 @@ design note behind it.
 - The list of groups in **Fit this camera's look** grows with the window, and its buttons stay in view. Thanks to @farewell-ladmin (PR 1247, [§1164](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1164-the-fit-sheets-list-of-groups-grows-with-the-window.md))!
 - In Scopes, the toggle that reads the scopes for one mask is now named **Mask**; it was **Selection**.
 - On Windows, the zip's uninstall removes only the files greycard installed and leaves the folder if anything else is in it.
+- On Windows, when Smart App Control blocks greycard's own ONNX Runtime, AI settings offers Microsoft's signed one, which runs the models on the processor ([§1172](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1172-a-runtime-that-will-not-load.md)).
 
 ### Develop
 

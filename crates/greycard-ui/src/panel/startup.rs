@@ -113,7 +113,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         .follow_models_folder();
     // Whether the models can run here, asked of the processor and the
     // disk and said once; nothing of ONNX Runtime is loaded to find
-    // out; it loads at the first model (`greycard_ai::runtime`).
+    // out; it loads at the first model (`greycard_ai::runtime`). On
+    // Windows on x86-64 greycard's own is loaded here to find out, and
+    // the log says how long that took.
     if let Err(why) = greycard_ai::runtime::status() {
         tracing::warn!("{why}");
     }

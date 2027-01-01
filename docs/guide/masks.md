@@ -662,6 +662,22 @@ From the command line, `greycard models --fetch onnxruntime` fetches
 it; a `greycard export` on such a machine before it is fetched writes the
 picture without the learned masks and exits 2, naming it.
 
+### When Windows blocks ONNX Runtime
+
+Smart App Control, on in some copies of Windows 11, refuses files
+nobody has signed, and the copy of ONNX Runtime that comes with
+greycard is one. The rest of greycard works, and the first time you ask
+for a learned mask, the eraser, or the learned denoiser, greycard says
+that Windows blocked it and offers Microsoft's own, which is signed:
+the same download as above, 139 MB and 16 MB kept. A company's rules
+for its computers can block it the same way, and the same offer comes
+when Windows cannot load greycard's copy for any other reason.
+
+The models then run on the CPU alone, and the generative remove, which
+needs the GPU, is off. greycard tries its own copy again at every
+start, so once Windows lets it load, the GPU is back with nothing to
+undo.
+
 ### On Windows on ARM
 
 No copy of ONNX Runtime comes with greycard on Windows on ARM, so

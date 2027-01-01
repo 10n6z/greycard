@@ -250,6 +250,46 @@ fn a_platform_with_no_runtime_of_ours_is_offered_microsofts() {
     );
 }
 
+/// Where Windows will not load greycard's own ONNX Runtime, the same
+/// sheet offers Microsoft's, and its why is that: a block said as one,
+/// any other failure plainly, and no path or number in either.
+#[test]
+fn a_runtime_of_ours_that_will_not_load_is_offered_microsofts() {
+    use greycard_ai::runtime::Unavailable;
+    let runtime = &greycard_ai::registry::ONNXRUNTIME_CPU_WINDOWS_X64;
+    let sky = AfterRuntime::Model(&greycard_ai::SKY, false);
+    for (blocked, reason) in [
+        (
+            true,
+            "Windows blocked greycard's own ONNX Runtime, so the AI features are off.",
+        ),
+        (
+            false,
+            "Windows could not load greycard's own ONNX Runtime, so the AI features are off.",
+        ),
+    ] {
+        let app = crate::testing::window(1);
+        let (state, _worker) = crate::testing::retouch_state(&app);
+        let why: &'static Unavailable = Box::leak(Box::new(Unavailable::OursWouldNotLoad {
+            blocked,
+            runtime: Some(runtime),
+        }));
+        assert!(runtime_first_for(&mut state.borrow_mut(), &app, why, sky));
+        assert!(app.get_fetch_open());
+        assert_eq!(state.borrow().sheets.fetch, Some(Fetch::Runtime(why, sky)));
+        let text = app.get_fetch_text().to_string();
+        for said in [reason, "139 MB from api.nuget.org, 16 MB kept"] {
+            assert!(text.contains(said), "{said:?} not in {text:?}");
+        }
+        for wrong in ["processor", "os error", ".dll"] {
+            assert!(!text.contains(wrong), "{wrong:?} in {text:?}");
+        }
+        app.invoke_fetch_answered(false);
+        assert!(state.borrow().sheets.declined.contains(&runtime.id));
+        assert_eq!(app.get_status(), why.to_string());
+    }
+}
+
 #[test]
 fn the_first_launch_offer_opens_the_sheet_once() {
     let app = crate::testing::window(1);

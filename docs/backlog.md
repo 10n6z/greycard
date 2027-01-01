@@ -1177,9 +1177,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       machine at the default thread count, because a batch ends at its
       one second (PR 1250); names asked for
 - [ ] Windows Smart App Control refuses onnxruntime.dll, which our build
-      links and nobody signs, so every AI feature is off: ask SignPath
-      to sign it and webgpu_dawn.dll, and offer Microsoft's CPU runtime
-      when ours will not load (issue 1264)
+      links and nobody signs: ask SignPath to sign it and
+      webgpu_dawn.dll; the offer of Microsoft's CPU runtime is in
+      (§1172) and wants a try on a PC with Smart App Control on, with
+      its start-up cost and whether Windows repeats its notice at each
+      start (issue 1264)
 
 ### The interface
 
