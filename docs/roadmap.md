@@ -797,7 +797,7 @@ What we mean to build, in no order within a theme.
       the largest are the library's index (17,558 lines), the rawler
       backend (9,910), finish (9,442), walk (8,728), and the catalog
       reader (8,374), and the first to split are startup and mask
-- [ ] One maker-note container reader: `decode/style.rs` holds three
+- [ ] One maker-note container reader: `decode/style/` holds three
       TIFF readers, two BMFF walkers, and the Nikon header parsed
       twice, so a bounds fix on untrusted bytes is made more than once
 - [ ] The unwraps counted down: about 230 `unwrap` and 380 `expect`
