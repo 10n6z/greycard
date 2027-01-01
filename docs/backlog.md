@@ -1652,6 +1652,15 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       in it is the faded one (review of PR 1265, 2026-12-31); a Pixel 4a
       and a phone DNG with its own rendering off are still to be
       measured with the map on
+- [ ] A group's exposures settled together in camera match (PR 1176,
+      reviewed 2027-01-01): a frame that fails to measure keeps its
+      develop held until the run ends, about 36 MiB each, so long runs
+      slow down; the guide's How long it takes does not mention the
+      exposure steps or that Stop is heard between them; a borrower's
+      frames keep their own-median exposures while the table they borrow
+      is fitted on settled ones, so the borrowed look's stated error can
+      read too high; Canon, Nikon, and Sony sets not yet run through
+      --match-compare
 
 ### Raw development: cameras, lenses, and image quality
 
