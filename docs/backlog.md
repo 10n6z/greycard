@@ -1451,8 +1451,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       zoom straight from the app (research, 2026-12-25)
 - [ ] Develop's right column back at its top when another photo opens,
       as an option, or each photo's own place in it kept (issue 987)
-- [ ] The rating keys (0 to 5) and the label keys (6 to 9) rebindable in
-      Settings > Keys, after pick, reject, and unflag (issue 380)
 - [ ] The panels' and the filmstrip's edges held still while Crop is
       open, or giving way to a crop edge beside them, so a drag there
       takes the crop (issue 1001)

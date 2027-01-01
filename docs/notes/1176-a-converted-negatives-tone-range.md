@@ -1,4 +1,4 @@
-# A converted negative's tone range (2026-12-30)
+# §1176. A converted negative's tone range (2026-12-30)
 
 Midtones and Highlights did nothing on a camera scan with the film holder in the frame, cropped out or not. Both are placed by the frame's own range (§250), read on the whole frame. The holder is opaque, so it converts to light some ten stops over white, and past a hundredth of the frame it was the range's top: the sliders then acted on tones far over anything in the picture. On a synthetic scan with a holder over 5% of each side the top read 12.9 stops over grey where the same scan without it reads 2.0. Whites, whose pivot hangs from the same range, stood off too; Shadows has a fixed ramp and did not.
 
