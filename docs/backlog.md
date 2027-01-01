@@ -1856,6 +1856,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       color in the deepest shadow patch after the raise than before,
       while brighter patches gain; holding the network's coarse color to
       the input's is the likely fix
+- [ ] Noise in clumps, the lowered floor (§1165, 2026-12-31): the cache
+      recipes were left alone, so a build of master from before it may
+      keep edited pictures of a clumped frame until the edit changes;
+      `white_noise_is_not_raised` runs at the loud level only; no scene
+      pins the floor, only number checks; no real high-ISO raw of our
+      own is in the survey
 
 ### Masks, fill, and models
 
