@@ -81,6 +81,8 @@ design note behind it.
 - Denoise's learned tiers run about a third quicker on Fujifilm X-Trans raws on a graphics card. Thanks to @jeffreycjohnson (PR 1205, [§1169](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1169-the-denoisers-graph-on-webgpu.md))!
 - On Windows, the check for free graphics memory before a model runs now counts the models' own memory. Thanks to @jeffreycjohnson (PR 1204, [§1168](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1168-the-cards-free-memory-from-dxgi-on-windows.md))!
 - In Film, **Split grain** gives the grain's brightness and its color a slider each; left off, grain looks as before ([§1166](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1166-film-grain-split.md)).
+- greycard now comes with 78 presets in ten groups, from black and white to film, landscape, and portrait. Thanks to @c-s-1 ([§1173](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1173-a-library-of-presets.md))!
+- A mask that needs an AI model not yet downloaded now does nothing, and says so, until the model is there; before, its other shapes still applied.
 
 ### Library
 

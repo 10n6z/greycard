@@ -641,6 +641,13 @@ session takes a few seconds while the model loads; after that, masks
 come quickly. Without the Object model, Sky still works, with a
 coarser edge, and clicks can only remove sky.
 
+Until a shape's model is there, or if it fails, greycard does not know
+where the shape is, so the mask leaves alone everything the shape could
+have kept out. A gradient with a Subject subtracted from it, or an
+inverted Subject, then changes nothing; what you add to the mask after
+that shape still counts. It is the same in an export, which says what
+was missing. Once the model is there, the mask is made in full.
+
 A learned mask that a Fill lies over is made again on the retouched
 picture, so a person a Fill took out leaves the Subject mask too; a
 Heal, a Clone, or a Fill elsewhere leaves it alone.

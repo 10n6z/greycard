@@ -2159,6 +2159,16 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       after a Subtract stroke until the next refresh (call
       `shapes::show_modes` when a stroke ends); a brush that cuts by its
       strokes still reads + Brush in its row
+- [ ] The shipped presets and a mask that waits for its model (§1173,
+      reviewed 2026-12-31): while a shape is being made the film holds
+      the mask back but the finish does not, so a mask with both light
+      and color shows half of itself for those seconds; no test runs the
+      worker's own call with the real People model; nothing checks a
+      preset's output for a not-a-number going into the finish (after
+      glow, clarity, and dehaze) or entering `finish_pixel_output`
+      before its clamp; the contributor's longer page for each preset
+      (settings, stronger and weaker values, tips) is not in the guide,
+      only a line each
 
 ### Develop tools and film
 

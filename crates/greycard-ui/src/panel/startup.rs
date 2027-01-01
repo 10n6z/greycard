@@ -724,7 +724,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     app.set_reject_count(0);
 
     let preset_store = preset::Store::user();
-    // The film presets this build ships, put there the first time
+    // The presets this build ships, put there the first time
     // there is a directory to put them in (`Store::seed`).
     if let Some(store) = &preset_store {
         store.seed();
