@@ -226,8 +226,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A DNG's DefaultScale read, so a frame desqueezed by another app
       starts with its desqueeze (§1130; a tester's three S5 II X files
       by email, 2026-12-30; being built)
-- [ ] A regular pattern in blue areas of an X-Trans raw under Black &
-      White's Red filter, with every demosaic but mimizan (issue 1258)
 - [ ] Hasselblad CFV 50c: our rawler pin has no entry for it; upstream,
       with a 3FR and an FFF from an owner (issue 1300, 2027-01-01)
 
@@ -1677,6 +1675,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       is fitted on settled ones, so the borrowed look's stated error can
       read too high; Canon, Nikon, and Sony sets not yet run through
       --match-compare
+- [ ] Black & White's wide mean (§1177, reviewed 2027-01-01): each band
+      of the held mean loads and stores the whole texture, which a
+      tile-based GPU (Apple) may pay for on every band at 45 MP, so time
+      it in the Mac checks; while white balance is dragged the mean is
+      worked out live at 426 loads a pixel and may stutter on an
+      integrated GPU; a scratch texture of the 2x2 means would cut the
+      held pass to about 130 loads
 
 ### Raw development: cameras, lenses, and image quality
 
