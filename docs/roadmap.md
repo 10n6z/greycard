@@ -1422,10 +1422,6 @@ Blocked on something outside the code: a file, a hand run, an upstream answer. E
 - [ ] The render gate (§733) enforced on macOS and Windows. Waits on
       `render_gate_spread` run on each
 - [ ] The Discord linked from the site once it has its first posts
-- [ ] `onnxruntime-intel-mac.yml` clones microsoft/onnxruntime, gone
-      from GitHub since 2026-11: the Intel Mac library attached to our
-      release still serves, but it cannot be made again until the
-      source has a home
 - [ ] The window told from another app's by GNOME: one tester's
       shows Remmina's icon and is grouped with it (issue 294, Ubuntu
       20.04 on Wayland); how it was installed and started not yet
