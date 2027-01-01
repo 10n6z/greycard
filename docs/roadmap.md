@@ -410,6 +410,9 @@ What we mean to build, in no order within a theme.
 
 ### Library, sidecars, culling, and search
 
+- [ ] New version on every selected frame (issue 1307): one name
+      asked once for all, one undo step for all, and the new versions
+      left selected; ours to build, after PR 1088 merges
 - [ ] The Back up sheet says "N frames already there have newer
       sidecars here" for every sidecar-only item, also when the
       archive's edit is the newer one coming home, or a join
