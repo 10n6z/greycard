@@ -1926,6 +1926,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       as with gain maps (§962) but stronger; a hand-picked lens keeps
       its profile vignetting on such DNGs, so they are corrected twice;
       the lifted gain is held at the clip
+- [ ] A body's brightness learned from the user's DNGs (PR 1010,
+      reviewed 2027-01-01): Reset's original wipes the learned number on
+      DNGs, so a merge of unedited frames counts as changed and Reset
+      shifts its brightness; two matching raws are refused, and Library
+      includes archive roots, so a backup archive stops the learning;
+      Learned is already the denoiser's word and needs a translator
+      context; a panic's text reaches the window; no lossy or linear
+      Adobe DNG was tried
 
 ### Masks, fill, and models
 
@@ -3467,6 +3475,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       Apple event limit and the status would name frames that then go:
       shrink the batch or size it by the last call's time; the archive's
       Remove rejects still goes one entry at a time (issue 1221)
+- [ ] Held Detail sliders drawn reduced between half size and 1:1 (PR
+      1139, reviewed 2027-01-01): the rule is the same on every card, so
+      a card that kept up in full now goes soft while held, the finest
+      contrast at 0.61 of the released picture at zoom 0.95; it also
+      reaches tight crops and small raws; the grain bounds ran on Metal
+      only
 
 ### Platforms, packaging, and code health
 
