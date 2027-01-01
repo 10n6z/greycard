@@ -2517,6 +2517,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       mask's slider are tested through the predicate only, not the key;
       the render gate has no case with a Negative, so it cannot see a
       change like PR 1207 move pixels
+- [ ] Sample film base stays in hand when FILM or NEGATIVE is switched
+      or a stock or paper is chosen, and the picture is shown with both
+      off meanwhile, so nothing seems to change; put the dropper down
+      then (issue 1310, read from code, not yet confirmed by the
+      reporter)
 
 ### Library, sidecars, culling, and search
 
