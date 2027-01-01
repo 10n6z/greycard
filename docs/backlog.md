@@ -2479,6 +2479,15 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       takes the old pair as its first two with only "Now the next line"
       as a cue; a line's handle can cover a crop handle under it;
       untested together with Auto vertical (PR 1275)
+- [ ] Light's Auto over a selection (PR 1256, our commits reviewed
+      2027-01-01): while the ISOs are read everything queued waits
+      (opening another frame, rating keys, presets, pastes) with no Stop
+      and no give-up, so a dead mount holds the queue; a raw offline at
+      the press and back before the reads land, or whose ISO read
+      failed, is developed at the default denoise strength, which is
+      then seeded for good; the hover also shows over the export queue's
+      view, where the press does nothing; no test for a folded stack or
+      a large selection
 
 ### Library, sidecars, culling, and search
 
