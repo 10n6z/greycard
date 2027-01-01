@@ -896,6 +896,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] New version, and New version from the original, on every selected
       frame: one name asked for all, and the new versions left selected
       so a preset goes onto them in one click (issue 1307, 2027-01-01)
+- [ ] A root kept out of backups on purpose shows the cloud's dot for
+      good once an archive exists: a per-root "do not back up" if anyone
+      asks (owner's idea, 2027-01-01)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -3008,6 +3011,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       the log says at info that another program changed the frame even
       for our own save; the note says a lost focus reads the frame again
       and the code does not; the separate drag flags have no test
+- [ ] An edit made before its frame is indexed, or by another program,
+      is not owed to the archive, so the cloud does not mark it: compare
+      the sidecars in the count (cloud dot review, 2027-01-01)
+- [ ] No cloud, and so no mark, in All roots and collections (cloud dot
+      review, 2027-01-01)
+- [ ] The cloud's dot stays on for a write owed to a frame whose folder
+      was deleted; and the status line still flashes its count while a
+      write just sent is under way (cloud dot review, 2027-01-01)
 
 ### Merge: HDR, panorama, and focus stacks
 
