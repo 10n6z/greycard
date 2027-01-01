@@ -1221,6 +1221,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       (§1172) and wants a try on a PC with Smart App Control on, with
       its start-up cost and whether Windows repeats its notice at each
       start (issue 1264)
+- [ ] The Windows installer offers a tick box to put a greycard shortcut
+      on the Desktop, so nobody moves the program there by hand (issue
+      1246)
 
 ### The interface
 
@@ -1512,6 +1515,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A setting that lets a two-finger scroll pan the picture with a
       brush or a repair tool in hand, the size on a key and the scroll
       (issue 1284)
+- [ ] German glossary: add Belichtungsreihe and Harmonie, promised on PR
+      1210; Desqueeze stays Entzerren (c-s-1 says it is the usual term)
 
 ## Leftovers
 
