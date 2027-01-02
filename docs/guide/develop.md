@@ -260,15 +260,15 @@ the camera maker put in every raw file. That is what most people
 develop with.
 
 A DNG can carry more, and greycard applies some of it: the forward
-matrix made for the camera, and a phone's corrections for its lens's
-dark corners and distortion. A phone's DNG
-that carries its own tone rendering (its local tone mapping and tone
-curve, at its own exposure; a default curve where it brings none, as a
-Galaxy's does) opens with it on, under the switch
-**Profile tone curve** below **Embedded**. The phone's own color
-tables (a Pixel's color map and look table) go on with it, where the
-file has them. Off, or in an edit made
-before greycard read it, the frame develops as any raw.
+matrix and color map made for the camera, and a
+phone's corrections for its lens's dark corners and distortion. A
+phone's DNG that carries its own tone rendering (its local tone mapping
+and tone curve, at its own exposure; a default curve where it brings
+none, as a Galaxy's does) opens with it on, under the switch
+**Profile tone curve** below **Embedded**. The phone's own look table
+goes on with it, where the file has one. Off, or in an edit made
+before greycard read it, the frame develops as any raw (still with its
+color map, when it carries one).
 
 A DCP profile gives Adobe's rendering of your camera, or a profile
 made for your own copy of it. Put `.dcp` files in the folder the
@@ -303,8 +303,8 @@ If you choose a profile made for another camera, a warning says so.
 From a DCP file, greycard applies the profile's color: its matrices,
 its color map, and its look table, which is where Adobe's Camera
 Standard, Vivid, Portrait, and the other Camera profiles differ from
-each other. (**Embedded** uses the raw file's own matrices only: a
-DNG's color map and look table, when it carries them, are applied
+each other. (**Embedded** uses the raw file's own matrices and, on a
+DNG, its color map; a DNG's look table, when it carries one, is applied
 only with a phone's own tone rendering, above.) By default it does
 not apply a profile's tone curve: brightness and contrast stay with
 **Light** and the display curve, so
@@ -860,19 +860,22 @@ choice has no effect.
 
 ### Hot pixels
 
-The row under the method chooses how hard greycard looks for sensor
-sites stuck bright or dark and replaces them from their neighbors:
+Hot pixels are tiny dots, often white, red, green, or blue, that the
+sensor adds to a picture. They show most in long exposures, at high
+ISO, and when the camera is warm. The row under the method chooses how
+hard greycard looks for them. It fills each one in from the picture
+round it, and does the same for pixels stuck dark:
 
-- **Normal**, the default, replaces a site far out from its own
-  color's neighbors when the colors round it are not lit, so stars,
-  glints and catchlights stay. A stuck pixel on busy texture may be
-  missed.
-- **Aggressive** is for long exposures and warm sensors, whose
-  defects are many and faint. Where a frame has many sure defects it
-  also takes the weaker ones, a defect whose glow lights the site
-  beside it, and defects a few sites long. On a daylight frame it
-  changes little, but it may take a speck of noise in deep shadow.
-- **Off** leaves every site as shot.
+- **Normal**, the default, removes the dots that clearly stand out and
+  is careful to keep stars, glints, and catchlights. It can miss
+  fainter dots, and dots on busy texture.
+- **Aggressive** removes more. Try it when Normal leaves dots behind,
+  in a long exposure or against a midtone such as a wall or an evening
+  sky. It can now and then smooth over a speck of fine detail, or
+  slightly dim a tiny, brightly colored light, so look closely at
+  those. On a black and white camera it finds fewer of the dots on
+  midtones.
+- **Off** leaves every dot as shot.
 
 The row is greyed on a raw with no repair to set: a linear DNG, a
 merge, or a sensor layout greycard does not read. The choice is kept

@@ -1,4 +1,4 @@
-# Skip unused terms in DNG distortion correction
+# §1183. Skip unused terms in DNG distortion correction (2027-01-02)
 
 `WarpRectilinear` uses four radial coefficients, through the sixth
 power. Greycard stores them in the same array as `WarpRectilinear2`,

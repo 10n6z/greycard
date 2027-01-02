@@ -105,6 +105,7 @@ msgstr ""
 msgid "Download all"
 msgstr ""
 
+#. Frame menu: over a list of apps
 #: crates/greycard-slint/ui/app.slint
 msgid "Edit in"
 msgstr ""
@@ -2154,11 +2155,6 @@ msgstr ""
 msgid "Auto threshold"
 msgstr ""
 
-#. Sharpen: show where the sharpen lands
-#: crates/greycard-slint/ui/panel/edit.slint
-msgid "Show mask"
-msgstr ""
-
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "OUTPUT SHARPEN"
 msgstr ""
@@ -2652,6 +2648,19 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Export {n} frame..."
 msgid_plural "Export {n} frames..."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Edit {n} frame in..."
+msgid_plural "Edit {n} frames in..."
+msgstr[0] ""
+msgstr[1] ""
+
+#. Frame menu: over a list of apps
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Edit {n} frame in"
+msgid_plural "Edit {n} frames in"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -3199,6 +3208,11 @@ msgstr ""
 msgid "Hide mask"
 msgstr ""
 
+#. Masks list: a mask's menu, its eye, as words
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Show mask"
+msgstr ""
+
 #. Masks list: a mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Remove mask"
@@ -3212,6 +3226,11 @@ msgstr ""
 msgid "Copy masks"
 msgstr ""
 
+#. Masks list: a mask's menu, the copied shape, as the mask's last
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Paste shape"
+msgstr ""
+
 #. Masks list: a mask's menu, for masks with no shape
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Remove empty masks"
@@ -3222,9 +3241,24 @@ msgstr ""
 msgid "Remove all masks"
 msgstr ""
 
+#. Masks list: a shape's menu, how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to add"
+msgstr ""
+
+#. Masks list: a shape's menu, how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to subtract"
+msgstr ""
+
 #. Masks list: a shape's menu, checked while it is inverted
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Invert"
+msgstr ""
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Duplicate"
 msgstr ""
 
 #. Masks list: a shape's menu, its eye, as words
@@ -3235,6 +3269,16 @@ msgstr ""
 #. Masks list: a shape's menu, its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Show"
+msgstr ""
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Move up"
+msgstr ""
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Move down"
 msgstr ""
 
 #. Masks list: a mask's row while a shape of it is found, to a screen reader
@@ -3808,6 +3852,11 @@ msgstr ""
 #. Scopes: the button that reads the chosen mask only
 #: crates/greycard-slint/ui/panel/scopes.slint
 msgid "Mask"
+msgstr ""
+
+#. with its key after it.
+#: crates/greycard-slint/ui/panel/scopes.slint
+msgid "Soft proof on (S turns it off)"
 msgstr ""
 
 #. Keys: the binding's field while it listens
@@ -4514,10 +4563,6 @@ msgstr ""
 #. A picture's badge and tip: making the picture from the edit failed
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Could not render the edit"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Soft proof on (S turns it off)"
 msgstr ""
 
 #. Compare view: on the photo pinned on the left
@@ -5847,12 +5892,13 @@ msgstr ""
 msgid "Brush opacity, less and more"
 msgstr ""
 
+#. Keys sheet: Alt held while painting a mask with the brush
 #: crates/greycard-ui/src/keys.rs
-msgid "In Develop, black and white on and off"
+msgid "Erase with the mask brush"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Show the mask"
+msgid "In Develop, black and white on and off"
 msgstr ""
 
 #. Keys sheet: O in crop mode, the next composition guide
@@ -10009,6 +10055,7 @@ msgstr ""
 
 #. Jobs list: a merge, by how many frames and what it makes
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "Merge {n} frame to HDR"
 msgid_plural "Merge {n} frames to HDR"
 msgstr[0] ""
@@ -10060,10 +10107,12 @@ msgid "not merged: {why}"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "no learned denoise on this graphics card"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "merged {n} frame into {name}"
 msgid_plural "merged {n} frames into {name}"
 msgstr[0] ""
@@ -10071,6 +10120,7 @@ msgstr[1] ""
 
 #. The finished line, then why the learned denoise did not run.
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "{line}; {why}"
 msgstr ""
 
@@ -12141,6 +12191,10 @@ msgid "focus"
 msgstr ""
 
 #: crates/greycard-ui/src/sort.rs
+msgid "shuffle"
+msgstr ""
+
+#: crates/greycard-ui/src/sort.rs
 msgid "oldest first"
 msgstr ""
 
@@ -12169,6 +12223,11 @@ msgstr ""
 #: crates/greycard-ui/src/sort.rs
 msgctxt "sort order"
 msgid "Focus"
+msgstr ""
+
+#. Sort menu: a random order, another each time it is picked
+#: crates/greycard-ui/src/sort.rs
+msgid "Shuffle"
 msgstr ""
 
 #: crates/greycard-ui/src/sync.rs

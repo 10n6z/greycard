@@ -110,6 +110,7 @@ msgstr "나중에"
 msgid "Download all"
 msgstr "모두 다운로드"
 
+#. Frame menu: over a list of apps
 #: crates/greycard-slint/ui/app.slint
 msgid "Edit in"
 msgstr "외부 편집"
@@ -2298,11 +2299,6 @@ msgstr "반복 횟수"
 msgid "Auto threshold"
 msgstr "자동 임계값"
 
-#. Sharpen: show where the sharpen lands
-#: crates/greycard-slint/ui/panel/edit.slint
-msgid "Show mask"
-msgstr "마스크 표시"
-
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "OUTPUT SHARPEN"
 msgstr "출력 선명도"
@@ -2863,6 +2859,23 @@ msgstr "{}에서 제거"
 msgid "Export {n} frame..."
 msgid_plural "Export {n} frames..."
 msgstr[0] "사진 {n}장 내보내기..."
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+#| msgid "Export {n} frame..."
+#| msgid_plural "Export {n} frames..."
+msgid "Edit {n} frame in..."
+msgid_plural "Edit {n} frames in..."
+msgstr[0] "사진 {n}장 내보내기..."
+
+#. Frame menu: over a list of apps
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+#| msgid "Add {n} frame"
+#| msgid_plural "Add {n} frames"
+msgid "Edit {n} frame in"
+msgid_plural "Edit {n} frames in"
+msgstr[0] "사진 {n}장 추가"
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "All apps..."
@@ -3445,6 +3458,11 @@ msgstr "마스크 복제"
 msgid "Hide mask"
 msgstr "새 마스크"
 
+#. Masks list: a mask's menu, its eye, as words
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Show mask"
+msgstr "마스크 표시"
+
 #. Masks list: a mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
@@ -3459,6 +3477,13 @@ msgstr "마스크 복사"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Copy masks"
 msgstr "마스크 복사"
+
+#. Masks list: a mask's menu, the copied shape, as the mask's last
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Paste mask"
+msgid "Paste shape"
+msgstr "마스크 붙여넣기"
 
 #. Masks list: a mask's menu, for masks with no shape
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -3475,10 +3500,27 @@ msgstr "마스크 복사"
 msgid "Remove all masks"
 msgstr "값 표시 모두 제거"
 
+#. Masks list: a shape's menu, how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to add"
+msgstr ""
+
+#. Masks list: a shape's menu, how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to subtract"
+msgstr ""
+
 #. Masks list: a shape's menu, checked while it is inverted
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Invert"
 msgstr "반전"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Duplicate mask"
+msgid "Duplicate"
+msgstr "마스크 복제"
 
 #. Masks list: a shape's menu, its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -3489,6 +3531,20 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Show"
 msgstr "표시"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Move"
+msgid "Move up"
+msgstr "이동"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Move {}"
+msgid "Move down"
+msgstr "{} 이동"
 
 # draft
 #. Masks list: a mask's row while a shape of it is found, to a screen reader
@@ -4116,6 +4172,11 @@ msgstr "스코프"
 #: crates/greycard-slint/ui/panel/scopes.slint
 msgid "Mask"
 msgstr "마스크"
+
+#. with its key after it.
+#: crates/greycard-slint/ui/panel/scopes.slint
+msgid "Soft proof on (S turns it off)"
+msgstr "소프트 교정 켬 (S로 끄기)"
 
 #. Keys: the binding's field while it listens
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -4883,10 +4944,6 @@ msgstr "이 사진을 왼쪽에 고정"
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Could not render the edit"
 msgstr "편집 결과를 렌더링할 수 없음"
-
-#: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Soft proof on (S turns it off)"
-msgstr "소프트 교정 켬 (S로 끄기)"
 
 # draft
 #. Compare view: on the photo pinned on the left
@@ -6357,14 +6414,15 @@ msgstr "브러시 페더, 적게 및 많이"
 msgid "Brush opacity, less and more"
 msgstr "브러시 불투명도, 낮게 및 높게"
 
+#. Keys sheet: Alt held while painting a mask with the brush
+#: crates/greycard-ui/src/keys.rs
+msgid "Erase with the mask brush"
+msgstr ""
+
 # draft
 #: crates/greycard-ui/src/keys.rs
 msgid "In Develop, black and white on and off"
 msgstr "현상에서 흑백 켜기 및 끄기"
-
-#: crates/greycard-ui/src/keys.rs
-msgid "Show the mask"
-msgstr "마스크 표시"
 
 #. Keys sheet: O in crop mode, the next composition guide
 #: crates/greycard-ui/src/keys.rs
@@ -10938,6 +10996,7 @@ msgstr "병합하려면 사진을 두 장 이상 선택하십시오"
 # draft
 #. Jobs list: a merge, by how many frames and what it makes
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "Merge {n} frame to HDR"
 msgid_plural "Merge {n} frames to HDR"
 msgstr[0] "사진 {n}장을 HDR로 병합"
@@ -10988,16 +11047,19 @@ msgid "not merged: {why}"
 msgstr "병합하지 않았습니다: {why}"
 
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "no learned denoise on this graphics card"
 msgstr "이 그래픽 카드에서는 AI 노이즈 제거를 사용할 수 없습니다"
 
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "merged {n} frame into {name}"
 msgid_plural "merged {n} frames into {name}"
 msgstr[0] "사진 {n}장을 {name}(으)로 병합했습니다"
 
 #. The finished line, then why the learned denoise did not run.
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "{line}; {why}"
 msgstr "{line}; {why}"
 
@@ -13199,6 +13261,10 @@ msgid "focus"
 msgstr "초점"
 
 #: crates/greycard-ui/src/sort.rs
+msgid "shuffle"
+msgstr ""
+
+#: crates/greycard-ui/src/sort.rs
 msgid "oldest first"
 msgstr "오래된순"
 
@@ -13229,6 +13295,11 @@ msgstr "편집 날짜"
 msgctxt "sort order"
 msgid "Focus"
 msgstr "초점"
+
+#. Sort menu: a random order, another each time it is picked
+#: crates/greycard-ui/src/sort.rs
+msgid "Shuffle"
+msgstr ""
 
 # draft
 #: crates/greycard-ui/src/sync.rs
@@ -13502,6 +13573,9 @@ msgstr "확인 중..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
+
+#~ msgid "Show the mask"
+#~ msgstr "마스크 표시"
 
 #~ msgid "1 to 5, 0"
 #~ msgstr "1~5, 0"

@@ -331,8 +331,8 @@ export component App inherits Window {
     /// The apps the frame menu's Edit in offers, by name: those of the
     /// Settings sheet's list still on the disk. None offers no Edit in.
     in property <[string]> edit-in-apps: [];
-    /// Whether each of them is offered for the frame right-clicked: a
-    /// raw app is greyed for a frame that is not a camera raw.
+    /// Whether each of them is offered for the selection: a raw app is
+    /// greyed for one with no camera raw in it.
     in property <[bool]> edit-in-enabled: [];
     /// Whether each is sent the raw, which exports nothing, so an
     /// export under way does not grey it.
@@ -341,8 +341,8 @@ export component App inherits Window {
     /// Which of them are greyed now: those not offered, and while an
     /// export is under way those that need one.
     pure callback edit-in-greyed([bool], [bool], bool) -> [bool];
-    /// The frame right-clicked, exported and handed to the app at that
-    /// place of `edit-in-apps`.
+    /// The selection, exported and handed to the app at that place of
+    /// `edit-in-apps`.
     callback menu-edit-in(int);
     /// The frame menu's Reset to Original, over the selection.
     callback menu-reset();
@@ -1169,6 +1169,11 @@ export component App inherits Window {
     /// its own events tell it (`panel::side_buttons`), whatever
     /// element has the press.
     in property <bool> mouse-held;
+    /// Alt is down, as the window's own events tell it
+    /// (`panel::side_buttons`), whichever control has the keys: a menu
+    /// or a text field keeps its keys to itself, and a button passes on
+    /// only the press.
+    in property <bool> alt-held;
     /// Whether Alt's step of the frames may be asked now: as
     /// `can-visit`, but that a slider only left with the keys after its
     /// use holds nothing (`mouse-step` takes them back).
@@ -2695,6 +2700,13 @@ export component App inherits Window {
     callback darken-quick-brush();
     callback brighten-quick-brush();
     callback select-quick-brush(string);
+    // Alt held with the brush: the stroke is an Erase, and `brush-op`
+    // stays as it is (`Viewport.brush-alt-erase`).
+    out property <bool> brush-alt-erase: view.brush-alt-erase;
+    // The mask brush over the view with no sheet up: Alt is the brush's
+    // and not the menu bar's (`brush-keeps-alt` on Linux,
+    // `window_fit::alt_menu` on Windows).
+    out property <bool> brush-has-alt: view.brush-over && !root.sheet-open();
     in-out property <float> brush-scale: 0;
     // The color pick's square: its side in the picture's pixels, one
     // of 5, 11, 21, and 41, and a picture pixel's side on the view.
@@ -5044,6 +5056,9 @@ export component App inherits Window {
     /// Temporary reveal of a hidden drawn menu bar after a clean Alt tap.
     in-out property <bool> menu-peek: false;
     property <bool> alt-armed: false;
+    /// Alt is the mask brush's here, and a tap of it opens no hidden bar.
+    /// One already open still closes.
+    property <bool> brush-keeps-alt: root.brush-has-alt && !root.menu-peek;
     callback menu-bar-changed();
     /// Cancel an armed Alt tap (e.g., on mouse press or focus loss), and
     /// optionally dismiss an active `menu-peek` (when clicking outside the bar
@@ -5059,7 +5074,8 @@ export component App inherits Window {
     /// any other key or modifier cancels the tap.
     function alt-tap-pressed(e: KeyEvent) {
         if (e.text == Key.Alt && !e.modifiers.control && !e.modifiers.shift && !e.modifiers.meta) {
-            if (!e.repeat && keys.has-focus && !SliderHold.held && root.menu-bar-hideable
+            if (!e.repeat && keys.has-focus && !SliderHold.held && !root.mouse-held
+                    && !root.brush-keeps-alt && root.menu-bar-hideable
                     && !root.menu-bar-shown && root.bar-free) {
                 root.alt-armed = true;
                 alt-peek-limit.stop();
@@ -5075,7 +5091,10 @@ export component App inherits Window {
         if (e.text != Key.Alt || !root.alt-armed) { return false; }
         root.alt-armed = false;
         alt-peek-limit.stop();
-        if (!root.menu-bar-hideable || root.menu-bar-shown || !root.bar-free) { return false; }
+        if (!root.menu-bar-hideable || root.menu-bar-shown || !root.bar-free
+                || root.brush-keeps-alt) {
+            return false;
+        }
         root.menu-peek = !root.menu-peek;
         return true;
     }
@@ -7250,6 +7269,7 @@ export component App inherits Window {
                 if root.banner-h > 0: Rectangle { height: root.banner-h; }
                 if !root.grid-open && root.library-bar-h > 0: Rectangle { height: root.library-bar-h; }
                 view := Viewport {
+                    alt-held: root.alt-held;
                     horizontal-stretch: 1;
                     // No width of its own from the picture it shows: the row
                     // gives it the room, beside the Original's pane too.
@@ -7452,6 +7472,10 @@ export component App inherits Window {
                         scope-selection <=> root.scope-selection;
                         scope-mask-active: root.scope-mask-active;
                         scope-selection-changed => { root.scope-selection-changed(); }
+                        proofing <=> root.proofing;
+                        gamut-warning <=> root.gamut-warning;
+                        proof-name: root.proof-shown;
+                        proof-changed => { root.proof-changed(); }
                         vector-zoom <=> root.vector-zoom;
                         vector-zoom-changed => { root.vector-zoom-changed(); }
                         clip-shadows-lit: root.clip-shadows-lit;

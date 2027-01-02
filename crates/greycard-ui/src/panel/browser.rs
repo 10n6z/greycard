@@ -957,6 +957,8 @@ fn tags_shown(
         return None;
     }
     let next = rebuild_browser(st, app);
+    // The same list, some frames gone or back: the strip and the grid stay put.
+    app.set_rows_held(true);
     if next.is_some() {
         // The step took the window off its frame: where it lands, the
         // step is that frame's to undo too, in Develop. `carry` takes

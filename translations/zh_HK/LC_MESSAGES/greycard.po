@@ -108,6 +108,7 @@ msgstr "以後再說"
 msgid "Download all"
 msgstr "全部下載"
 
+#. Frame menu: over a list of apps
 #: crates/greycard-slint/ui/app.slint
 msgid "Edit in"
 msgstr "外部編輯"
@@ -2155,11 +2156,6 @@ msgstr "迭代次數"
 msgid "Auto threshold"
 msgstr "自動臨界值"
 
-#. Sharpen: show where the sharpen lands
-#: crates/greycard-slint/ui/panel/edit.slint
-msgid "Show mask"
-msgstr "顯示遮罩"
-
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "OUTPUT SHARPEN"
 msgstr "輸出銳化"
@@ -2650,6 +2646,23 @@ msgstr "從 {} 移出"
 msgid "Export {n} frame..."
 msgid_plural "Export {n} frames..."
 msgstr[0] "匯出 {n} 張相片..."
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+#| msgid "Export {n} frame..."
+#| msgid_plural "Export {n} frames..."
+msgid "Edit {n} frame in..."
+msgid_plural "Edit {n} frames in..."
+msgstr[0] "匯出 {n} 張相片..."
+
+#. Frame menu: over a list of apps
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+#| msgid "Add {n} frame"
+#| msgid_plural "Add {n} frames"
+msgid "Edit {n} frame in"
+msgid_plural "Edit {n} frames in"
+msgstr[0] "加入 {n} 張相片"
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "All apps..."
@@ -3193,6 +3206,11 @@ msgstr "建立遮罩副本"
 msgid "Hide mask"
 msgstr "新增遮罩"
 
+#. Masks list: a mask's menu, its eye, as words
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Show mask"
+msgstr "顯示遮罩"
+
 #. Masks list: a mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
@@ -3208,6 +3226,13 @@ msgstr "複製遮罩"
 msgid "Copy masks"
 msgstr "複製遮罩"
 
+#. Masks list: a mask's menu, the copied shape, as the mask's last
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Paste mask"
+msgid "Paste shape"
+msgstr "貼上遮罩"
+
 #. Masks list: a mask's menu, for masks with no shape
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
@@ -3222,10 +3247,27 @@ msgstr "複製遮罩"
 msgid "Remove all masks"
 msgstr "移除所有讀數"
 
+#. Masks list: a shape's menu, how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to add"
+msgstr ""
+
+#. Masks list: a shape's menu, how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to subtract"
+msgstr ""
+
 #. Masks list: a shape's menu, checked while it is inverted
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Invert"
 msgstr "反轉"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Duplicate mask"
+msgid "Duplicate"
+msgstr "建立遮罩副本"
 
 #. Masks list: a shape's menu, its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -3238,6 +3280,20 @@ msgstr ""
 #| msgid "Show mask"
 msgid "Show"
 msgstr "顯示遮罩"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Move"
+msgid "Move up"
+msgstr "移動"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Move {}"
+msgid "Move down"
+msgstr "移動 {}"
 
 #. Masks list: a mask's row while a shape of it is found, to a screen reader
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -3817,6 +3873,11 @@ msgstr "示波器"
 #: crates/greycard-slint/ui/panel/scopes.slint
 msgid "Mask"
 msgstr "遮罩"
+
+#. with its key after it.
+#: crates/greycard-slint/ui/panel/scopes.slint
+msgid "Soft proof on (S turns it off)"
+msgstr "軟打樣已開啟（按 S 關閉）"
 
 #. Keys: the binding's field while it listens
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -4518,10 +4579,6 @@ msgstr "將此相片釘選在左側"
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Could not render the edit"
 msgstr "無法呈現編輯結果"
-
-#: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Soft proof on (S turns it off)"
-msgstr "軟打樣已開啟（按 S 關閉）"
 
 #. Compare view: on the photo pinned on the left
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -5861,13 +5918,14 @@ msgstr "筆刷羽化，減少和增加"
 msgid "Brush opacity, less and more"
 msgstr "筆刷不透明度，降低和提高"
 
+#. Keys sheet: Alt held while painting a mask with the brush
+#: crates/greycard-ui/src/keys.rs
+msgid "Erase with the mask brush"
+msgstr ""
+
 #: crates/greycard-ui/src/keys.rs
 msgid "In Develop, black and white on and off"
 msgstr "在修圖中，開啟或關閉黑白"
-
-#: crates/greycard-ui/src/keys.rs
-msgid "Show the mask"
-msgstr "顯示遮罩"
 
 #. Keys sheet: O in crop mode, the next composition guide
 #: crates/greycard-ui/src/keys.rs
@@ -9963,6 +10021,7 @@ msgstr "請選取兩張或更多相片進行合併"
 
 #. Jobs list: a merge, by how many frames and what it makes
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "Merge {n} frame to HDR"
 msgid_plural "Merge {n} frames to HDR"
 msgstr[0] "將 {n} 張相片合併為 HDR"
@@ -10010,16 +10069,19 @@ msgid "not merged: {why}"
 msgstr "未合併：{why}"
 
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "no learned denoise on this graphics card"
 msgstr "此顯示卡不支援 AI 降噪"
 
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "merged {n} frame into {name}"
 msgid_plural "merged {n} frames into {name}"
 msgstr[0] "已將 {n} 張相片合併為 {name}"
 
 #. The finished line, then why the learned denoise did not run.
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "{line}; {why}"
 msgstr "{line}；{why}"
 
@@ -12025,6 +12087,10 @@ msgid "focus"
 msgstr "對焦"
 
 #: crates/greycard-ui/src/sort.rs
+msgid "shuffle"
+msgstr ""
+
+#: crates/greycard-ui/src/sort.rs
 msgid "oldest first"
 msgstr "最早的在前"
 
@@ -12054,6 +12120,11 @@ msgstr "編輯日期"
 msgctxt "sort order"
 msgid "Focus"
 msgstr "對焦"
+
+#. Sort menu: a random order, another each time it is picked
+#: crates/greycard-ui/src/sort.rs
+msgid "Shuffle"
+msgstr ""
 
 #: crates/greycard-ui/src/sync.rs
 msgid "; {n} cannot tell which copy is its own"
@@ -12298,6 +12369,9 @@ msgstr "正在檢查..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
+
+#~ msgid "Show the mask"
+#~ msgstr "顯示遮罩"
 
 #~ msgid "1 to 5, 0"
 #~ msgstr "1 到 5、0"

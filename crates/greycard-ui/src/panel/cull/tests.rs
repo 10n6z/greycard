@@ -5622,6 +5622,49 @@ fn a_frame_deleted_mid_sheet_leaves_the_grid_where_it_was() {
     assert_eq!(on_screen(&app), at, "the sheet jumped");
 }
 
+/// A rating, flag or label key that takes the selected frame out of
+/// the filter leaves the grid where it was, and so does its undo.
+#[test]
+fn a_frame_tagged_out_of_the_filter_leaves_the_grid_where_it_was() {
+    type Filter = fn(&App);
+    let filters: [(&str, Filter); 3] = [
+        ("0", |a| a.global::<FilterState>().invoke_star_picked(1)),
+        ("u", |a| {
+            a.global::<FilterState>().invoke_flag_toggled(1, false)
+        }),
+        ("7", |a| {
+            a.global::<FilterState>().invoke_label_toggled(1, false)
+        }),
+    ];
+    for (key, filter) in filters {
+        let (app, state, _worker) = long_strip(0);
+        for s in state.borrow_mut().sidecars.iter_mut() {
+            s.meta.set_rating(2);
+            s.meta.flag = greycard_edit::meta::Flag::Pick;
+            s.meta.label = greycard_edit::meta::Label::Red;
+        }
+        app.set_grid_open(true);
+        filter(&app);
+        settle();
+        app.invoke_select(39);
+        settle();
+        // Row 34 is whole on screen: choosing it moves nothing.
+        let was = app.get_grid_scroll();
+        assert!(was > 0.0);
+        app.invoke_select(34);
+        settle();
+        assert_eq!(app.get_grid_scroll(), was);
+        app.invoke_meta_key(key.into());
+        settle();
+        assert_eq!(state.borrow().views.shown.len(), 39, "key {key}");
+        assert_eq!(app.get_grid_scroll(), was, "key {key}: the grid jumped");
+        app.invoke_undo();
+        settle();
+        assert_eq!(state.borrow().views.shown.len(), 40, "key {key} undone");
+        assert_eq!(app.get_grid_scroll(), was, "key {key} undone: it jumped");
+    }
+}
+
 /// The last frames deleted from a sheet scrolled to its end: a row
 /// goes, the sheet comes back up to its new end and no further, and
 /// the frame before them is chosen, whole. A new list after that is

@@ -67,3 +67,7 @@ be gone. A version arriving from a read off the window's thread, and a
 stack healed after a rename on disk, hold both views the same way. S
 and the stack's menu commands act on the selected frame and still go
 to it.
+
+*2027-01-02 (PR 1358).* A rating, flag, or label that takes a frame out of
+the filter holds the grid and the filmstrip the same way a delete does:
+`tags_shown` now asks for the hold before the list is read again.

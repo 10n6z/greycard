@@ -205,12 +205,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       fork: either the warp is applied wrongly or the converter already
       straightened the samples (emails, 2026-12-27 and 2026-12-28);
       waits on the file
-- [ ] A DNG's forward matrices left unused while its ProfileHueSatMap is
-      not read, so an Adobe-converted DNG is not faded: the pair is
-      meant for the tables after it, and we apply the matrices without
-      them (issue 1229, 2026-12-30; read from the code, no sample yet);
-      the way picked is to read the map for these DNGs too, after PR
-      1245, not to drop the matrices
 - [ ] The Panasonic FZ1000 II under its North American name,
       DC-FZ1000M2: a second name for DC-FZ10002 in rawler's camera list,
       sent upstream (issue 1244)
@@ -231,6 +225,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A fetched lens database is read before it replaces the old one: a
       file that will not parse, or is over the size limit, keeps the old
       and says the fetch failed (issue 1343)
+- [ ] A Panasonic DC-S9 raw opens far too bright: rawler's white level
+      for it is 4095, right for a 12-bit file only, so a 14-bit one
+      would be about two stops over; waits on the reporter's raw, and
+      the fix goes upstream (issue 1357)
 
 ### Masks, fill, and models
 
@@ -604,6 +602,13 @@ Requests nobody has agreed to yet. A line here is not a promise.
       key that steps through them (issue 1286)
 - [ ] A chosen repair's size and feather changed by dragging on the
       picture, without the sliders (issue 1287)
+- [ ] A chosen repair's size and feather changed by dragging on the
+      picture, without the sliders (issue 1287)
+- [ ] A repair changed from one tool to another, a Fill to a Heal and
+      back, keeping its place and shape (issue 1287)
+- [ ] The film base and the frame's edges found on a scan without a
+      click or a crop, with Inverso's steps in issue 1362 as a reference
+      (issue 1362)
 
 ### Library, sidecars, culling, and search
 
@@ -856,9 +861,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The setting that has a rating key clear on a second press (§1140)
       covering the pick and reject keys too, over a selection only when
       every frame has that flag (issue 1188, 2026-12-30)
-- [ ] A Shuffle entry in the Sort menu: a random order that holds
-      through filters and restarts until Shuffle is picked again (issue
-      1241)
 - [ ] A stack made from a collection's view when the selected frames are
       in one folder; a stack across folders stays out (asked on Discord,
       2026-12-30; being built)
@@ -907,6 +909,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       a deleted folder and asks for a pass, and every pass ends in a
       reread on the window's thread (issue 1325, 2027-01-02; PR 1263
       covers it)
+- [ ] Presets, fitted looks, and camera profiles carried between
+      computers through an archive, as collections are (discussion 1348)
+- [ ] A color label on a collection or a folder, shown on its row
+      (discussion 862)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -1551,13 +1557,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A setting that lets a two-finger scroll pan the picture with a
       brush or a repair tool in hand, the size on a key and the scroll
       (issue 1284)
-- [ ] German glossary: add Belichtungsreihe and Harmonie, promised on PR
-      1210; Desqueeze stays Entzerren (c-s-1 says it is the usual term)
-- [ ] The scopes bar (PR 1162, reviewed 2027-01-01): turning Proof on
-      adds Gamut warning to its right so Proof jumps left under the
-      pointer, put Gamut warning left of Proof; the dashed circle's tip
-      is the one word Mask; keep Mask, not Selection, at its merge, a
-      test and the note included
+- [ ] The scopes bar (§1191): the dashed circle's tip is the one word
+      Mask; the owner's pick whether it says more
 - [ ] Favorites (PR 776, reviewed 2027-01-01): at its merge carry
       master's film format, one color, and split grain controls into the
       moved Film and Effects sections; dragging the histogram does
@@ -1567,6 +1568,14 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A dimmed section's hover (2027-01-01) shows on the title row, the
       switch, and the display curve row only, not on its dimmed sliders,
       and a text already up stays when the reason changes
+- [ ] The value of a setting moved by a held key shown in a small tip at
+      the pointer, beside the status line (Alan on PR 821, 2027-01-02)
+- [ ] The cropped size in pixels (PR 1095, reviewed 2027-01-02), ours to
+      add on the branch: a wrong size shows while the last picture is
+      still on screen under the new frame's crop (pass 0 while a develop
+      is held, with a test); a stored full-size crop shows Crop with the
+      same numbers while Desqueeze and the camera's framing are missed;
+      the live size also shows while a level or guide line is drawn
 
 ## Leftovers
 
@@ -1689,8 +1698,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       reading PR 1233, not seen, accepted for now by the owner
       (2026-12-30)
 - [ ] A DNG greycard merges or writes linear from Adobe-converted DNGs
-      keeps the forward matrices without the hue map, so once PR 1265 is
-      in it is the faded one (review of PR 1265, 2026-12-31); a Pixel 4a
+      keeps the forward matrices without the hue map, so it is the faded
+      one now (§1188, review of PR 1265, 2026-12-31); a Pixel 4a
       and a phone DNG with its own rendering off are still to be
       measured with the map on
 - [ ] A group's exposures settled together in camera match (PR 1176,
@@ -1932,10 +1941,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       enough bytes for its decoder now opens scrambled with no
       message, where an honest count used to refuse it; the decoder
       cannot tell either (2026-12-25)
-- [ ] The Panasonic refusal in 0.15.0 is not confirmed on a real
-      file: one reporter file's size, camera, and header tags would
-      settle whether the count or a cut copy was the cause (pixls,
-      2026-12-25)
 - [ ] The Nikon Z9's white level: rawler has 15520, Adobe 15892 (0.04
       stops); a blown Z9 frame's highest sample settles it, and the fix
       goes upstream (issue 148)
@@ -1998,6 +2003,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       Learned is already the denoiser's word and needs a translator
       context; a panic's text reaches the window; no lossy or linear
       Adobe DNG was tried
+- [ ] Aggressive hot pixel repair (§1190, PR 1361, reviewed 2027-01-02): on a
+      star field some of the added sites may be stars (30 added, 5 in
+      the dark frame on one test); the Aggressive hover text does not
+      name midtone dots or the risk to small colored lights
 
 ### Masks, fill, and models
 
@@ -2312,6 +2321,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       library pictures than in the export; nothing stops the work
       between faces, so ten faces on a CPU hold the worker over a
       minute; every test uses a stand-in model
+- [ ] Reading the panel never changes a value no one moved: a Depth
+      mask's fade past 50 from a preset or sidecar is cut to 50 by
+      `read_range` at any other move (Curvature already writes only when
+      moved); and a slider holding a value past its end shows the real
+      number, Alan first (issue 1347)
 
 ### Develop tools and film
 
@@ -2559,11 +2573,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       steps when a dropper is put down; undo is tested only after a
       preset
 - [ ] A negative's tone range key (negative-range-1, reviewed
-      2027-01-01): `FILM_LIGHT` is missing from `keys_made_under` in
-      greycard-edit-io and from its test's list, so a later raise of it
-      alone leaves old keys in the index (PR 1344 adds it); the render
-      gate has no case with a Negative, so it cannot see a change like
-      PR 1207 move pixels
+      2027-01-01): the render gate has no case with a Negative, so it
+      cannot see a change like PR 1207 move pixels
+- [ ] Black and white negative keeps the scan's color: the three
+      channels share their base and points but are converted each on its
+      own, so a tinted base tints the picture; make one grey channel
+      first (issue 1362)
 
 ### Library, sidecars, culling, and search
 
@@ -3064,6 +3079,24 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] With two archives and one away, the cloud can say "All on" the one
       that answered, with no dot; and an archive that answers other
       looks but not the count's is counted again at each answer (§1178)
+- [ ] The grid holds still when a tagged frame leaves the filter (PR
+      1358, reviewed 2027-01-02): with a typed filter the index answers,
+      the grid still jumps through `refilter`; and `tags_shown` lacks
+      the new-list guard `hold_views` has
+- [ ] Shuffle sort (§1189, PR 1355, reviewed 2027-01-02): `Order::compare`
+      hashes both paths at every comparison, which may show on very
+      large folders
+- [ ] Ratings written into JPEGs and TIFFs (PR 891, reviewed
+      2027-01-02): opening or starting Back up still holds the window
+      until the whole queue of rating writes is done, as long as it
+      keeps moving; the 2 s there is a stall limit, not a total
+- [ ] A turn owed from another program's XMP and a frame's versions (PR
+      1088, reviewed 2027-01-02): `migrate_frame` can make the
+      original's owed turn under the panel while a version of it is
+      open, so Auto over a selection skips that version as changed since
+      (on master too); and when the other program changed a mark as
+      well, the held turn is later made on the original alone and the
+      version stays as it was
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -3118,9 +3151,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       ledger's seam where its hard rejection meets the soft one at the
       reference's clip edge; the budget's row boundary on a mover; the
       4σ test against the demosaic's correlated chroma noise
-- [ ] A merge does not see a hard link to one of its frames: its check
-      compares paths, where develop's also compares the files on Linux
-      and macOS (PR 1036)
 - [ ] A huge panorama is not checked against memory before it is opened
       or exported, only at the merge (§1108)
 - [ ] A panorama refused for memory does not say that turning off the
@@ -3162,6 +3192,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       ms after a selection change the menu bar can show the old count
 - [ ] The merges' own Lanczos warps may leave dark dots beside stars, as
       the lens step did; not looked at (PR 1203)
+- [ ] The panorama's cylinder from the plane of the sweep (PR 1365,
+      reviewed 2027-01-02): the plane is judged in the reference frame's
+      axes, so a four-row telephoto grid 105 to 116 degrees wide with
+      `--reference` at an end gets the wrong cylinder (command line
+      only); judge it in the middle frame's axes, with a test; the note
+      should say a cylinder past 120 degrees across is always refused
 
 ### Export and interop with other apps
 
@@ -3302,10 +3338,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Export presets checked together (PR 908, reviewed 2026-12-31):
       where two would write the same file, a later one set to Skip
       writes nothing and says nothing
-- [ ] Fast lossless JPEG XL (PR 1115, reviewed 2027-01-01): no test goes
-      over 2,048 px a side, where the file layout changes, nor one of
-      hard 0 and 65,535 pixels; comments and the note cite jixel 0.5.17
-      or 0.6.0 where the pin is 0.6.1; memory at 102 MP unmeasured
+- [ ] Fast lossless JPEG XL (PR 1115, reviewed 2027-01-01): comments
+      and the note cite jixel 0.5.17 or 0.6.0 where the pin is 0.6.1;
+      memory at 102 MP unmeasured
 
 ### Speed and memory
 
@@ -3643,8 +3678,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       hot pixel threshold
 - [ ] `history` and `redo` made crate-private, as the other state
       fields are (§734)
-- [ ] The suite in French (`GREYCARD_TEST_LANG=fr`) still fails 386
-      tests, none a lookup: 378 assert on English words (status lines,
+- [ ] The suite in French (`GREYCARD_TEST_LANG=fr`) still fails about
+      618 tests (issue 1321; PR 1349 took the merge tests), none a lookup: 378 assert on English words (status lines,
       notes, labels) and want data compared instead; five measure a
       layout against English word widths
 - [ ] A `with_translation_domain` setter in slint-build, patched on
@@ -3843,7 +3878,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The test `a_relative_folder_is_asked_as_an_absolute_one` fails in
       a checkout whose path has a space: its mount table needs the space
       escaped (a read of PR 1063)
-- [ ] The uniform layout tests in ca.rs, lens.rs, amaze.rs, xtrans.rs,
+- [ ] The uniform layout tests in lens.rs, amaze.rs, xtrans.rs,
       xtrans_blend.rs, and film_frame.rs use the shared helper
       wgsl_layout::assert_laid_out, which PR 1073 brought (PRs 1084 and
       1085)
