@@ -8011,10 +8011,9 @@ export component App inherits Window {
                                     display-curve <=> root.display-curve;
                                     show-display-curve: root.target == 0 && root.raw-input;
                                     display-curve-inert: (root.camera-tone-curve && root.camera-profile-has-curve) || root.film-acting;
+                                    // The display curve's hover while dimmed
                                     display-curve-why: root.film-acting
-                                        // Display curve's hover while dimmed; FILM is the section that is on
                                         ? @tr("FILM sets the display curve while it is on")
-                                        // Display curve's hover while dimmed; Profile tone curve is the switch under the camera profiles
                                         : @tr("Profile tone curve takes its place while it is on");
                                     collapsed-light <=> root.collapsed-light;
                                     opened-alone => { root.alone-with-masks(); }
@@ -8809,7 +8808,7 @@ export component App inherits Window {
                                     superseded: root.film-acting && (round(root.film-grain * 100) > 0
                                         || (root.film-grain-split && !root.film-one-color
                                             && round(root.film-grain-chroma * 100) > 0));
-                                    // GRAIN's hover while dimmed; "there" is the FILM section, where the grain is one slider or two
+                                    // GRAIN's hover while dimmed; there means the FILM section
                                     superseded-why: @tr("FILM's own grain is used instead. Set it to 0% there to use this one.");
                                     grain-enabled <=> root.grain-enabled;
                                     collapsed-grain <=> root.collapsed-grain;
@@ -8846,7 +8845,7 @@ export component App inherits Window {
                                     reorder-ended(commit) => { return effects-stack.end(commit); }
                                     // The film's own halation stands in for it.
                                     superseded: root.film-acting && round(root.film-halation * 100) > 0;
-                                    // HALATION's hover while dimmed; "there" is the FILM section
+                                    // HALATION's hover while dimmed; there means the FILM section
                                     superseded-why: @tr("FILM's own halation is used instead. Set it to 0% there to use this one.");
                                     one-of-panel: !root.grid-open;
                                     has-reset: true;

@@ -778,6 +778,32 @@ msgstr ""
 "내보내기 대기 중이라 내보낼 모습으로 표시합니다. 편집은 해당 폴더에서 하십시"
 "오."
 
+#. LOOK's hover while dimmed; FILM is the section that is on
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "an export is running; rename the look when it is done"
+msgid "FILM sets the look while it is on"
+msgstr "내보내기가 실행 중입니다. 완료된 후 룩 이름을 바꾸십시오"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "FILM sets the display curve while it is on"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Profile tone curve takes its place while it is on"
+msgstr ""
+
+#. GRAIN's hover while dimmed; there means the FILM section
+#: crates/greycard-slint/ui/app.slint
+msgid "FILM's own grain is used instead. Set it to 0% there to use this one."
+msgstr ""
+
+#. HALATION's hover while dimmed; there means the FILM section
+#: crates/greycard-slint/ui/app.slint
+msgid ""
+"FILM's own halation is used instead. Set it to 0% there to use this one."
+msgstr ""
+
 # draft
 #: crates/greycard-slint/ui/app.slint
 msgid "DEVELOP"
@@ -1176,6 +1202,11 @@ msgstr "중립"
 msgid "WHITE BALANCE"
 msgstr "화이트 밸런스"
 
+#. WHITE BALANCE's hover while dimmed, on a monochrome camera's raw
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Has no effect: this camera records no color"
+msgstr ""
+
 #. Perspective section: set the perspective from the picture's own lines
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Auto"
@@ -1243,6 +1274,11 @@ msgstr "채도"
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "COLOR MIXER"
 msgstr "색상 혼합"
+
+#. COLOR MIXER's hover while dimmed
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Has no effect while BLACK & WHITE is on"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Color"
@@ -6599,6 +6635,15 @@ msgid ""
 msgstr ""
 "{label}에서 제외한 사진 삭제 중: {total}장 중 {done}장; 이 사진을 마치고 중지"
 "합니다"
+
+#. Library's toolbar, the cloud button's hover: the
+#. open folder was never backed up, and no archive
+#. answers to count its frames
+#: crates/greycard-ui/src/panel/archive.rs
+#, fuzzy
+#| msgid ", {} backed up"
+msgid "Not backed up yet"
+msgstr ", {}장 백업"
 
 #: crates/greycard-ui/src/panel/archive.rs
 msgid "Back up..."
@@ -13043,16 +13088,16 @@ msgctxt "sort order"
 msgid "Focus"
 msgstr "초점"
 
-#: crates/greycard-ui/src/sync.rs
-msgid "{n} edit waiting for {name}"
-msgid_plural "{n} edits waiting for {name}"
-msgstr[0] "{name}을(를) 기다리는 편집 {n}건"
-
 # draft
 #: crates/greycard-ui/src/sync.rs
 msgid "; {n} cannot tell which copy is its own"
 msgid_plural "; {n} cannot tell which copy are their own"
 msgstr[0] "; {n}건은 어느 사본이 자신의 것인지 알 수 없습니다"
+
+#: crates/greycard-ui/src/sync.rs
+msgid "{n} edit waiting for {name}"
+msgid_plural "{n} edits waiting for {name}"
+msgstr[0] "{name}을(를) 기다리는 편집 {n}건"
 
 #: crates/greycard-ui/src/sync.rs
 msgid "its root"

@@ -4038,3 +4038,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       greycard-gpu's local_contrast failed once on Ubuntu CI on a pull
       request that touches nothing there (PR 1170, 2026-12-31); not
       reproduced
+- [ ] scripts/translations.sh fails in msgcat when a translator comment
+      before an @tr in a .slint file is long enough to wrap, or sits
+      inside a ternary: the extracted .pot loses the comment marker on
+      the wrapped line; found landing §1178's strings, worked around by
+      short comments
