@@ -231,6 +231,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A fetched lens database is read before it replaces the old one: a
       file that will not parse, or is over the size limit, keeps the old
       and says the fetch failed (issue 1343)
+- [ ] A Panasonic DC-S9 raw opens far too bright: rawler's white level
+      for it is 4095, right for a 12-bit file only, so a 14-bit one
+      would be about two stops over; waits on the reporter's raw, and
+      the fix goes upstream (issue 1357)
 
 ### Masks, fill, and models
 
@@ -604,6 +608,13 @@ Requests nobody has agreed to yet. A line here is not a promise.
       key that steps through them (issue 1286)
 - [ ] A chosen repair's size and feather changed by dragging on the
       picture, without the sliders (issue 1287)
+- [ ] A chosen repair's size and feather changed by dragging on the
+      picture, without the sliders (issue 1287)
+- [ ] A repair changed from one tool to another, a Fill to a Heal and
+      back, keeping its place and shape (issue 1287)
+- [ ] The film base and the frame's edges found on a scan without a
+      click or a crop, with Inverso's steps in issue 1362 as a reference
+      (issue 1362)
 
 ### Library, sidecars, culling, and search
 
@@ -907,6 +918,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       a deleted folder and asks for a pass, and every pass ends in a
       reread on the window's thread (issue 1325, 2027-01-02; PR 1263
       covers it)
+- [ ] Presets, fitted looks, and camera profiles carried between
+      computers through an archive, as collections are (discussion 1348)
+- [ ] A color label on a collection or a folder, shown on its row
+      (discussion 862)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -1998,6 +2013,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       Learned is already the denoiser's word and needs a translator
       context; a panic's text reaches the window; no lossy or linear
       Adobe DNG was tried
+- [ ] Aggressive hot pixel repair (PR 1361, reviewed 2027-01-02): on a
+      star field some of the added sites may be stars (30 added, 5 in
+      the dark frame on one test); the Aggressive hover text does not
+      name midtone dots or the risk to small colored lights
 
 ### Masks, fill, and models
 
@@ -2312,6 +2331,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       library pictures than in the export; nothing stops the work
       between faces, so ten faces on a CPU hold the worker over a
       minute; every test uses a stand-in model
+- [ ] Reading the panel never changes a value no one moved: a Depth
+      mask's fade past 50 from a preset or sidecar is cut to 50 by
+      `read_range` at any other move (Curvature already writes only when
+      moved); and a slider holding a value past its end shows the real
+      number, Alan first (issue 1347)
 
 ### Develop tools and film
 
@@ -2561,6 +2585,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A negative's tone range key (negative-range-1, reviewed
       2027-01-01): the render gate has no case with a Negative, so it
       cannot see a change like PR 1207 move pixels
+- [ ] Black and white negative keeps the scan's color: the three
+      channels share their base and points but are converted each on its
+      own, so a tinted base tints the picture; make one grey channel
+      first (issue 1362)
 
 ### Library, sidecars, culling, and search
 
@@ -3061,6 +3089,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] With two archives and one away, the cloud can say "All on" the one
       that answered, with no dot; and an archive that answers other
       looks but not the count's is counted again at each answer (§1178)
+- [ ] The grid holds still when a tagged frame leaves the filter (PR
+      1358, reviewed 2027-01-02): with a typed filter the index answers,
+      the grid still jumps through `refilter`; and `tags_shown` lacks
+      the new-list guard `hold_views` has
+- [ ] Shuffle sort (PR 1355, reviewed 2027-01-02): `Order::compare`
+      hashes both paths at every comparison, which may show on very
+      large folders
 
 ### Merge: HDR, panorama, and focus stacks
 
