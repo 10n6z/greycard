@@ -800,6 +800,50 @@ mod tests {
         crate::testing::remove_scratch(state, &dir);
     }
 
+    /// Whether the first frame, read from the disk now as the window
+    /// reads it again, is told as our own save left it without its edits
+    /// compared (`Sidecar::still_as_known`).
+    fn as_our_save_left_it(state: &Rc<Shared>, frame: &Path) -> bool {
+        let st = state.borrow();
+        let held = rows::from_disk(frame, st.window.sidecars(), &st.window.fresh());
+        assert!(held.trouble.is_none());
+        st.sidecars[0].still_as_known(&held.sidecar)
+    }
+
+    /// The window's own save is passed over by its file and the XMP's
+    /// mark: one that wrote both files, and one of the `.gcd` alone.
+    #[test]
+    fn the_windows_own_save_is_told_without_comparing_its_edits() {
+        let (app, state, files, dir) = two_held("beside-skipped");
+        assert!(as_our_save_left_it(&state, &files[0]), "both files");
+        {
+            let mut st = state.borrow_mut();
+            let mut edit = st.sidecars[0].current().clone();
+            edit.light.exposure = 0.75;
+            st.sidecars[0].record(edit);
+            crate::sidecars::save_file(&mut st, 0);
+            assert!(crate::panel::saves::finish(&mut st, None));
+        }
+        assert!(as_our_save_left_it(&state, &files[0]), "the .gcd alone");
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[0]));
+        assert_eq!(land_rereads_taking(&state, &app), (1, 0));
+        crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// Another program's rating after our own save: the `.gcd` is still
+    /// the file our save left, and the XMP is not, so the frame is not
+    /// passed over and the rating is taken.
+    #[test]
+    fn a_rating_elsewhere_after_our_own_save_is_not_passed_over() {
+        let (app, state, files, dir) = two_held("beside-not-skipped");
+        rated_elsewhere(&files[0], 5);
+        assert!(!as_our_save_left_it(&state, &files[0]));
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[0]));
+        assert_eq!(land_rereads_taking(&state, &app), (1, 1));
+        assert_eq!(state.borrow().sidecars[0].meta.rating, 5);
+        crate::testing::remove_scratch(state, &dir);
+    }
+
     /// Both sides changed: a frame whose edit waits to be saved (its
     /// save failed) when another program rates it keeps the edit and is
     /// not read; it is marked changed on disk. Once its save is in,

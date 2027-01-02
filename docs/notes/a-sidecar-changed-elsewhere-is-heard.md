@@ -34,8 +34,10 @@ event then finds the row current. So a save's own row also names the
 sidecars it found changed, as a pass does, and the window reads those
 frames again. For our own save that read finds what the window holds and
 takes nothing. The cost is one sidecar read off the window's thread per
-save, and one comparison of it with the window's on the window's thread;
-the log says it at debug.
+save. On the window's thread, a frame still as our save left it (the
+same `.gcd` by its stat and its bytes' hash, the same XMP mark, and the
+same meta and turn) is passed over with its edits not compared. Any
+other is compared whole, both copies as JSON. The log says it at debug.
 
 A row whose sidecar hash moved is reported in the pass's
 `sidecars_changed`, the same for a folder pass, a tree pass, the

@@ -1015,13 +1015,15 @@ fn reread_landed(
             }
         }
         // The disk as the window holds it: the window's own save, or a
-        // write that changed nothing.
+        // write that changed nothing. Our own save is told by its file
+        // and the XMP's mark first: every save of ours comes here, and
+        // the two as JSON for each frame of a big paste would hold the
+        // window.
         if reread.changed_only
             && held.trouble.is_none()
-            && st
-                .sidecars
-                .get(file)
-                .is_some_and(|s| s.to_json() == held.sidecar.to_json())
+            && st.sidecars.get(file).is_some_and(|s| {
+                s.still_as_known(&held.sidecar) || s.to_json() == held.sidecar.to_json()
+            })
         {
             same += 1;
             continue;
