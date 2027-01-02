@@ -1069,6 +1069,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       out (camera and lens, exposure, date, location, serial numbers,
       creator and copyright, title and keywords), kept in the export
       preset; covers the location alone (discussion 1236)
+- [ ] `greycard info` prints the body serial a defect map must name:
+      nothing in greycard shows it today, so a user writing a map needs
+      another tool (PR 1337, 2027-01-02)
 
 ### Speed and memory
 
