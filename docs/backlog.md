@@ -861,9 +861,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The setting that has a rating key clear on a second press (§1140)
       covering the pick and reject keys too, over a selection only when
       every frame has that flag (issue 1188, 2026-12-30)
-- [ ] A Shuffle entry in the Sort menu: a random order that holds
-      through filters and restarts until Shuffle is picked again (issue
-      1241)
 - [ ] A stack made from a collection's view when the selected frames are
       in one folder; a stack across folders stays out (asked on Discord,
       2026-12-30; being built)
@@ -1560,11 +1557,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A setting that lets a two-finger scroll pan the picture with a
       brush or a repair tool in hand, the size on a key and the scroll
       (issue 1284)
-- [ ] The scopes bar (PR 1162, reviewed 2027-01-01): turning Proof on
-      adds Gamut warning to its right so Proof jumps left under the
-      pointer, put Gamut warning left of Proof; the dashed circle's tip
-      is the one word Mask; keep Mask, not Selection, at its merge, a
-      test and the note included
+- [ ] The scopes bar (§1191): the dashed circle's tip is the one word
+      Mask; the owner's pick whether it says more
 - [ ] Favorites (PR 776, reviewed 2027-01-01): at its merge carry
       master's film format, one color, and split grain controls into the
       moved Film and Effects sections; dragging the histogram does
@@ -2013,7 +2007,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       Learned is already the denoiser's word and needs a translator
       context; a panic's text reaches the window; no lossy or linear
       Adobe DNG was tried
-- [ ] Aggressive hot pixel repair (PR 1361, reviewed 2027-01-02): on a
+- [ ] Aggressive hot pixel repair (§1190, PR 1361, reviewed 2027-01-02): on a
       star field some of the added sites may be stars (30 added, 5 in
       the dark frame on one test); the Aggressive hover text does not
       name midtone dots or the risk to small colored lights
@@ -3093,7 +3087,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       1358, reviewed 2027-01-02): with a typed filter the index answers,
       the grid still jumps through `refilter`; and `tags_shown` lacks
       the new-list guard `hold_views` has
-- [ ] Shuffle sort (PR 1355, reviewed 2027-01-02): `Order::compare`
+- [ ] Shuffle sort (§1189, PR 1355, reviewed 2027-01-02): `Order::compare`
       hashes both paths at every comparison, which may show on very
       large folders
 - [ ] Ratings written into JPEGs and TIFFs (PR 891, reviewed
@@ -3688,8 +3682,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       hot pixel threshold
 - [ ] `history` and `redo` made crate-private, as the other state
       fields are (§734)
-- [ ] The suite in French (`GREYCARD_TEST_LANG=fr`) still fails 386
-      tests, none a lookup: 378 assert on English words (status lines,
+- [ ] The suite in French (`GREYCARD_TEST_LANG=fr`) still fails about
+      618 tests (issue 1321; PR 1349 took the merge tests), none a lookup: 378 assert on English words (status lines,
       notes, labels) and want data compared instead; five measure a
       layout against English word widths
 - [ ] A `with_translation_domain` setter in slint-build, patched on

@@ -108,6 +108,7 @@ msgstr "暂不"
 msgid "Download all"
 msgstr "全部下载"
 
+#. Frame menu: over a list of apps
 #: crates/greycard-slint/ui/app.slint
 msgid "Edit in"
 msgstr "用以下应用编辑"
@@ -2647,6 +2648,23 @@ msgid_plural "Export {n} frames..."
 msgstr[0] "导出 {n} 张照片..."
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+#| msgid "Export {n} frame..."
+#| msgid_plural "Export {n} frames..."
+msgid "Edit {n} frame in..."
+msgid_plural "Edit {n} frames in..."
+msgstr[0] "导出 {n} 张照片..."
+
+#. Frame menu: over a list of apps
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+#| msgid "Add {n} frame"
+#| msgid_plural "Add {n} frames"
+msgid "Edit {n} frame in"
+msgid_plural "Edit {n} frames in"
+msgstr[0] "添加 {n} 张照片"
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "All apps..."
 msgstr "所有应用..."
 
@@ -3854,6 +3872,11 @@ msgstr "示波器"
 msgid "Mask"
 msgstr "蒙版"
 
+#. with its key after it.
+#: crates/greycard-slint/ui/panel/scopes.slint
+msgid "Soft proof on (S turns it off)"
+msgstr "软打样已开启（按 S 关闭）"
+
 #. Keys: the binding's field while it listens
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Press a key"
@@ -4554,10 +4577,6 @@ msgstr "将此照片固定在左侧"
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Could not render the edit"
 msgstr "无法渲染编辑结果"
-
-#: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Soft proof on (S turns it off)"
-msgstr "软打样已开启（按 S 关闭）"
 
 #. Compare view: on the photo pinned on the left
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -5893,6 +5912,11 @@ msgstr "画笔羽化，减少和增加"
 #: crates/greycard-ui/src/keys.rs
 msgid "Brush opacity, less and more"
 msgstr "画笔不透明度，降低和提高"
+
+#. Keys sheet: Alt held while painting a mask with the brush
+#: crates/greycard-ui/src/keys.rs
+msgid "Erase with the mask brush"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "In Develop, black and white on and off"
@@ -9987,6 +10011,7 @@ msgstr "请选择两张或更多照片进行合并"
 
 #. Jobs list: a merge, by how many frames and what it makes
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "Merge {n} frame to HDR"
 msgid_plural "Merge {n} frames to HDR"
 msgstr[0] "将 {n} 张照片合并到 HDR"
@@ -10034,16 +10059,19 @@ msgid "not merged: {why}"
 msgstr "未合并：{why}"
 
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "no learned denoise on this graphics card"
 msgstr "此显卡不支持 AI 降噪"
 
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "merged {n} frame into {name}"
 msgid_plural "merged {n} frames into {name}"
 msgstr[0] "已将 {n} 张照片合并为 {name}"
 
 #. The finished line, then why the learned denoise did not run.
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "{line}; {why}"
 msgstr "{line}；{why}"
 
@@ -12049,6 +12077,10 @@ msgid "focus"
 msgstr "对焦"
 
 #: crates/greycard-ui/src/sort.rs
+msgid "shuffle"
+msgstr ""
+
+#: crates/greycard-ui/src/sort.rs
 msgid "oldest first"
 msgstr "最早的在前"
 
@@ -12078,6 +12110,11 @@ msgstr "编辑日期"
 msgctxt "sort order"
 msgid "Focus"
 msgstr "对焦"
+
+#. Sort menu: a random order, another each time it is picked
+#: crates/greycard-ui/src/sort.rs
+msgid "Shuffle"
+msgstr ""
 
 #: crates/greycard-ui/src/sync.rs
 msgid "; {n} cannot tell which copy is its own"

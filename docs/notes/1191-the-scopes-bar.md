@@ -1,4 +1,4 @@
-# The scopes bar
+# §1191. The scopes bar (2027-01-02)
 
 Part of [discussion 303](https://github.com/jessolmstead/greycard/discussions/303).
 The row under the scopes held four scope choices and Mask. The

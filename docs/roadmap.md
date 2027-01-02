@@ -614,10 +614,10 @@ What we mean to build, in no order within a theme.
       elsewhere, and the queued frames marked in the strip and the
       grid; the Folder row, the list, removal, Export the queue, and
       Clear landed (§409, §416, §430)
-- [ ] Edit in with a set of frames, for an outside focus stacker
-      (Helicon Focus, Shine Stacker), and its result back beside them
-      as a merge's DNG is; also for a panorama tool or a keywording
-      script (asked by a tester, issue 1056)
+- [ ] Edit in's result back beside its frames, as a merge's DNG is,
+      for an outside focus stacker (Helicon Focus, Shine Stacker), a
+      panorama tool, or a keywording script (issue 1056; the set of
+      frames goes out since §1192)
 - [ ] Edit in on the picture itself, for a TIFF, PSD, JPEG, or PNG:
       a second entry an app, chosen at each send and never a
       setting, that hands over the file and no copy, so layers stay

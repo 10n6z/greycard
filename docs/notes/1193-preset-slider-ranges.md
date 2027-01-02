@@ -1,4 +1,4 @@
-# Shipped presets within the sliders' ranges
+# §1193. Shipped presets within the sliders' ranges (2027-01-02)
 
 A preset file is read as written, so it can hold a value no slider
 sets. Four shipped presets did. The Bloom radius of Backlit Flare and

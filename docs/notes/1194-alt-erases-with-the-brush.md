@@ -1,4 +1,4 @@
-# Alt erases with the brush
+# §1194. Alt erases with the brush (2027-01-02)
 
 Cleaning up a painted edge meant going to the brush row for **Erase**, then back to **Add**, for every slip. Holding **Alt** (Option on a Mac) as a stroke starts makes that stroke an Erase. The row is left alone, so letting go is enough to paint again.
 

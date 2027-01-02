@@ -1,4 +1,4 @@
-# Edit in takes the selection
+# §1192. Edit in takes the selection (2027-01-02)
 
 2026-12-30, issue 851, and the backlog's "Edit in with a set of frames".
 Edit in handed over the frame right-clicked and no other. It now takes

@@ -1,4 +1,4 @@
-# Lone hot pixels on a lit background
+# §1190. Lone hot pixels on a lit background (2027-01-02)
 
 The Aggressive hot pixel repair (§924) asked every site to stand three
 times its brightest same-color neighbor, as Normal does. A defect adds

@@ -111,6 +111,7 @@ msgstr "Nie teraz"
 msgid "Download all"
 msgstr "Pobierz wszystkie"
 
+#. Frame menu: over a list of apps
 #: crates/greycard-slint/ui/app.slint
 msgid "Edit in"
 msgstr "Edytuj w"
@@ -2896,6 +2897,27 @@ msgstr[1] "Eksportuj {n} zdjęcia..."
 msgstr[2] "Eksportuj {n} zdjęć..."
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+#| msgid "Export {n} frame..."
+#| msgid_plural "Export {n} frames..."
+msgid "Edit {n} frame in..."
+msgid_plural "Edit {n} frames in..."
+msgstr[0] "Eksportuj {n} zdjęcie..."
+msgstr[1] "Eksportuj {n} zdjęcia..."
+msgstr[2] "Eksportuj {n} zdjęć..."
+
+#. Frame menu: over a list of apps
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+#| msgid "Add {n} frame"
+#| msgid_plural "Add {n} frames"
+msgid "Edit {n} frame in"
+msgid_plural "Edit {n} frames in"
+msgstr[0] "Dodaj {n} zdjęcie"
+msgstr[1] "Dodaj {n} zdjęcia"
+msgstr[2] "Dodaj {n} zdjęć"
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "All apps..."
 msgstr "Wszystkie aplikacje..."
 
@@ -4227,6 +4249,11 @@ msgstr "Wykres"
 msgid "Mask"
 msgstr "Maska"
 
+#. with its key after it.
+#: crates/greycard-slint/ui/panel/scopes.slint
+msgid "Soft proof on (S turns it off)"
+msgstr "Próba kolorów włączona (S wyłącza)"
+
 #. Keys: the binding's field while it listens
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Press a key"
@@ -5011,10 +5038,6 @@ msgstr "Przypnij to zdjęcie po lewej"
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Could not render the edit"
 msgstr "Nie udało się wyrenderować edycji"
-
-#: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Soft proof on (S turns it off)"
-msgstr "Próba kolorów włączona (S wyłącza)"
 
 # draft
 #. Compare view: on the photo pinned on the left
@@ -6546,6 +6569,11 @@ msgstr "Wtapianie pędzla, mniej i więcej"
 #: crates/greycard-ui/src/keys.rs
 msgid "Brush opacity, less and more"
 msgstr "Krycie pędzla, mniej i więcej"
+
+#. Keys sheet: Alt held while painting a mask with the brush
+#: crates/greycard-ui/src/keys.rs
+msgid "Erase with the mask brush"
+msgstr ""
 
 # draft
 #: crates/greycard-ui/src/keys.rs
@@ -11505,6 +11533,7 @@ msgstr "zaznacz co najmniej dwa zdjęcia do scalenia"
 # draft
 #. Jobs list: a merge, by how many frames and what it makes
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "Merge {n} frame to HDR"
 msgid_plural "Merge {n} frames to HDR"
 msgstr[0] "Scalanie {n} zdjęcia do HDR"
@@ -11563,10 +11592,12 @@ msgid "not merged: {why}"
 msgstr "nie scalono: {why}"
 
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "no learned denoise on this graphics card"
 msgstr "brak wyuczonego odszumiania na tej karcie graficznej"
 
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "merged {n} frame into {name}"
 msgid_plural "merged {n} frames into {name}"
 msgstr[0] "scalono {n} zdjęcie w {name}"
@@ -11575,6 +11606,7 @@ msgstr[2] "scalono {n} zdjęć w {name}"
 
 #. The finished line, then why the learned denoise did not run.
 #: crates/greycard-ui/src/panel/merge.rs
+#: crates/greycard-ui/src/panel/merge/tests.rs
 msgid "{line}; {why}"
 msgstr "{line}; {why}"
 
@@ -13968,6 +14000,10 @@ msgid "focus"
 msgstr "ostrość"
 
 #: crates/greycard-ui/src/sort.rs
+msgid "shuffle"
+msgstr ""
+
+#: crates/greycard-ui/src/sort.rs
 msgid "oldest first"
 msgstr "najstarsze najpierw"
 
@@ -13998,6 +14034,11 @@ msgstr "Data edycji"
 msgctxt "sort order"
 msgid "Focus"
 msgstr "Ostrość"
+
+#. Sort menu: a random order, another each time it is picked
+#: crates/greycard-ui/src/sort.rs
+msgid "Shuffle"
+msgstr ""
 
 # draft
 #: crates/greycard-ui/src/sync.rs
