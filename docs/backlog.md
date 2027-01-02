@@ -1941,10 +1941,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       enough bytes for its decoder now opens scrambled with no
       message, where an honest count used to refuse it; the decoder
       cannot tell either (2026-12-25)
-- [ ] The Panasonic refusal in 0.15.0 is not confirmed on a real
-      file: one reporter file's size, camera, and header tags would
-      settle whether the count or a cut copy was the cause (pixls,
-      2026-12-25)
 - [ ] The Nikon Z9's white level: rawler has 15520, Adobe 15892 (0.04
       stops); a blown Z9 frame's highest sample settles it, and the fix
       goes upstream (issue 148)
