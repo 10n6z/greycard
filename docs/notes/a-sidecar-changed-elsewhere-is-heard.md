@@ -66,7 +66,8 @@ save then takes in what the other program wrote: field by field for the
 XMP (§1038), joined or kept beside for another editor's `.gcd` (§233).
 Once nothing waits, the frame is read again: after the save's row is in,
 after the next background pass, or after the last button or touch is let
-go or the window loses the focus. If both sides changed one field, ours
+go. Losing the focus asks for no read: a stroke or a drag goes on past
+it, and its own release asks. If both sides changed one field, ours
 stands, as §1038 has it. There is no offer to load the other program's
 version instead; that waits on a decision. A `.gcd` the window read or
 wrote that is deleted, or that no longer reads, is not taken as an empty
