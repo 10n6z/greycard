@@ -1,4 +1,4 @@
-# Apply white balance in pairs on Bayer rows
+# §1186. Apply white balance in pairs on Bayer rows (2027-01-02)
 
 The Bayer check in `rcd::is_bayer` gives the repetition we need.
 Look up the four gains in the pattern as shifted by the sensor crop.

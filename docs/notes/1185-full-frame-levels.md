@@ -1,4 +1,4 @@
-# Keep the levels buffer for a full sensor crop
+# §1185. Keep the levels buffer for a full sensor crop (2027-01-02)
 
 Preparation normalizes the whole sensor so that black and white
 patterns stay in sensor coordinates. When the decoder selects that

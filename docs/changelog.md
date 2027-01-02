@@ -9,6 +9,7 @@ design note behind it.
 
 - The keys for each rating and each color label can be changed in Settings > Keys; the digits stay the defaults. Thanks to @cyberspeck (PR 1254, [§1175](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1175-rebindable-rating-and-label-keys.md))!
 - The Masks tab lists each mask's shapes under it, with row menus, renaming in place, and **Show overlay**. Thanks to @alanqchen (PR 1105, [§1159](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1159-the-masks-list-holds-each-masks-shapes.md))!
+- A shape's menu can convert it between add and subtract, duplicate, copy, paste, and move it, and shape rows drag to reorder. Thanks to @alanqchen (PR 1248, [§1159](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1159-the-masks-list-holds-each-masks-shapes.md))!
 - Settings, presets, collections, stacks, and the export queue are written whole and synced, so a crash or a full disk leaves the old file ([§1141](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1141-settings-files-written-whole.md)).
 - A setting under Settings > Library has a rating key clear the rating when pressed again, as the label keys do; it starts off (issue 1188, [§1140](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1140-rating-key-clears.md)).
 - A preset can be renamed from its menu, and saving under a name already in use asks before replacing it (issue 811, [§1138](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1138-rename-a-preset.md)).
@@ -120,6 +121,7 @@ design note behind it.
 - The default demosaic is quicker on the CPU, with the same picture to the bit. Thanks to @AngelaDMerkel (PR 1309, [§1181](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1181-fixed-vng4-on-the-cpu.md))!
 - A dropper left in hand is put down when FILM or NEGATIVE changes under it, so the change shows at once (issue 1310).
 - A DNG's lens distortion correction is quicker when its higher terms are zero, with the same picture. Thanks to @AngelaDMerkel (PR 1342, [§1183](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1183-short-dng-warp.md))!
+- Capture sharpening, white balance on Bayer raws, and opening a raw with no masked border are quicker on the CPU, with the same picture. Thanks to @AngelaDMerkel (PRs 1335, 1338, and 1341; [§1184](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1184-capture-clip-mask.md), [§1185](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1185-full-frame-levels.md), [§1186](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1186-bayer-gain-pairs.md))!
 
 ### Library
 

@@ -3296,10 +3296,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Export presets checked together (PR 908, reviewed 2026-12-31):
       where two would write the same file, a later one set to Skip
       writes nothing and says nothing
-- [ ] Fast lossless JPEG XL (PR 1115, reviewed 2027-01-01): no test goes
-      over 2,048 px a side, where the file layout changes, nor one of
-      hard 0 and 65,535 pixels; comments and the note cite jixel 0.5.17
-      or 0.6.0 where the pin is 0.6.1; memory at 102 MP unmeasured
+- [ ] Fast lossless JPEG XL (PR 1115, reviewed 2027-01-01): comments
+      and the note cite jixel 0.5.17 or 0.6.0 where the pin is 0.6.1;
+      memory at 102 MP unmeasured
 
 ### Speed and memory
 

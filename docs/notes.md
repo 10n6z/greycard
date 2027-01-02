@@ -1195,3 +1195,6 @@ in its section; the roadmap and the changelog only point at it.
 - [§1181. Fixed VNG4 sums on the CPU](notes/1181-fixed-vng4-on-the-cpu.md) (2027-01-02)
 - [§1182. sRGB where Windows converts](notes/1182-srgb-where-windows-converts.md) (2027-01-02)
 - [§1183. Skip unused terms in DNG distortion correction](notes/1183-short-dng-warp.md) (2027-01-02)
+- [§1184. Widening the capture sharpen's clipping mask](notes/1184-capture-clip-mask.md) (2027-01-02)
+- [§1185. Keep the levels buffer for a full sensor crop](notes/1185-full-frame-levels.md) (2027-01-02)
+- [§1186. Apply white balance in pairs on Bayer rows](notes/1186-bayer-gain-pairs.md) (2027-01-02)

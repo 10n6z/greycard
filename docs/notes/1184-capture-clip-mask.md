@@ -1,4 +1,4 @@
-# Widening the capture sharpen's clipping mask
+# §1184. Widening the capture sharpen's clipping mask (2027-01-02)
 
 Capture sharpening leaves a two-pixel margin around clipped pixels. The mask contains only zeros and ones. A square contains a zero exactly when one of its rows does. Reading the minimum along each row, then down each column, gives the same mask with shorter runs through adjacent memory.
 
