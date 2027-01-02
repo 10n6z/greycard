@@ -1258,6 +1258,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The Windows installer offers a tick box to put a greycard shortcut
       on the Desktop, so nobody moves the program there by hand (issue
       1246)
+- [ ] HEIC on Windows: the guide says only "with libheif installed" and
+      not that `heif.dll` or `libheif.dll` and its codecs go beside
+      greycard.exe; never run on a Windows machine with a libheif; a
+      Reddit user gave up at vcpkg (2027-01-02). Say where it goes, try
+      it, and look at offering a ready file
 
 ### The interface
 
