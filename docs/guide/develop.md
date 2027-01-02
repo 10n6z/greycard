@@ -948,6 +948,9 @@ size. At the fit zoom you may hardly see it, so check it at 1:1.
 - **Cubic** or **Tabular**: classic film grain, or the finer and more
   even grain of modern film.
 
+While [Film](#film) is on and lays its own grain, that one is drawn and
+this section is dimmed. To use this one, set **Grain** to 0% in **FILM**.
+
 A mask can take the grain away where it reaches, or add more there
 ([Grain in a mask](masks.md#grain-in-a-mask)).
 
@@ -1097,7 +1100,9 @@ Turn on the switch at the title, then choose:
   its grain, so there the switch and **Chroma** are dimmed.
 
 At 0% each is off. Above it, each takes the place of the **HALATION** or
-**GRAIN** section on the Effects tab, which rests.
+**GRAIN** section on the Effects tab, which is dimmed; rest the pointer
+on its title to see why. To use the section instead, set the film's own
+to 0% here (**Luma** and **Chroma** both, with **Split grain** on).
 
 ## What happens without a control
 
