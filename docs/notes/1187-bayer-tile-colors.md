@@ -1,4 +1,4 @@
-# Reading Bayer colors in the CA correction
+# §1187. Reading Bayer colors in the CA correction (2027-01-02)
 
 The CPU looks up the filter color of each tile site when it interpolates green, measures the color differences and applies the fitted shifts. The general lookup takes the row and column modulo the dimensions of the filter pattern.
 

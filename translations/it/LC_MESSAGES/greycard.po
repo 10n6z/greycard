@@ -2313,11 +2313,6 @@ msgstr "Iterazioni"
 msgid "Auto threshold"
 msgstr "Soglia auto"
 
-#. Sharpen: show where the sharpen lands
-#: crates/greycard-slint/ui/panel/edit.slint
-msgid "Show mask"
-msgstr "Mostra"
-
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "OUTPUT SHARPEN"
 msgstr "NITIDEZZA DI OUTPUT"
@@ -3481,6 +3476,11 @@ msgstr "Duplica maschera"
 msgid "Hide mask"
 msgstr "Nuova maschera"
 
+#. Masks list: a mask's menu, its eye, as words
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Show mask"
+msgstr "Mostra"
+
 #. Masks list: a mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
@@ -3495,6 +3495,13 @@ msgstr "Copia maschera"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Copy masks"
 msgstr "Copia maschere"
+
+#. Masks list: a mask's menu, the copied shape, as the mask's last
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Paste mask"
+msgid "Paste shape"
+msgstr "Incolla maschera"
 
 #. Masks list: a mask's menu, for masks with no shape
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -3511,10 +3518,27 @@ msgstr "Copia maschere"
 msgid "Remove all masks"
 msgstr "Rimuovi tutte le letture"
 
+#. Masks list: a shape's menu, how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to add"
+msgstr ""
+
+#. Masks list: a shape's menu, how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to subtract"
+msgstr ""
+
 #. Masks list: a shape's menu, checked while it is inverted
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Invert"
 msgstr "Inverti"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Duplicate mask"
+msgid "Duplicate"
+msgstr "Duplica maschera"
 
 #. Masks list: a shape's menu, its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -3525,6 +3549,20 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Show"
 msgstr "Mostra"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Move"
+msgid "Move up"
+msgstr "Sposta"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Move {}"
+msgid "Move down"
+msgstr "Sposta {}"
 
 # draft
 #. Masks list: a mask's row while a shape of it is found, to a screen reader
@@ -6472,10 +6510,6 @@ msgstr "Opacità pennello, meno e più"
 #: crates/greycard-ui/src/keys.rs
 msgid "In Develop, black and white on and off"
 msgstr "In Sviluppo, attiva e disattiva il bianco e nero"
-
-#: crates/greycard-ui/src/keys.rs
-msgid "Show the mask"
-msgstr "Mostra la maschera"
 
 #. Keys sheet: O in crop mode, the next composition guide
 #: crates/greycard-ui/src/keys.rs
@@ -13953,6 +13987,9 @@ msgstr "Verifica..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "la pagina della release è aperta nel browser: {url}"
+
+#~ msgid "Show the mask"
+#~ msgstr "Mostra la maschera"
 
 #~ msgid "1 to 5, 0"
 #~ msgstr "1 a 5, 0"

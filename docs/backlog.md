@@ -205,12 +205,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       fork: either the warp is applied wrongly or the converter already
       straightened the samples (emails, 2026-12-27 and 2026-12-28);
       waits on the file
-- [ ] A DNG's forward matrices left unused while its ProfileHueSatMap is
-      not read, so an Adobe-converted DNG is not faded: the pair is
-      meant for the tables after it, and we apply the matrices without
-      them (issue 1229, 2026-12-30; read from the code, no sample yet);
-      the way picked is to read the map for these DNGs too, after PR
-      1245, not to drop the matrices
 - [ ] The Panasonic FZ1000 II under its North American name,
       DC-FZ1000M2: a second name for DC-FZ10002 in rawler's camera list,
       sent upstream (issue 1244)
@@ -1566,8 +1560,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A setting that lets a two-finger scroll pan the picture with a
       brush or a repair tool in hand, the size on a key and the scroll
       (issue 1284)
-- [ ] German glossary: add Belichtungsreihe and Harmonie, promised on PR
-      1210; Desqueeze stays Entzerren (c-s-1 says it is the usual term)
 - [ ] The scopes bar (PR 1162, reviewed 2027-01-01): turning Proof on
       adds Gamut warning to its right so Proof jumps left under the
       pointer, put Gamut warning left of Proof; the dashed circle's tip
@@ -1706,8 +1698,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       reading PR 1233, not seen, accepted for now by the owner
       (2026-12-30)
 - [ ] A DNG greycard merges or writes linear from Adobe-converted DNGs
-      keeps the forward matrices without the hue map, so once PR 1265 is
-      in it is the faded one (review of PR 1265, 2026-12-31); a Pixel 4a
+      keeps the forward matrices without the hue map, so it is the faded
+      one now (§1188, review of PR 1265, 2026-12-31); a Pixel 4a
       and a phone DNG with its own rendering off are still to be
       measured with the map on
 - [ ] A group's exposures settled together in camera match (PR 1176,
@@ -3873,7 +3865,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The test `a_relative_folder_is_asked_as_an_absolute_one` fails in
       a checkout whose path has a space: its mount table needs the space
       escaped (a read of PR 1063)
-- [ ] The uniform layout tests in ca.rs, lens.rs, amaze.rs, xtrans.rs,
+- [ ] The uniform layout tests in lens.rs, amaze.rs, xtrans.rs,
       xtrans_blend.rs, and film_frame.rs use the shared helper
       wgsl_layout::assert_laid_out, which PR 1073 brought (PRs 1084 and
       1085)

@@ -2298,11 +2298,6 @@ msgstr "반복 횟수"
 msgid "Auto threshold"
 msgstr "자동 임계값"
 
-#. Sharpen: show where the sharpen lands
-#: crates/greycard-slint/ui/panel/edit.slint
-msgid "Show mask"
-msgstr "마스크 표시"
-
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "OUTPUT SHARPEN"
 msgstr "출력 선명도"
@@ -3445,6 +3440,11 @@ msgstr "마스크 복제"
 msgid "Hide mask"
 msgstr "새 마스크"
 
+#. Masks list: a mask's menu, its eye, as words
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Show mask"
+msgstr "마스크 표시"
+
 #. Masks list: a mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
@@ -3459,6 +3459,13 @@ msgstr "마스크 복사"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Copy masks"
 msgstr "마스크 복사"
+
+#. Masks list: a mask's menu, the copied shape, as the mask's last
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Paste mask"
+msgid "Paste shape"
+msgstr "마스크 붙여넣기"
 
 #. Masks list: a mask's menu, for masks with no shape
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -3475,10 +3482,27 @@ msgstr "마스크 복사"
 msgid "Remove all masks"
 msgstr "값 표시 모두 제거"
 
+#. Masks list: a shape's menu, how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to add"
+msgstr ""
+
+#. Masks list: a shape's menu, how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to subtract"
+msgstr ""
+
 #. Masks list: a shape's menu, checked while it is inverted
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Invert"
 msgstr "반전"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Duplicate mask"
+msgid "Duplicate"
+msgstr "마스크 복제"
 
 #. Masks list: a shape's menu, its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -3489,6 +3513,20 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Show"
 msgstr "표시"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Move"
+msgid "Move up"
+msgstr "이동"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Move {}"
+msgid "Move down"
+msgstr "{} 이동"
 
 # draft
 #. Masks list: a mask's row while a shape of it is found, to a screen reader
@@ -6361,10 +6399,6 @@ msgstr "브러시 불투명도, 낮게 및 높게"
 #: crates/greycard-ui/src/keys.rs
 msgid "In Develop, black and white on and off"
 msgstr "현상에서 흑백 켜기 및 끄기"
-
-#: crates/greycard-ui/src/keys.rs
-msgid "Show the mask"
-msgstr "마스크 표시"
 
 #. Keys sheet: O in crop mode, the next composition guide
 #: crates/greycard-ui/src/keys.rs
@@ -13502,6 +13536,9 @@ msgstr "확인 중..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
+
+#~ msgid "Show the mask"
+#~ msgstr "마스크 표시"
 
 #~ msgid "1 to 5, 0"
 #~ msgstr "1~5, 0"

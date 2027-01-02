@@ -2154,11 +2154,6 @@ msgstr ""
 msgid "Auto threshold"
 msgstr ""
 
-#. Sharpen: show where the sharpen lands
-#: crates/greycard-slint/ui/panel/edit.slint
-msgid "Show mask"
-msgstr ""
-
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "OUTPUT SHARPEN"
 msgstr ""
@@ -3199,6 +3194,11 @@ msgstr ""
 msgid "Hide mask"
 msgstr ""
 
+#. Masks list: a mask's menu, its eye, as words
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Show mask"
+msgstr ""
+
 #. Masks list: a mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Remove mask"
@@ -3212,6 +3212,11 @@ msgstr ""
 msgid "Copy masks"
 msgstr ""
 
+#. Masks list: a mask's menu, the copied shape, as the mask's last
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Paste shape"
+msgstr ""
+
 #. Masks list: a mask's menu, for masks with no shape
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Remove empty masks"
@@ -3222,9 +3227,24 @@ msgstr ""
 msgid "Remove all masks"
 msgstr ""
 
+#. Masks list: a shape's menu, how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to add"
+msgstr ""
+
+#. Masks list: a shape's menu, how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to subtract"
+msgstr ""
+
 #. Masks list: a shape's menu, checked while it is inverted
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Invert"
+msgstr ""
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Duplicate"
 msgstr ""
 
 #. Masks list: a shape's menu, its eye, as words
@@ -3235,6 +3255,16 @@ msgstr ""
 #. Masks list: a shape's menu, its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Show"
+msgstr ""
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Move up"
+msgstr ""
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Move down"
 msgstr ""
 
 #. Masks list: a mask's row while a shape of it is found, to a screen reader
@@ -5849,10 +5879,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "In Develop, black and white on and off"
-msgstr ""
-
-#: crates/greycard-ui/src/keys.rs
-msgid "Show the mask"
 msgstr ""
 
 #. Keys sheet: O in crop mode, the next composition guide

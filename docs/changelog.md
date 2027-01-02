@@ -16,7 +16,7 @@ design note behind it.
 - In the crop, a drag on the shaded part of the photo draws a new crop; turning is from the canvas around it, and each side is easier to grab ([§1137](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1137-a-new-crop-drawn-on-the-photo.md)).
 - The Simplified and Traditional Chinese translations are complete, and Hong Kong Chinese joins them, all three as drafts. Thanks to @paulwongkwan (PR 1157)!
 - The three Chinese translations are reviewed and no longer drafts, and the built-in presets' names show in Chinese. Thanks to @paulwongkwan (PR 1167)!
-- The German translation now covers color harmony, the metadata fields, film formats, and merging brackets to HDR. Thanks to @c-s-1 (PR 1210)!
+- The German translation now covers color harmony, the metadata fields, film formats, and merging brackets to HDR. Thanks to @c-s-1 (PRs 1210 and 1346)!
 - The keys for Pick, Reject, and Unflag can be changed in Settings > Keys, and their Shift forms follow. Thanks to @cyberspeck (PR 1142, [§1117](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1117-rebindable-flag-keys.md))!
 - **Alt** plus wheel or mouse side buttons steps frames in Develop too, and stays in Develop ([§1012](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1012-alts-frame-step-in-develop.md)).
 - Double-clicking a thumbnail in Library's filmstrip opens the photo in the Loupe or Develop, as the grid's setting says. Thanks to @alanqchen (PR 878, [§1022](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1022-a-double-click-in-the-filmstrip.md))!
@@ -122,6 +122,8 @@ design note behind it.
 - A dropper left in hand is put down when FILM or NEGATIVE changes under it, so the change shows at once (issue 1310).
 - A DNG's lens distortion correction is quicker when its higher terms are zero, with the same picture. Thanks to @AngelaDMerkel (PR 1342, [§1183](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1183-short-dng-warp.md))!
 - Capture sharpening, white balance on Bayer raws, and opening a raw with no masked border are quicker on the CPU, with the same picture. Thanks to @AngelaDMerkel (PRs 1335, 1338, and 1341; [§1184](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1184-capture-clip-mask.md), [§1185](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1185-full-frame-levels.md), [§1186](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1186-bayer-gain-pairs.md))!
+- Automatic chromatic aberration correction on Bayer raws is quicker on the CPU, with the same picture. Thanks to @AngelaDMerkel (PR 1326, [§1187](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1187-bayer-tile-colors.md))!
+- A DNG from Adobe DNG Converter no longer opens faded: its own hue map and look table are applied with its embedded profile (issue 1229). Thanks to @ToSMaverick (PR 1265, [§1188](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1188-a-dngs-own-hue-map-on-embedded.md))!
 
 ### Library
 

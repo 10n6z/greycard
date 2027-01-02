@@ -1198,3 +1198,5 @@ in its section; the roadmap and the changelog only point at it.
 - [§1184. Widening the capture sharpen's clipping mask](notes/1184-capture-clip-mask.md) (2027-01-02)
 - [§1185. Keep the levels buffer for a full sensor crop](notes/1185-full-frame-levels.md) (2027-01-02)
 - [§1186. Apply white balance in pairs on Bayer rows](notes/1186-bayer-gain-pairs.md) (2027-01-02)
+- [§1187. Reading Bayer colors in the CA correction](notes/1187-bayer-tile-colors.md) (2027-01-02)
+- [§1188. A DNG's own hue map on the embedded route](notes/1188-a-dngs-own-hue-map-on-embedded.md) (2027-01-02)
