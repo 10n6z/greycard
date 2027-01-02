@@ -120,7 +120,8 @@ fn a_file_read_again_is_still_as_known_until_something_moves() {
     s.save_checked(&raw, Placement::Beside, &stamp(200))
         .unwrap();
     assert!(s.still_as_known(&again()), "as our save left it");
-    let moves: [(&str, fn(&mut Sidecar)); 8] = [
+    type Move = (&'static str, fn(&mut Sidecar));
+    let moves: [Move; 8] = [
         ("the rating", |r| r.meta.rating = 5),
         ("the turn", |r| r.turn = 1),
         ("the turn owed", |r| r.turn_owed = Some(1)),
