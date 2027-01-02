@@ -1641,6 +1641,9 @@ export component App inherits Window {
     /// The grid header's Back up or Bring back: its words, empty for
     /// none, and its choices by name.
     in property <string> archive-header: "";
+    /// Something is not backed up, a frame or an edit, and the words
+    /// above say what: the button's mark.
+    in property <bool> archive-header-behind: false;
     in property <[string]> archive-choices: [];
     /// The header's menu with more than one choice: each in full
     /// ("Back up to nas (3 frames not on nas)..."), in the same order.
@@ -9234,6 +9237,7 @@ export component App inherits Window {
         sync-retry => { root.sync-retry(); }
         focus-keys => { keys.focus(); }
         archive-text: root.archive-header;
+        archive-behind: root.archive-header-behind;
         archive-choices: root.archive-header-choices;
         archive-pressed(i) => { root.archive-header-pressed(i); }
         reject-count: root.reject-count;

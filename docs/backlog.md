@@ -3019,6 +3019,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The cloud's dot stays on for a write owed to a frame whose folder
       was deleted; and the status line still flashes its count while a
       write just sent is under way (cloud dot review, 2027-01-01)
+- [ ] The cloud's count during a steady import or tethered shoot: no
+      count lands until files stop arriving for three seconds, so the
+      button says "Back up..." or an older count meanwhile (§1178)
+- [ ] With two archives and one away, the cloud can say "All on" the one
+      that answered, with no dot; and an archive that answers other
+      looks but not the count's is counted again at each answer (§1178)
 
 ### Merge: HDR, panorama, and focus stacks
 
