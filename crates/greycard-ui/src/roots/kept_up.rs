@@ -527,10 +527,12 @@ pub(crate) fn sidecars_changed(state: &Rc<Shared>, app: &App, paths: &[PathBuf])
         for file in held {
             let path = st.files[file].clone();
             if edit_waits(&st, file, &out) {
-                tracing::info!(
-                    "{}: its sidecar or XMP changed on disk while an edit here waits to be \
-                     saved; the edit is kept, its save takes in the other program's changes, \
-                     and the frame is read again after",
+                // At debug, as the read's own lines: it may be our own save
+                // heard with the next change already waiting.
+                tracing::debug!(
+                    "{}: its sidecar or XMP changed on disk, by our own save or another \
+                     program, while an edit here waits to be saved; the edit is kept, its save \
+                     takes in what another program changed, and the frame is read again after",
                     crate::panel::browser::file_name(&path)
                 );
             }
