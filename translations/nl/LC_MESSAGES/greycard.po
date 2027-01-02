@@ -2187,6 +2187,11 @@ msgstr "Canvas"
 msgid "LIGHT"
 msgstr "LICHT"
 
+#. Hover text: Auto in the LIGHT header, with several frames selected
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Sets each selected raw from its own picture"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Exposure"
 msgstr "Belichting"
@@ -5997,6 +6002,12 @@ msgstr "Lokale voorvertoningen maken"
 msgid "Finding masks"
 msgstr "Maskers zoeken"
 
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+#| msgid "Settings"
+msgid "Setting light"
+msgstr "Instellingen"
+
 # draft
 #. Top bar: jobs that ended failed, beside the ring
 #: crates/greycard-ui/src/jobs.rs
@@ -8103,6 +8114,120 @@ msgstr "Voorinstellingen"
 #: crates/greycard-ui/src/panel/lightroom.rs
 msgid "import canceled"
 msgstr "import geannuleerd"
+
+# draft
+#. Status line: Auto in the Light section, pressed on several frames
+#: crates/greycard-ui/src/panel/auto_light_all.rs
+#, fuzzy
+#| msgid "{done} of {n} frame"
+#| msgid_plural "{done} of {n} frames"
+msgid "Auto set on {n} frame"
+msgid_plural "Auto set on {n} frames"
+msgstr[0] "{done} van {n} foto"
+msgstr[1] "{done} van {n} foto's"
+
+#. Status line: ends "Auto set on 74 frames", as the next five do
+#: crates/greycard-ui/src/panel/auto_light_all.rs
+#, fuzzy
+#| msgid "; {n} not found"
+#| msgid_plural "; {n} not found"
+msgid ", {n} not raw"
+msgid_plural ", {n} not raw"
+msgstr[0] "; {n} niet gevonden"
+msgstr[1] "; {n} niet gevonden"
+
+# draft
+#: crates/greycard-ui/src/panel/auto_light_all.rs
+#, fuzzy
+#| msgid "read-only"
+msgid ", {n} read-only"
+msgid_plural ", {n} read-only"
+msgstr[0] "alleen-lezen"
+msgstr[1] "alleen-lezen"
+
+# draft
+#: crates/greycard-ui/src/panel/auto_light_all.rs
+#, fuzzy
+#| msgid "{} is offline"
+msgid ", {n} skipped (offline)"
+msgid_plural ", {n} skipped (offline)"
+msgstr[0] "{} is offline"
+msgstr[1] "{} is offline"
+
+#: crates/greycard-ui/src/panel/auto_light_all.rs
+#, fuzzy
+#| msgid "; {n} changed since"
+#| msgid_plural "; {n} changed since"
+msgid ", {n} changed since"
+msgid_plural ", {n} changed since"
+msgstr[0] "; {n} sindsdien gewijzigd"
+msgstr[1] "; {n} sindsdien gewijzigd"
+
+# draft
+#: crates/greycard-ui/src/panel/auto_light_all.rs
+#, fuzzy
+#| msgid "{n} failed"
+#| msgid_plural "{n} failed"
+msgid ", {n} skipped"
+msgid_plural ", {n} skipped"
+msgstr[0] "{n} mislukt"
+msgstr[1] "{n} mislukt"
+
+# draft
+#: crates/greycard-ui/src/panel/auto_light_all.rs
+#, fuzzy
+#| msgid "{n} failed"
+#| msgid_plural "{n} failed"
+msgid ", {n} failed"
+msgid_plural ", {n} failed"
+msgstr[0] "{n} mislukt"
+msgstr[1] "{n} mislukt"
+
+#. Auto in the Light section, pressed on several frames
+#: crates/greycard-ui/src/panel/auto_light_all.rs
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+#| msgctxt "watermark place"
+#| msgid "Bottom right"
+msgid "Auto light"
+msgstr "Rechtsonder"
+
+#: crates/greycard-ui/src/panel/auto_light_all.rs
+#, fuzzy
+#| msgid "its head could not be read"
+msgid "its shape could not be read"
+msgstr "het begin kon niet worden gelezen"
+
+#: crates/greycard-ui/src/panel/auto_light_all.rs
+#, fuzzy
+#| msgid "its head could not be read"
+msgid "its sidecar could not be read"
+msgstr "het begin kon niet worden gelezen"
+
+# draft
+#. Status line and jobs list: the frames Auto still had waiting
+#. are in no list now, another folder being open
+#: crates/greycard-ui/src/panel/auto_light_all.rs
+#, fuzzy
+#| msgid "stopped: the folder can no longer be read"
+msgid "Auto stopped: its frames are no longer listed"
+msgstr "gestopt: de map kan niet meer worden gelezen"
+
+# draft
+#. Jobs list: Auto on several frames, by frames done
+#: crates/greycard-ui/src/panel/auto_light_all.rs
+#, fuzzy
+#| msgid "{done} of {total} files"
+msgid "{done} of {total}"
+msgstr "{done} van {total} bestanden"
+
+# draft
+#. Status line and jobs list: Auto on several frames, by its Stop
+#: crates/greycard-ui/src/panel/auto_light_all.rs
+#, fuzzy
+#| msgid "stopped"
+msgid "Auto stopped"
+msgstr "gestopt"
 
 #: crates/greycard-ui/src/panel/beside.rs
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -13244,6 +13369,16 @@ msgid_plural "{n} syncs"
 msgstr[0] "{n} synchronisatie"
 msgstr[1] "{n} synchronisaties"
 
+#. Auto in the Light section, pressed on several frames
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+#| msgid "{n} preset"
+#| msgid_plural "{n} presets"
+msgid "{n} press of Auto"
+msgid_plural "{n} presses of Auto"
+msgstr[0] "{n} voorinstelling"
+msgstr[1] "{n} voorinstellingen"
+
 #: crates/greycard-ui/src/rows.rs
 msgid "{n} undo"
 msgid_plural "{n} undos"
@@ -13354,6 +13489,15 @@ msgid "the sync was not applied to it"
 msgid_plural "the sync was not applied to them"
 msgstr[0] "het synchroniseren is er niet op toegepast"
 msgstr[1] "het synchroniseren is er niet op toegepast"
+
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+#| msgid "the undo was not applied to it"
+#| msgid_plural "the undo was not applied to them"
+msgid "Auto was not applied to it"
+msgid_plural "Auto was not applied to them"
+msgstr[0] "het ongedaan maken is er niet op toegepast"
+msgstr[1] "het ongedaan maken is er niet op toegepast"
 
 #: crates/greycard-ui/src/rows.rs
 msgid "the undo was not applied to it"

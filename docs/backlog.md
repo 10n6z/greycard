@@ -2515,7 +2515,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       when the last-opened frame has none, replaces that frame's stocks
       with the defaults (panel/cull.rs control_over_frame; found by
       reading in §1139's review, older than it)
-- [ ] Light's Auto over a selection (PR 1256, reviewed 2026-12-31):
+- [ ] Light's Auto over a selection (§1180, PR 1256, reviewed 2026-12-31):
       frames behind a stack folded during the run are skipped and said
       to be missing; the press reads every never-developed raw on the
       window's thread; offline frames count as failed; Auto for
@@ -2526,7 +2526,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       takes the old pair as its first two with only "Now the next line"
       as a cue; a line's handle can cover a crop handle under it;
       untested together with Auto vertical (PR 1275)
-- [ ] Light's Auto over a selection (PR 1256, our commits reviewed
+- [ ] Light's Auto over a selection (§1180, PR 1256, our commits reviewed
       2027-01-01): while the ISOs are read presets, pastes, and a
       frame whose sidecar is still unread wait, with no Stop and no
       give-up, so a dead mount holds them; Swap with the original during

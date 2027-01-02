@@ -1,4 +1,4 @@
-# Fixed VNG4 sums on the CPU
+# §1181. Fixed VNG4 sums on the CPU (2027-01-02)
 
 The GPU already specializes VNG4 for the four Bayer layouts (§815). The CPU reference accumulates each gradient term across all eight directions, multiplying by a zero or one for each direction (§76). This keeps the arithmetic in a fixed order, but the per-phase table leaves the offsets and direction masks to be read at every site.
 

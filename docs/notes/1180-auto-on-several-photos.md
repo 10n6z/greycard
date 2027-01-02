@@ -1,4 +1,4 @@
-# Light's Auto on several frames
+# §1180. Light's Auto on several frames (2027-01-02)
 
 Auto in the Light section worked on the open frame only. With several
 frames selected it now sets each raw's own Exposure, Highlights,

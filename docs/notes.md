@@ -1191,3 +1191,5 @@ in its section; the roadmap and the changelog only point at it.
 - [§1177. A red filter's weave on X-Trans](notes/1177-a-red-filter-on-x-trans.md) (2027-01-01)
 - [§1178. The cloud's dot](notes/1178-the-clouds-dot.md) (2027-01-01)
 - [§1179. A Fujifilm raw's own lens correction](notes/1179-fujifilm-lens-tables.md) (2026-12-28)
+- [§1180. Light's Auto on several frames](notes/1180-auto-on-several-photos.md) (2027-01-02)
+- [§1181. Fixed VNG4 sums on the CPU](notes/1181-fixed-vng4-on-the-cpu.md) (2027-01-02)
