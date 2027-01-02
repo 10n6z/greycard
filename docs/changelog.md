@@ -119,6 +119,7 @@ design note behind it.
 - Light's Auto sets every selected raw at once, each from its own picture. Thanks to @cyberspeck (PR 1256, [§1180](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1180-auto-on-several-photos.md))!
 - The default demosaic is quicker on the CPU, with the same picture to the bit. Thanks to @AngelaDMerkel (PR 1309, [§1181](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1181-fixed-vng4-on-the-cpu.md))!
 - A dropper left in hand is put down when FILM or NEGATIVE changes under it, so the change shows at once (issue 1310).
+- A DNG's lens distortion correction is quicker when its higher terms are zero, with the same picture. Thanks to @AngelaDMerkel (PR 1342, [§1183](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1183-short-dng-warp.md))!
 
 ### Library
 
@@ -192,6 +193,7 @@ design note behind it.
 - A panorama may now be as large as free memory allows, up to 500 MP, where 100 MP was the most ([§1108](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1108-a-panorama-as-large-as-memory-allows.md)).
 - A focus stack of 45 MP frames takes 3.5–9% less time, with the same merged result. Thanks to @Ragua1 (PR 879, [§1023](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1023-the-phase-refinements-score-on-the-fits-planes.md))!
 - A focus stack of 45 MP frames takes about 4% less time again, with the same merged result. Thanks to @Ragua1 (PR 880, [§1037](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1037-the-stacks-expansion-onto-its-level.md))!
+- A merge refuses to write over a hard link to one of its frames, on Linux and macOS. Thanks to @sale7205 (PR 1330)!
 
 ## 0.15.1
 

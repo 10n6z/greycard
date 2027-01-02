@@ -2559,11 +2559,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       steps when a dropper is put down; undo is tested only after a
       preset
 - [ ] A negative's tone range key (negative-range-1, reviewed
-      2027-01-01): `FILM_LIGHT` is missing from `keys_made_under` in
-      greycard-edit-io and from its test's list, so a later raise of it
-      alone leaves old keys in the index (PR 1344 adds it); the render
-      gate has no case with a Negative, so it cannot see a change like
-      PR 1207 move pixels
+      2027-01-01): the render gate has no case with a Negative, so it
+      cannot see a change like PR 1207 move pixels
 
 ### Library, sidecars, culling, and search
 
@@ -3118,9 +3115,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       ledger's seam where its hard rejection meets the soft one at the
       reference's clip edge; the budget's row boundary on a mover; the
       4σ test against the demosaic's correlated chroma noise
-- [ ] A merge does not see a hard link to one of its frames: its check
-      compares paths, where develop's also compares the files on Linux
-      and macOS (PR 1036)
 - [ ] A huge panorama is not checked against memory before it is opened
       or exported, only at the merge (§1108)
 - [ ] A panorama refused for memory does not say that turning off the

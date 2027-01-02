@@ -1194,3 +1194,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1180. Light's Auto on several frames](notes/1180-auto-on-several-photos.md) (2027-01-02)
 - [§1181. Fixed VNG4 sums on the CPU](notes/1181-fixed-vng4-on-the-cpu.md) (2027-01-02)
 - [§1182. sRGB where Windows converts](notes/1182-srgb-where-windows-converts.md) (2027-01-02)
+- [§1183. Skip unused terms in DNG distortion correction](notes/1183-short-dng-warp.md) (2027-01-02)
