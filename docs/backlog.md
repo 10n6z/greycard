@@ -1582,6 +1582,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A dimmed section's hover (2027-01-01) shows on the title row, the
       switch, and the display curve row only, not on its dimmed sliders,
       and a text already up stays when the reason changes
+- [ ] The value of a setting moved by a held key shown in a small tip at
+      the pointer, beside the status line (Alan on PR 821, 2027-01-02)
 
 ## Leftovers
 
