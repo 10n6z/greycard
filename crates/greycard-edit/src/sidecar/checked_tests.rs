@@ -107,6 +107,37 @@ fn a_file_as_it_was_read_is_written() {
     greycard_core::testing::remove_dir_retry(&dir);
 }
 
+/// A file read again is still as known after a read and after our own
+/// save; not with a field an XMP gives moved, nor once another writer
+/// saved it, nor where no file is known.
+#[test]
+fn a_file_read_again_is_still_as_known_until_something_moves() {
+    let (dir, raw, mut s) = saved("checked-still");
+    let again = || Sidecar::load_as_file(&raw).unwrap().unwrap();
+    assert!(s.still_as_known(&again()), "as it was read");
+    s.record(exposed(0.5));
+    s.save_checked(&raw, Placement::Beside, &stamp(200))
+        .unwrap();
+    assert!(s.still_as_known(&again()), "as our save left it");
+    let moves: [(&str, fn(&mut Sidecar)); 4] = [
+        ("the rating", |r| r.meta.rating = 5),
+        ("the turn", |r| r.turn = 1),
+        ("the turn owed", |r| r.turn_owed = Some(1)),
+        ("the shared XMP's mark", |r| {
+            r.xmp_shared = Some(Default::default());
+        }),
+    ];
+    for (what, moved) in moves {
+        let mut read = again();
+        moved(&mut read);
+        assert!(!s.still_as_known(&read), "{what}");
+    }
+    assert!(!Sidecar::default().still_as_known(&again()), "none known");
+    other_saves(&raw, Placement::Beside, 250, preset);
+    assert!(!s.still_as_known(&again()), "another writer's save");
+    greycard_core::testing::remove_dir_retry(&dir);
+}
+
 /// Only a rating given here while another writer laid a preset: the
 /// preset stays current, the history the file's, the rating joined.
 #[test]

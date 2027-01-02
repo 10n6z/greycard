@@ -544,6 +544,36 @@ impl Sidecar {
                 .is_ok_and(|bytes| Bytes::of(&bytes) == known)
     }
 
+    /// Whether `read`, this frame's sidecar just read from the disk, is
+    /// still the file this one last read or wrote, with nothing new from
+    /// the XMP beside it: the same stat and the same bytes, and every
+    /// field a read takes from an XMP or from inside the frame as it is
+    /// here. The lines are not compared (the bytes stand for them), so it
+    /// makes no text of either. False says only that it cannot tell. What
+    /// was changed here since is not seen either: for a caller that knows
+    /// no change waits to be saved.
+    pub fn still_as_known(&self, read: &Sidecar) -> bool {
+        let (Some(ours), Some(theirs)) = (&self.on_disk, &read.on_disk) else {
+            return false;
+        };
+        let same_file = match (&ours.stat, &theirs.stat) {
+            (Some(a), Some(b)) => a.same(b) && ours.bytes.is_some() && ours.bytes == theirs.bytes,
+            _ => false,
+        };
+        same_file
+            && self.saved == read.saved
+            && self.meta == read.meta
+            && self.meta_at == read.meta_at
+            && self.turn == read.turn
+            && self.turn_owed == read.turn_owed
+            && self.xmp == read.xmp
+            && self.xmp_shared == read.xmp_shared
+            && self.lightroom == read.lightroom
+            // A Lightroom develop the read took from the XMP and could
+            // not save: states where the file has none.
+            && self.line.recorded == read.line.recorded
+    }
+
     /// [`Self::save_unchecked_stamped`] that first asks the disk
     /// ([`Self::changed_on_disk`]: a stat or two, nothing read while the
     /// file is the one this sidecar knows). When another writer saved the
