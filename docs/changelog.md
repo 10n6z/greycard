@@ -114,6 +114,7 @@ design note behind it.
 - Four lines corrects the perspective whichever order you draw them in, such as round a window's frame (issue 630, [§1088](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1088-four-lines-in-any-order.md)).
 - A Heal over a sky or a plain wall now follows its gradient, with no visible step at the sides (issue 1091, [§1089](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1089-heal-over-a-gradient.md), [§1094](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1094-heal-slope-held.md)).
 - **Auto** in Light now works with Film on: it reads the picture before the film and sets the sliders for the print. Thanks to @Bokehlicious (PR 1097, [§1093](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1093-auto-under-a-film.md))!
+- Fujifilm raws are corrected for distortion and vignetting by the camera's own lens data, with no lens database needed; older edits keep their look. Thanks to @jeffreycjohnson (PR 1249, [§1179](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1179-fujifilm-lens-tables.md))!
 
 ### Library
 

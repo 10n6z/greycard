@@ -7115,6 +7115,13 @@ msgstr "{lens}（在较小的传感器上测得）"
 msgid "{lens} (body unknown)"
 msgstr "{lens}（机身未知）"
 
+#. Lens section, after the lens name: corrected by the data the camera wrote in the raw
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid "Camera"
+msgid "camera"
+msgstr "相机"
+
 #. Lens section, after the lens name: profile from an Adobe .lcp file
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "Adobe"

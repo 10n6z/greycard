@@ -1221,8 +1221,8 @@ Blocked on something outside the code: a file, a hand run, an upstream answer. E
       a zeroed tail (#852); both are open upstream, and the survey's
       guard (§324) catches the panics meanwhile
 - [ ] The makers' embedded lens corrections, exact where a file carries
-      them. Waits on rawler surfacing them (and the Panasonic lens name)
-      (discussion 187)
+      them: Fujifilm's are read (§1179); the others wait on rawler
+      surfacing them (and the Panasonic lens name) (discussion 187)
 - [ ] rawler reads a Pentax DNG's lens from its maker note; our own
       read (§737) goes when it does. The patch is written; waits on
       the pull request

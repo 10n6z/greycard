@@ -1190,3 +1190,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1176. A converted negative's tone range](notes/1176-a-converted-negatives-tone-range.md) (2026-12-30)
 - [§1177. A red filter's weave on X-Trans](notes/1177-a-red-filter-on-x-trans.md) (2027-01-01)
 - [§1178. The cloud's dot](notes/1178-the-clouds-dot.md) (2027-01-01)
+- [§1179. A Fujifilm raw's own lens correction](notes/1179-fujifilm-lens-tables.md) (2026-12-28)

@@ -1934,7 +1934,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       learned denoisers leave a green cast in the shadows at the coarse
       scale, which the raise about doubles; X-Trans and linear raws are
       not measured; no real high-ISO raw but the reporter's was tried
-- [ ] Fujifilm's own lens tables (PR 1249, reviewed 2026-12-31): every
+- [ ] Fujifilm's own lens tables (PR 1249, §1179, reviewed 2026-12-31): every
       older RAF edit offers the Lens reset, which on a file without
       tables only raises the level; a new RAF edit takes the new level
       even with no tables; a merged DNG whose .gcd is lost opens on
