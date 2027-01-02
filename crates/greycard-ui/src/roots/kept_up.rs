@@ -830,6 +830,25 @@ mod tests {
         crate::testing::remove_scratch(state, &dir);
     }
 
+    /// An edit in the window that nothing marks as waiting, over files
+    /// that did not change: the frame is passed over and the edit kept.
+    /// Compared whole, the two differ, and the file would go over it.
+    #[test]
+    fn an_edit_nothing_marks_is_kept_over_files_that_did_not_change() {
+        let (app, state, files, dir) = two_held("beside-unmarked");
+        let exposed = {
+            let mut st = state.borrow_mut();
+            let mut edit = st.sidecars[0].current().clone();
+            edit.light.exposure = 0.75;
+            st.sidecars[0].record(edit);
+            st.sidecars[0].current().clone()
+        };
+        sidecars_changed(&state, &app, std::slice::from_ref(&files[0]));
+        assert_eq!(land_rereads_taking(&state, &app), (1, 0));
+        assert_eq!(state.borrow().sidecars[0].current(), &exposed);
+        crate::testing::remove_scratch(state, &dir);
+    }
+
     /// Another program's rating after our own save: the `.gcd` is still
     /// the file our save left, and the XMP is not, so the frame is not
     /// passed over and the rating is taken.

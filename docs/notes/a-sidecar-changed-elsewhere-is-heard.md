@@ -35,9 +35,11 @@ sidecars it found changed, as a pass does, and the window reads those
 frames again. For our own save that read finds what the window holds and
 takes nothing. The cost is one sidecar read off the window's thread per
 save. On the window's thread, a frame still as our save left it (the
-same `.gcd` by its stat and its bytes' hash, the same XMP mark, and the
-same meta and turn) is passed over with its edits not compared. Any
-other is compared whole, both copies as JSON. The log says it at debug.
+same `.gcd` by its path and its bytes' hash, the same XMP mark, and the
+same meta and turn) is passed over with its edits not compared. So an
+edit in the window not saved yet is kept while the files have not
+changed. Any other frame is compared whole, both copies as JSON. The log
+says it at debug.
 
 A row whose sidecar hash moved is reported in the pass's
 `sidecars_changed`, the same for a folder pass, a tree pass, the
