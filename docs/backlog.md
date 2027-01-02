@@ -113,6 +113,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The sliders fitted to one photo's own camera JPEG, embedded or
       beside the raw, from the Look section, with no look file made
       (issue 1227, 2026-12-30)
+- [ ] On Windows with Auto Color Management or HDR on, System sends sRGB
+      even when Windows still names a display profile; today that
+      profile is applied and Windows converts again (issue 1268,
+      2027-01-02)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -228,6 +232,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       by email, 2026-12-30; being built)
 - [ ] Hasselblad CFV 50c: our rawler pin has no entry for it; upstream,
       with a 3FR and an FFF from an owner (issue 1300, 2027-01-01)
+- [ ] A fetched lens database is read before it replaces the old one: a
+      file that will not parse, or is over the size limit, keeps the old
+      and says the fetch failed (issue 1343)
 
 ### Masks, fill, and models
 
@@ -899,6 +906,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A root kept out of backups on purpose shows the cloud's dot for
       good once an archive exists: a per-root "do not back up" if anyone
       asks (owner's idea, 2027-01-01)
+- [ ] Moving rejects stalls the window about a quarter second a sidecar
+      on a large library: the watcher takes each moved-away sidecar for
+      a deleted folder and asks for a pass, and every pass ends in a
+      reread on the window's thread (issue 1325, 2027-01-02; PR 1263
+      covers it)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -925,6 +937,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       more where there is real detail, the even average kept in smooth
       areas; compared on real stacks with Stackrr's depth map and local
       energy methods first (discussion 1302, 2027-01-01)
+- [ ] A panorama's frames matched with every frame they overlap,
+      whatever the shooting order (issue 1322)
+- [ ] The fixed 500 MP limit on a panorama replaced by what memory and
+      the 4 GiB file hold, the linear DNG reader's 536 MP with it (issue
+      1322)
 
 ### Export and interop with other apps
 
@@ -1543,6 +1560,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       nothing on Favorites even with LIGHT there; with One section open
       at a time, going back to Edit may fold the section just opened on
       Favorites
+- [ ] A dimmed section's hover (2027-01-01) shows on the title row, the
+      switch, and the display curve row only, not on its dimmed sliders,
+      and a text already up stays when the reason changes
 
 ## Leftovers
 
@@ -1685,6 +1705,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       worked out live at 426 loads a pixel and may stutter on an
       integrated GPU; a scratch texture of the 2x2 means would cut the
       held pass to about 130 loads
+- [ ] CAMERA PROFILE's Profile tone curve switch does nothing with FILM
+      on, but for a DNG with its own gain map on the Embedded profile;
+      it is neither dimmed nor explained (2027-01-01 review)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -2525,6 +2548,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       off meanwhile, so nothing seems to change; put the dropper down
       then (issue 1310, read from code, not yet confirmed by the
       reporter)
+- [ ] Auto under FILM on a picture about 1,000 times wider than tall:
+      the export's sampling lacks the middle-row fallback the viewport's
+      has (closed PR 1334, 2027-01-02)
+- [ ] While FILM's own grain stands in for GRAIN, GRAIN's Size,
+      Roughness, and kind still shape a mask's grain; its hover says
+      only that FILM's is used (2027-01-01 review)
 
 ### Library, sidecars, culling, and search
 
