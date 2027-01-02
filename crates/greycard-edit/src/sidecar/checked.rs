@@ -546,21 +546,27 @@ impl Sidecar {
 
     /// Whether `read`, this frame's sidecar just read from the disk, is
     /// still the file this one last read or wrote, with nothing new from
-    /// the XMP beside it: the same stat and the same bytes, and every
+    /// the XMP beside it: the same path and the same bytes, and every
     /// field a read takes from an XMP or from inside the frame as it is
-    /// here. The lines are not compared (the bytes stand for them), so it
-    /// makes no text of either. False says only that it cannot tell. What
-    /// was changed here since is not seen either: for a caller that knows
-    /// no change waits to be saved.
+    /// here. Not the stat: a share may give the file another mtime once
+    /// our save has renamed it, and the bytes are read by now. The lines
+    /// are not compared (the bytes stand for them), so it makes no text of
+    /// either, and an edit made here since is not seen: what it says is
+    /// that the disk has nothing new, not that the two are the same. False
+    /// says only that it cannot tell.
     pub fn still_as_known(&self, read: &Sidecar) -> bool {
         let (Some(ours), Some(theirs)) = (&self.on_disk, &read.on_disk) else {
             return false;
         };
         let same_file = match (&ours.stat, &theirs.stat) {
-            (Some(a), Some(b)) => a.same(b) && ours.bytes.is_some() && ours.bytes == theirs.bytes,
+            (Some(a), Some(b)) => {
+                a.path == b.path && ours.bytes.is_some() && ours.bytes == theirs.bytes
+            }
             _ => false,
         };
         same_file
+            // A Lightroom develop the read took from the XMP and could not
+            // save moves this: the save counts before it writes.
             && self.saved == read.saved
             && self.meta == read.meta
             && self.meta_at == read.meta_at
@@ -569,9 +575,6 @@ impl Sidecar {
             && self.xmp == read.xmp
             && self.xmp_shared == read.xmp_shared
             && self.lightroom == read.lightroom
-            // A Lightroom develop the read took from the XMP and could
-            // not save: states where the file has none.
-            && self.line.recorded == read.line.recorded
     }
 
     /// [`Self::save_unchecked_stamped`] that first asks the disk

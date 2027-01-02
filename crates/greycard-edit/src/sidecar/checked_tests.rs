@@ -108,8 +108,9 @@ fn a_file_as_it_was_read_is_written() {
 }
 
 /// A file read again is still as known after a read and after our own
-/// save; not with a field an XMP gives moved, nor once another writer
-/// saved it, nor where no file is known.
+/// save, whatever its stat says and with an edit made here since; not
+/// with a field an XMP gives moved, nor with other bytes under the same
+/// stat, nor once another writer saved it, nor where no file is known.
 #[test]
 fn a_file_read_again_is_still_as_known_until_something_moves() {
     let (dir, raw, mut s) = saved("checked-still");
@@ -119,12 +120,24 @@ fn a_file_read_again_is_still_as_known_until_something_moves() {
     s.save_checked(&raw, Placement::Beside, &stamp(200))
         .unwrap();
     assert!(s.still_as_known(&again()), "as our save left it");
-    let moves: [(&str, fn(&mut Sidecar)); 4] = [
+    let moves: [(&str, fn(&mut Sidecar)); 8] = [
         ("the rating", |r| r.meta.rating = 5),
         ("the turn", |r| r.turn = 1),
         ("the turn owed", |r| r.turn_owed = Some(1)),
         ("the shared XMP's mark", |r| {
             r.xmp_shared = Some(Default::default());
+        }),
+        ("the XMP's mark", |r| {
+            r.xmp = Some(crate::xmp::Adopted::of(Path::new("IMG_0001.xmp"), b"x"));
+        }),
+        ("the save count", |r| r.saved += 1),
+        ("other bytes under the same stat", |r| {
+            let stat = r.on_disk.as_ref().unwrap().stat.clone();
+            r.remember_written(stat, checked::Bytes::of(b"{}"));
+        }),
+        ("the path", |r| {
+            let stat = r.on_disk.as_mut().unwrap().stat.as_mut();
+            stat.unwrap().path = "elsewhere.gcd".into();
         }),
     ];
     for (what, moved) in moves {
@@ -132,7 +145,13 @@ fn a_file_read_again_is_still_as_known_until_something_moves() {
         moved(&mut read);
         assert!(!s.still_as_known(&read), "{what}");
     }
+    let mut later = again();
+    let stat = later.on_disk.as_mut().unwrap().stat.as_mut().unwrap();
+    (stat.modified, stat.inode) = (None, Some(0));
+    assert!(s.still_as_known(&later), "another stat, the same bytes");
     assert!(!Sidecar::default().still_as_known(&again()), "none known");
+    s.record(exposed(0.75));
+    assert!(s.still_as_known(&again()), "an edit made here since");
     other_saves(&raw, Placement::Beside, 250, preset);
     assert!(!s.still_as_known(&again()), "another writer's save");
     greycard_core::testing::remove_dir_retry(&dir);
