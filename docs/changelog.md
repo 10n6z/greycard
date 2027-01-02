@@ -40,6 +40,7 @@ design note behind it.
 - The Info card shows the camera's picture style or film simulation under the camera and lens. Thanks to @aviyn (PR 915, [§1034](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1034-the-cameras-style-on-the-info-card.md))!
 - A fill refused for lack of memory, a fill cut short, and a damaged or oversized Lightroom catalog now each say so plainly.
 - A dimmed Develop section now says why on hover: what replaced it, and how to use it instead.
+- On Windows with Auto Color Management or HDR on, the window's colors match the export again: System no longer converts twice (issue 1268, [§1182](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1182-srgb-where-windows-converts.md)).
 
 ### Develop
 

@@ -113,10 +113,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The sliders fitted to one photo's own camera JPEG, embedded or
       beside the raw, from the Look section, with no look file made
       (issue 1227, 2026-12-30)
-- [ ] On Windows with Auto Color Management or HDR on, System sends sRGB
-      even when Windows still names a display profile; today that
-      profile is applied and Windows converts again (issue 1268,
-      2027-01-02)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -1716,6 +1712,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] CAMERA PROFILE's Profile tone curve switch does nothing with FILM
       on, but for a DNG with its own gain map on the Embedded profile;
       it is neither dimmed nor explained (2027-01-01 review)
+- [ ] sRGB where Windows converts (§1182, issue 1268): nothing has run
+      on Windows; the legacy ICC setting's layer name is from third
+      parties, and a path in `\\?\` or short form misses it; a converted
+      monitor's panel note says "Windows knows no display profile",
+      which is not quite true and needs new words; the state is read at
+      the start only
 
 ### Raw development: cameras, lenses, and image quality
 
