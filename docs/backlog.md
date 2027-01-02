@@ -1576,6 +1576,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
       and a text already up stays when the reason changes
 - [ ] The value of a setting moved by a held key shown in a small tip at
       the pointer, beside the status line (Alan on PR 821, 2027-01-02)
+- [ ] The cropped size in pixels (PR 1095, reviewed 2027-01-02), ours to
+      add on the branch: a wrong size shows while the last picture is
+      still on screen under the new frame's crop (pass 0 while a develop
+      is held, with a test); a stored full-size crop shows Crop with the
+      same numbers while Desqueeze and the camera's framing are missed;
+      the live size also shows while a level or guide line is drawn
 
 ## Leftovers
 
@@ -3090,6 +3096,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Shuffle sort (PR 1355, reviewed 2027-01-02): `Order::compare`
       hashes both paths at every comparison, which may show on very
       large folders
+- [ ] Ratings written into JPEGs and TIFFs (PR 891, reviewed
+      2027-01-02): opening or starting Back up still holds the window
+      until the whole queue of rating writes is done, as long as it
+      keeps moving; the 2 s there is a stall limit, not a total
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -3185,6 +3195,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       ms after a selection change the menu bar can show the old count
 - [ ] The merges' own Lanczos warps may leave dark dots beside stars, as
       the lens step did; not looked at (PR 1203)
+- [ ] The panorama's cylinder from the plane of the sweep (PR 1365,
+      reviewed 2027-01-02): the plane is judged in the reference frame's
+      axes, so a four-row telephoto grid 105 to 116 degrees wide with
+      `--reference` at an end gets the wrong cylinder (command line
+      only); judge it in the middle frame's axes, with a test; the note
+      should say a cylinder past 120 degrees across is always refused
 
 ### Export and interop with other apps
 
