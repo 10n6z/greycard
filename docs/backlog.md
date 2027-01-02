@@ -3100,6 +3100,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       2027-01-02): opening or starting Back up still holds the window
       until the whole queue of rating writes is done, as long as it
       keeps moving; the 2 s there is a stall limit, not a total
+- [ ] A turn owed from another program's XMP and a frame's versions (PR
+      1088, reviewed 2027-01-02): `migrate_frame` can make the
+      original's owed turn under the panel while a version of it is
+      open, so Auto over a selection skips that version as changed since
+      (on master too); and when the other program changed a mark as
+      well, the held turn is later made on the original alone and the
+      version stays as it was
 
 ### Merge: HDR, panorama, and focus stacks
 
